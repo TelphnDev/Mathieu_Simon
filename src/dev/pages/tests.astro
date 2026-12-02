@@ -27,15 +27,17 @@ const deploiement = lireDeploiement();
 <p>
   Fichier <code>.github/workflows/verification.yml</code>. Déclencheurs : <code>{deploiement.verification.declencheur}</code>. Push sur
   n’importe quelle branche (sauf main) et pull request vers main : rien n’est mis en ligne.
+  Quand la vérification d’une branche réussit, une <strong>pull request vers main est ouverte toute seule</strong> (une seule par
+  branche, elle suit ensuite les nouveaux commits). La fusion reste manuelle.
 </p>
 <ol class="etapes">{deploiement.verification.etapes.map((e) => <li>{e}</li>)}</ol>
-<h3 class="sous-titre">Règle GitHub : check requis avant la fusion</h3>
+<h3 class="sous-titre">Réglages GitHub (une seule fois)</h3>
 <ol class="etapes">
-  <li>Sur GitHub : <strong>Settings → Rules → Rulesets → New ruleset → New branch ruleset</strong>.</li>
-  <li>Nom : « main protégée », Enforcement status : <strong>Active</strong>, Target branches : <strong>Include default branch</strong>.</li>
-  <li>Cocher <strong>Require a pull request before merging</strong> (0 approbation suffit si vous travaillez seul).</li>
-  <li>Cocher <strong>Require status checks to pass</strong> → <strong>Add checks</strong> → taper <code>Vérification</code> (le check n’apparaît qu’après une première exécution du workflow).</li>
-  <li>Facultatif : <strong>Block force pushes</strong> et <strong>Restrict deletions</strong>.</li>
+  <li><strong>Settings → Actions → General → Workflow permissions</strong> : cocher <strong>Allow GitHub Actions to create and approve pull requests</strong> (sinon la pull request automatique échoue).</li>
+  <li><strong>Settings → Rules → Rulesets</strong>, ruleset sur la branche par défaut, Enforcement status <strong>Active</strong>.</li>
+  <li>À cocher : <strong>Require a pull request before merging</strong> (0 approbation si vous travaillez seul), <strong>Require status checks to pass</strong> → <strong>Add checks</strong> → <code>Vérification</code> (il n’apparaît qu’après une première exécution), <strong>Block force pushes</strong>, <strong>Restrict deletions</strong>.</li>
+  <li>À ne pas cocher : <strong>Restrict updates</strong> (personne ne peut plus fusionner, « Cannot update this protected ref ») et <strong>Require deployments to succeed</strong> (le déploiement GitHub Pages n’a lieu qu’après la fusion : « Missing successful active github-pages deployment »).</li>
+  <li><strong>Require signed commits</strong> : seulement si vos commits sont signés (GPG ou SSH). Sinon, fusionnez en « Squash and merge » : GitHub signe lui-même le commit.</li>
 </ol>
 <h2>Déploiement (main)</h2>
 <p>

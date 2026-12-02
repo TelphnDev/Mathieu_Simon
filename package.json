@@ -12,6 +12,8 @@
     "check": "astro check",
     "verify": "node scripts/verify-dist.mjs",
     "test": "node tests/e2e.mjs",
+    "test:responsive": "node tests/responsive.mjs",
+    "test:perf": "node tests/perf.mjs",
     "validate": "npm run check && npm run build && npm run verify && npm test",
     "exporter": "node scripts/partage.mjs exporter",
     "importer": "node scripts/partage.mjs importer",

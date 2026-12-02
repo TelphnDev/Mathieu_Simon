@@ -1,10 +1,5 @@
+<!-- Todo: Détaillé les stage et les projets dans le CV (pointsCv dans chaque fichier projet, voir _modele.astro) -->
 
-<!-- Todo: mettre un flux rss a update via le npm run dev -->
+<!-- Todo: faire un audit UI/UX -->
 
-
-<!-- Todo: voir pour mettre un rendue de code via un explorateur de fichiers arboraissance -->
-
-
-<!-- Todo: Détaillé les stage et les projets dans le CV -->
-
-<!-- Todo: bug dans http://172.20.64.1:4321/projets/jeux-javascript/ et d'autre page mais pas http://172.20.64.1:4321/projets/conduite-auto/ il y a pas "sur cette page" et le texte est serer -->
+<!-- Todo; ajouter un flux rss -->

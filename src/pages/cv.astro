@@ -83,13 +83,18 @@ const pdf = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichi
   document.querySelector("[data-imprimer]")?.addEventListener("click", () => window.print());
 
   // Téléchargement : le bouton dit ce qui se passe, au lieu de rester figé
+  // Le texte d'origine est lu une seule fois : avec un double clic, le second clic lisait
+  // « Téléchargement lancé » comme texte d'origine et le bouton restait bloqué sur ce libellé.
   const bouton = document.querySelector<HTMLAnchorElement>("[data-telecharger]");
+  const texte = bouton?.lastChild;
+  const avant = texte?.textContent ?? "";
+  let minuteur = 0;
   bouton?.addEventListener("click", () => {
-    const texte = bouton.lastChild!;
-    const avant = texte.textContent;
+    if (!texte) return;
     texte.textContent = " Téléchargement lancé";
     bouton.classList.add("is-fait");
-    setTimeout(() => {
+    clearTimeout(minuteur);
+    minuteur = window.setTimeout(() => {
       texte.textContent = avant;
       bouton.classList.remove("is-fait");
     }, 2500);

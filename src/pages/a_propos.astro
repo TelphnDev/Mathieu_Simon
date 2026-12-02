@@ -36,15 +36,17 @@ const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.
     <ol class="timeline">
       {
         parcours.map((etape) => (
-          <li class="timeline__item">
+          <li class={etape.objectif ? "timeline__item timeline__item--objectif" : "timeline__item"}>
             <p class="timeline__period">{etape.periode}</p>
             <div class="timeline__content">
+              {etape.objectif && <span class="badge-objectif">Objectif</span>}
               <h3>{etape.titre}</h3>
               {etape.lieu && <p class="timeline__place">{etape.lieu}</p>}
               <p class="timeline__text">{etape.description}</p>
               {etape.lien && (
                 <p class="timeline__link">
                   <a
+                    class="link-arrow"
                     href={etape.lien.href}
                     {...(isExternal(etape.lien.href) ? { target: "_blank", rel: "noopener" } : {})}
                   >
@@ -93,8 +95,12 @@ const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.
     }
 
     @media (min-width: $bp-sm) {
-      grid-template-columns: 11rem minmax(0, 1fr);
+      grid-template-columns: var(--col-date) minmax(0, 1fr);
     }
+  }
+
+  .timeline__item--objectif h3 {
+    color: var(--ink-muted);
   }
 
   .timeline__period {

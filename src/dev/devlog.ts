@@ -54,6 +54,30 @@ export interface EntreeDevlog {
 export const devlog: EntreeDevlog[] = [
   {
     date: "2026-12-02",
+    fichiers: ["Fiche"],
+    categorie: "patch",
+    statut: "stable",
+    quoi: "Le texte reste dans la grande colonne et le sommaire s’affiche dès un seul titre.",
+    pourquoi: "Sur les fiches à un seul <h2> (jeux JavaScript, PHP objet…), il n’y avait pas de sommaire et le texte se serrait dans la petite colonne.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: [".github/workflows/verification.yml", ".github/workflows/deploy.yml"],
+    categorie: "update",
+    statut: "latest",
+    quoi: "Après une vérification réussie d’une branche, une pull request vers main s’ouvre toute seule.",
+    pourquoi: "Proposer chaque branche vérifiée à la fusion, que je fais moi-même.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["src/pages/index.astro", "src/pages/contact.astro"],
+    categorie: "ajout",
+    statut: "stable",
+    quoi: "« Je recherche » (cv.recherche) affiché sur l’accueil et la page contact.",
+    pourquoi: "L’information n’était que dans le CV.",
+  },
+  {
+    date: "2026-12-02",
     fichiers: ["ExplorateurCode", "src/data/code.ts", "src/pages/projets/[slug].astro"],
     categorie: "ajout",
     statut: "beta",

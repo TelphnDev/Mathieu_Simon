@@ -4,7 +4,8 @@
  * Open Graph, Twitter Cards et données structurées (JSON-LD).
  * Les valeurs par défaut viennent de src/data/site.ts.
  */
-import { personne, liens, seo } from "../data/site";
+import { personne, liens, seo, cv } from "../data/site";
+import { competences } from "../data/competences";
 import { idPersonne, lienTelephone } from "../utils";
 
 export interface Props {
@@ -52,7 +53,9 @@ const graph: Record<string, unknown>[] = [
     givenName: personne.prenom,
     familyName: personne.nom,
     url: siteUrl,
-    jobTitle: personne.profil,
+    jobTitle: cv.titre,
+    description: personne.profil,
+    knowsAbout: competences.flatMap((g) => g.elements.map((e) => e.nom)),
     address: {
       "@type": "PostalAddress",
       addressLocality: personne.ville,

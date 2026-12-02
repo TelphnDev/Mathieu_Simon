@@ -33,8 +33,7 @@ import { stages, dates, duree } from "../data/stages";
                 <p class="eyebrow">{s.cadre}</p>
                 <h3 class="stage__title" id={`${s.id}-titre`}>
                   <a class="link-quiet stage__link" href={s.url}>
-                    {s.entreprise}
-                    <span class="stage__city">, {s.ville}</span>
+                    {s.entreprise}<span class="stage__city">, {s.ville}</span>
                   </a>
                 </h3>
                 <p class="stage__summary">{s.resume}</p>
@@ -46,7 +45,7 @@ import { stages, dates, duree } from "../data/stages";
                   </ul>
                 )}
                 <TechList items={s.technologies} label={`Technologies utilisées pendant le stage chez ${s.entreprise}`} />
-                <p class="stage__more" aria-hidden="true">Lire la fiche du stage</p>
+                <p class="stage__more link-arrow" aria-hidden="true">Lire la fiche du stage</p>
               </div>
             </article>
           </li>
@@ -89,7 +88,7 @@ import { stages, dates, duree } from "../data/stages";
     }
 
     @media (min-width: $bp-sm) {
-      grid-template-columns: 9rem minmax(0, 1fr);
+      grid-template-columns: var(--col-date) minmax(0, 1fr);
       padding: var(--space-6);
     }
   }
@@ -161,14 +160,15 @@ import { stages, dates, duree } from "../data/stages";
     }
   }
 
+  // Même lien fléché que sur l'accueil ; la flèche avance au survol de la carte
   .stage__more {
+    justify-self: start;
+    min-height: 0;
     margin-top: var(--space-2);
     font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--accent);
+  }
 
-    &::after {
-      content: " →";
-    }
+  .stage:hover .stage__more::after {
+    transform: translateX(3px);
   }
 </style>

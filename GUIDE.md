@@ -461,7 +461,11 @@ npm test
 | `npm run build`   | génère le site dans `dist/`                                              |
 | `npm run verify`  | liens internes, métadonnées, sitemap, 404, CNAME, pages de dev absentes  |
 | `npm test`        | tests dans Chrome : pages, 404, accessibilité (axe), thème, clavier…     |
+| `npm run test:responsive` | (facultatif) chaque page à 8 largeurs, de 320 à 1920 px          |
+| `npm run test:perf` | (facultatif) LCP, CLS, TBT et poids sur mobile simulé                  |
 | `npm run preview` | aperçu de `dist/`                                                        |
+
+`$env:BROWSER="msedge"; npm test` (PowerShell) lance la même suite dans Edge. Les rapports d'audit sont dans `docs/audits/`.
 
 Pour voir le build exactement comme sur GitHub Pages (y compris la 404) :
 
@@ -486,6 +490,10 @@ Réglages à faire une seule fois sur GitHub :
 - **Settings → Rules → Rulesets → New branch ruleset** sur la branche par défaut :
   « Require a pull request before merging » et « Require status checks to pass » avec le
   check `Vérification`. Une branche ne rentre alors dans `main` que si sa vérification est verte.
+  Ne cochez pas « Restrict updates » ni « Require deployments to succeed » : ils bloquent toute fusion ;
+- **Settings → Actions → General → Workflow permissions** : « Allow GitHub Actions to create and
+  approve pull requests ». Après chaque vérification réussie d'une branche, une pull request vers
+  `main` s'ouvre toute seule ; vous la fusionnez vous-même.
 
 La page 404 est le fichier `dist/404.html` : GitHub Pages l'affiche automatiquement, avec
 le statut HTTP 404, pour toute adresse qui n'existe pas. L'adresse demandée reste affichée

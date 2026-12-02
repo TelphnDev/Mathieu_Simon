@@ -1,10 +1,14 @@
 # Vérification du site sur TOUTES les branches : types, build, contrôle de dist/, tests navigateur.
 # Rien n'est mis en ligne ici. Sur main, deploy.yml appelle ce même fichier avant de publier.
 #
-# Règle GitHub conseillée (une seule fois) : Settings → Rules → Rulesets → New branch ruleset
-#   Cible : main · cocher « Require a pull request before merging »
-#   et « Require status checks to pass » → ajouter le check « Vérification ».
-# Une branche ne peut alors être fusionnée dans main que si ce check est vert.
+# Push sur une branche → vérification → pull request vers main ouverte toute seule → vous fusionnez.
+#
+# Règle GitHub conseillée (une seule fois) : Settings → Rules → Rulesets → ruleset sur main
+#   À cocher : « Require a pull request before merging », « Require status checks to pass »
+#   (check « Vérification »), « Block force pushes », « Restrict deletions ».
+#   À NE PAS cocher : « Restrict updates » (bloque toute fusion), « Require deployments to succeed »
+#   (le déploiement n'a lieu qu'après la fusion : la fusion attendrait indéfiniment).
+# Le check « Vérification » du push suffit : il est attaché au même commit que la pull request.
 name: Vérification
 
 on:
@@ -46,10 +50,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Récupération du code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le jeton n'est pas laissé dans .git/config : les scripts npm lancés ensuite n'y ont pas accès
+          persist-credentials: false
 
       - name: Node.js (version de .nvmrc, la plus récente)
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           check-latest: true
@@ -57,6 +64,10 @@ jobs:
 
       - name: Installation reproductible (package-lock.json)
         run: npm ci
+
+      # Dépendances avec une faille connue de gravité haute ou critique : pas de build ni de mise en ligne
+      - name: Audit des dépendances (npm audit)
+        run: npm audit --audit-level=high
 
       - name: Contrôle des types (astro check)
         run: npm run check
@@ -76,6 +87,39 @@ jobs:
 
       - name: Envoi du site construit
         if: inputs.publier
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
+
+  # Branche vérifiée : une pull request vers main est ouverte toute seule (si elle n'existe pas déjà).
+  # La fusion reste manuelle, sur GitHub. Pré-requis, une seule fois :
+  #   Settings → Actions → General → Workflow permissions →
+  #   cocher « Allow GitHub Actions to create and approve pull requests ».
+  pull-request:
+    name: Pull request vers main
+    needs: verification
+    if: github.event_name == 'push' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Ouvrir la pull request si elle n'existe pas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          deja=$(gh pr list --head "$BRANCHE" --base main --state open --json number --jq 'length')
+          if [ "$deja" != "0" ]; then
+            echo "Une pull request est déjà ouverte pour $BRANCHE : elle suit les nouveaux commits toute seule."
+            exit 0
+          fi
+          if [ "$(gh api "repos/$GH_REPO/compare/main...$BRANCHE" --jq '.ahead_by')" = "0" ]; then
+            echo "$BRANCHE n'a aucun commit de plus que main : rien à proposer."
+            exit 0
+          fi
+          commits=$(gh api "repos/$GH_REPO/compare/main...$BRANCHE" --jq '.commits[] | "- " + (.commit.message | split("\n")[0])')
+          corps=$(printf 'Ouverte automatiquement après une vérification réussie de `%s` (types, build, contrôle de dist/, tests navigateur).\n\nLa fusion se fait à la main : relisez les changements, puis « Merge pull request ».\n\n**Commits**\n%s\n' "$BRANCHE" "$commits")
+          gh pr create --base main --head "$BRANCHE" --title "Fusion de $BRANCHE dans main" --body "$corps"

@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
 
@@ -33,10 +33,18 @@ const devPages = {
       server.middlewares.use("/__cv", async (req, res) => {
         // Adresses de cet ordinateur (127.0.0.1, mais aussi 192.168.x.x ou 172.x.x.x avec --host)
         const ici = Object.values(networkInterfaces()).flat().map((i) => i?.address);
-        const local = ici.includes((req.socket.remoteAddress ?? "").replace(/^::ffff:/, ""));
+        // Le formulaire doit venir de la page /cv/editeur du serveur de dev lui-même. Sans ce
+        // contrôle, n'importe quel site ouvert dans le navigateur de cet ordinateur pouvait envoyer
+        // un POST (requête « simple », sans CORS) et réécrire cv.json ou cv.pdf (CSRF).
+        // Host vérifié aussi : protège du « DNS rebinding » (ce middleware passe avant celui de Vite).
+        const hote = (/** @type {string | undefined} */ h) => (h ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+        const origine = req.headers.origin;
+        const memeOrigine = !!origine && URL.canParse(origine) && new URL(origine).host === req.headers.host;
+        const hoteLocal = hote(req.headers.host) === "localhost" || ici.includes(hote(req.headers.host));
+        const local = ici.includes((req.socket.remoteAddress ?? "").replace(/^::ffff:/, "")) && memeOrigine && hoteLocal;
         if (req.method !== "POST" || !local) {
           res.statusCode = req.method !== "POST" ? 405 : 403;
-          return res.end(req.method !== "POST" ? "Envoyer en POST" : "Enregistrement possible seulement depuis l'ordinateur qui lance npm run dev");
+          return res.end(req.method !== "POST" ? "Envoyer en POST" : "Enregistrement possible seulement depuis la page /cv/editeur, sur l'ordinateur qui lance npm run dev");
         }
         const morceaux = [];
         for await (const m of req) morceaux.push(m);
@@ -72,6 +80,9 @@ const cvPdf = {
     "astro:build:done": async ({ dir, logger }) => {
       const { choix } = JSON.parse(await readFile(new URL("./src/data/cv.json", import.meta.url), "utf8"));
       if (choix !== "genere") return;
+      // CV généré : public/cv.pdf n'est plus affiché nulle part, on ne le publie pas
+      // (il reste dans public/ pour revenir au mode "pdf").
+      await rm(new URL("cv.pdf", dir), { force: true });
       const { genererPdfCv } = await import("./scripts/cv-pdf.mjs");
       try {
         await genererPdfCv({ dist: fileURLToPath(dir), log: logger });

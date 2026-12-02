@@ -68,6 +68,8 @@ for (const f of ["workflows/deploy.yml"]) if (files.includes(f)) fail(`${f} ne d
 // PDF du CV généré (scripts/cv-pdf.mjs), quand la page /cv/ y renvoie
 if (files.includes("cv/index.html") && readFileSync(join(DIST, "cv/index.html"), "utf8").includes('href="/cv-genere.pdf"') && !files.includes("cv-genere.pdf"))
   fail("cv-genere.pdf manquant : Chrome est-il installé ? (voir scripts/cv-pdf.mjs)");
+// … et dans ce cas l'ancien cv.pdf (non relu, données personnelles possibles) ne doit pas être publié
+if (files.includes("cv-genere.pdf") && files.includes("cv.pdf")) fail("cv.pdf publié alors que le site affiche le CV généré");
 
 // Sitemap
 const sitemap = files.filter((f) => f.startsWith("sitemap-") && f !== "sitemap-index.xml").map((f) => readFileSync(join(DIST, f), "utf8")).join("");
@@ -97,6 +99,8 @@ for (const file of htmlFiles) {
 
   if (!title) fail(`${file} : <title> manquant`);
   if (!description) fail(`${file} : meta description manquante`);
+  // Au-delà de ~160 caractères, Google coupe la description (voir descriptionCourte dans src/utils.ts)
+  else if (!noindex && description.length > 165) fail(`${file} : meta description trop longue (${description.length} caractères)`);
   if (!/<html lang="fr"/.test(html)) fail(`${file} : attribut lang manquant`);
   if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${file} : il doit y avoir exactement un <h1>`);
   if (!noindex && !html.includes(`<link rel="canonical" href="${SITE}/`)) fail(`${file} : canonical manquant`);
@@ -115,8 +119,10 @@ for (const file of htmlFiles) {
   const termes = [...html.matchAll(/class="terme__def"[^>]*><strong>([^<]+)<\/strong>/g)].map((m) => m[1].toLowerCase());
   for (const t of new Set(termes.filter((t, i) => termes.indexOf(t) !== i))) fail(`${file} : <Terme>${t}</Terme> utilisé plusieurs fois`);
 
-  // Liens et ressources internes
-  for (const [, attr] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+  // Liens et ressources internes (hors blocs <pre> : le code affiché par l'explorateur contient
+  // des href="…" de ses propres pages, qui sont du texte et pas des liens du site)
+  const horsCode = html.replace(/<pre\b[\s\S]*?<\/pre>/g, "");
+  for (const [, attr] of horsCode.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|tel:|#|data:)/.test(attr)) continue;
     const path = attr.split("#")[0].split("?")[0];
     if (!path) continue;

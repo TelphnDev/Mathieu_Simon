@@ -10,7 +10,11 @@ import ProjectCard from "../components/ProjectCard.astro";
 import PdfViewer from "../components/PdfViewer.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import Terme from "../components/Terme.astro";
+import ExplorateurCode from "../components/ExplorateurCode.astro";
+import CvDocument from "../components/CvDocument.astro";
 import { projets } from "../data/projets";
+import { chargerCode } from "../data/code";
+import { cvSite } from "../data/cv";
 
 interface Props {
   /** Nom du composant (nom du fichier sans .astro) */
@@ -28,7 +32,11 @@ const partout: Record<string, string> = {
   Fiche: "Ouvrez une fiche projet, par exemple /projets/api-notes-securisee/.",
 };
 
-const apercus = ["TechList", "ExternalLink", "Terme", "ProjectCard", "PdfViewer"];
+const apercus = ["TechList", "ExternalLink", "Terme", "ProjectCard", "PdfViewer", "ExplorateurCode", "CvDocument"];
+
+// Explorateur : le premier projet qui a un champ `code` (code lu sur GitHub, ou dans le cache)
+const projetCode = nom === "ExplorateurCode" ? projets.find((p) => p.code) : undefined;
+const code = projetCode?.code ? await chargerCode(projetCode.id, projetCode.code) : null;
 ---
 
 {nom === "TechList" && (
@@ -41,7 +49,25 @@ const apercus = ["TechList", "ExternalLink", "Terme", "ProjectCard", "PdfViewer"
 {nom === "ExternalLink" && <p><ExternalLink href="https://github.com/TelphnDev" me>GitHub</ExternalLink></p>}
 
 {nom === "Terme" && (
-  <p>Une base <Terme>MySQL</Terme> interrogée avec <Terme>PDO</Terme> et des <Terme mot="requête préparée">requêtes préparées</Terme>.</p>
+  <>
+    <p>Une base <Terme>MySQL</Terme> interrogée avec <Terme>PDO</Terme> et des <Terme mot="requête préparée">requêtes préparées</Terme>.</p>
+    <p class="petit muted">Variante <code>pastille</code> (utilisée par TechList pour les mots du glossaire) :</p>
+    <ul class="chip-list"><li><Terme pastille>PHP</Terme></li><li><Terme pastille mot="Bootstrap">Bootstrap 5</Terme></li></ul>
+  </>
+)}
+
+{nom === "ExplorateurCode" && (code && projetCode ? (
+  <>
+    <p class="petit muted">Code de « {projetCode.titre} ». Mode d’emploi du champ <code>code</code> : <a href="/docs/explorateur/">Explorateur de code</a>.</p>
+    <ExplorateurCode code={code} projet="apercu" />
+  </>
+) : <p class="manque">Aucun projet n’a de champ code, ou son dépôt n’a pas pu être téléchargé.</p>)}
+
+{nom === "CvDocument" && (
+  <>
+    <p class="petit muted">Le CV tel qu’il est généré depuis les pages (src/data/cv.ts). Modifiable dans l’éditeur : <a href="/cv/editeur/">/cv/editeur/</a>. Son PDF est fabriqué au build par scripts/cv-pdf.mjs.</p>
+    <CvDocument donnees={cvSite} />
+  </>
 )}
 
 {nom === "ProjectCard" && (

@@ -14,15 +14,23 @@ export interface EtapeParcours {
   description: string;
   /** Lien interne ou externe facultatif */
   lien?: { label: string; href: string };
+  /** true = étape à venir (formation visée) : signalée « Objectif », absente du CV */
+  objectif?: boolean;
 }
 
 export const parcours: EtapeParcours[] = [
   {
+    periode: "Après 2027",
+    titre: "Licence professionnelle en alternance",
+    description: "La suite que je vise après le BTS : une année de licence professionnelle, en alternance dans une entreprise.",
+    objectif: true,
+  },
+  {
     periode: "2025 – 2027",
-    titre: "BTS Services Informatiques aux Organisations (SIO)",
+    titre: "BTS Services Informatiques aux Organisations (SIO), option SLAM",
     lieu: "Lycée Camille Sée, Colmar",
     description:
-      "Deux ans de cours et de TP : développement web et mobile, bases de données, réseaux, systèmes et cybersécurité. Je suis en deuxième année.",
+      "Deux ans de cours et de TP en formation initiale : développement web et mobile, bases de données, réseaux, systèmes et cybersécurité. Je suis en deuxième année.",
     lien: { label: "Voir les projets", href: "/projets/" },
   },
   {

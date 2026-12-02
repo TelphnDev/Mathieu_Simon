@@ -1,0 +1,20 @@
+# Mises à jour proposées par Dependabot (pull requests vers main, vérifiées par verification.yml).
+# - npm : dépendances du site (package.json / package-lock.json) ;
+# - github-actions : actions épinglées par empreinte (SHA) dans .github/workflows, sinon jamais mises à jour.
+# Les mises à jour de sécurité restent proposées immédiatement, quel que soit ce calendrier.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Une seule pull request pour les mises à jour mineures et correctives
+      mineures:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

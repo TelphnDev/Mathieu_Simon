@@ -30,6 +30,11 @@ jobs:
   build:
     name: Vérification et build
     uses: ./.github/workflows/verification.yml
+    # verification.yml contient aussi le job « Pull request vers main » (ignoré sur main) :
+    # GitHub exige quand même que l'appel lui accorde ses droits
+    permissions:
+      contents: read
+      pull-requests: write
     with:
       publier: true
 
@@ -49,4 +54,4 @@ jobs:
     steps:
       - name: Publication sur GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

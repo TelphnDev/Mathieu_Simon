@@ -101,6 +101,10 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     themeButton?.setAttribute("title", `Passer au thème ${next}`);
   };
   label();
+  // Thème réappliqué par Layout.astro (retour arrière, page pré-rendue, autre onglet)
+  addEventListener("theme-applique", label);
+  // Menu laissé ouvert puis page rouverte par « Retour » (bfcache) : on le referme
+  addEventListener("pagehide", () => setMenu(false));
   themeButton?.addEventListener("click", () => {
     const next = current() === "dark" ? "light" : "dark";
     root.dataset.theme = next;

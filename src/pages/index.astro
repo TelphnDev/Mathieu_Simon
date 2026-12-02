@@ -5,7 +5,7 @@ import Section from "../components/Section.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import TechList from "../components/TechList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
-import { personne, presentation, liens } from "../data/site";
+import { personne, presentation, liens, cv } from "../data/site";
 import { parcours } from "../data/parcours";
 import { competences } from "../data/competences";
 import { projets, projetsEnAvant } from "../data/projets";
@@ -30,15 +30,29 @@ const github = liens.find((l) => l.label === "GitHub");
         <p class="hero__role">{personne.profil}</p>
         <p class="hero__text">{presentation.accroche}</p>
         <div class="hero__actions">
-          <a class="button" href="/projets/">Voir les projets</a>
+          <a class="button button--fleche" href="/projets/">Voir les projets</a>
           <a class="button button--ghost" href="/cv/">Consulter mon CV</a>
         </div>
       </div>
 
       <dl class="hero__facts">
+        {
+          cv.recherche.length > 0 && (
+            <div class="hero__recherche">
+              <dt>Je recherche</dt>
+              <dd>
+                <ul>
+                  {cv.recherche.map((r) => (
+                    <li>{r}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
         <div>
-          <dt>Formation</dt>
-          <dd>BTS Services Informatiques aux Organisations</dd>
+          <dt>Situation</dt>
+          <dd>{cv.situation}</dd>
         </div>
         <div>
           <dt>Travaux publiés</dt>
@@ -81,9 +95,10 @@ const github = liens.find((l) => l.label === "GitHub");
     <ol class="steps">
       {
         parcours.map((etape) => (
-          <li class="reveal">
+          <li class={etape.objectif ? "reveal steps__objectif" : "reveal"}>
             <span class="steps__period">{etape.periode}</span>
             <div>
+              {etape.objectif && <span class="badge-objectif">Objectif</span>}
               <span class="steps__title">{etape.titre}</span>
               {etape.lieu && <span class="steps__place">{etape.lieu}</span>}
             </div>
@@ -211,8 +226,11 @@ const github = liens.find((l) => l.label === "GitHub");
     }
   }
 
+  // align-content: start : sinon les lignes s'étirent à la hauteur de la colonne
+  // de droite (« Je recherche ») et les boutons faisaient 120 px de haut
   .hero__intro {
     display: grid;
+    align-content: start;
     gap: var(--space-4);
     max-width: 44rem;
   }
@@ -232,8 +250,16 @@ const github = liens.find((l) => l.label === "GitHub");
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-3);
+
+    // Téléphone : deux boutons de même largeur, l'un sous l'autre
+    @media (max-width: calc(#{$bp-sm} - 0.01rem)) {
+      .button {
+        flex: 1 1 100%;
+      }
+    }
   }
 
   .hero__facts {
@@ -260,6 +286,26 @@ const github = liens.find((l) => l.label === "GitHub");
     dd {
       font-weight: 500;
       overflow-wrap: anywhere;
+    }
+  }
+
+  // « Je recherche » (cv.recherche dans site.ts, aussi en tête du CV) : filet vert à gauche
+  .hero__facts .hero__recherche {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border: 0;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+
+    dt {
+      color: var(--accent);
+    }
+
+    ul {
+      display: grid;
+      gap: var(--space-1);
+      padding: 0;
+      list-style: none;
     }
   }
 
@@ -294,10 +340,15 @@ const github = liens.find((l) => l.label === "GitHub");
       }
 
       @media (min-width: $bp-sm) {
-        grid-template-columns: 10rem 1fr;
+        grid-template-columns: var(--col-date) 1fr;
         align-items: baseline;
       }
     }
+  }
+
+  // Étape à venir : texte atténué, pas encore un fait accompli
+  .steps__objectif .steps__title {
+    color: var(--ink-muted);
   }
 
   .steps__period {

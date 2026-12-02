@@ -6,8 +6,8 @@ import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Section from "../../components/Section.astro";
 import ProjectCard from "../../components/ProjectCard.astro";
-import { projets, projetsParCategorie } from "../../data/projets";
-import { slugify, idPersonne } from "../../utils";
+import { projets, projetsParCategorie, schemaProjet } from "../../data/projets";
+import { slugify } from "../../utils";
 import { personne } from "../../data/site";
 
 // Liste des projets pour les moteurs de recherche
@@ -18,22 +18,15 @@ const schema = [
     itemListElement: projets.map((p, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      item: {
-        "@type": "SoftwareSourceCode",
-        name: p.titre,
-        description: p.resume,
-        ...(p.depot ? { codeRepository: p.depot } : {}),
-        programmingLanguage: p.technologies,
-        author: { "@id": idPersonne(Astro.site) },
-      },
+      item: schemaProjet(p, Astro.site),
     })),
   },
 ];
 ---
 
 <Layout
-  title="Projets web, mobile, bases de données et cybersécurité"
-  description={`Les ${projets.length} projets et travaux pratiques de Mathieu SIMON en BTS SIO : applications web PHP et MySQL, mobile avec Ionic et Flutter, bases de données, réseaux et cybersécurité.`}
+  title="Projets web, mobile, bases de données et sécurité"
+  description={`Les ${projets.length} projets et TP de Mathieu SIMON en BTS SIO : applications web PHP et MySQL, mobile avec Ionic, bases de données, réseaux et cybersécurité.`}
   breadcrumb={[{ name: "Projets", path: "/projets/" }]}
   schema={schema}
 >
@@ -43,7 +36,7 @@ const schema = [
     accent="& travaux pratiques"
     intro="Mes travaux pratiques, un projet de groupe et un projet personnel, avec leur code source quand il est publié."
   >
-    <nav class="filters" aria-label="Catégories de projets">
+    <nav class="filters nav-ancres" aria-label="Catégories de projets">
       <ul>
         {
           projetsParCategorie.map((g) => (
@@ -78,30 +71,32 @@ const schema = [
 <style lang="scss">
   @use "../../styles/breakpoints" as *;
 
-  .filters ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
+  // Compteur collé à droite de la pastille
+  .filters a {
+    padding-right: var(--space-2);
   }
 
-  .filters a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 2.75rem;
-    padding: 0 var(--space-2) 0 var(--space-4);
-    border: var(--rule-width) solid var(--rule);
-    border-radius: var(--radius-pill);
-    background: var(--paper-raised);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    text-decoration: none;
+  // Téléphone : deux colonnes (une pastille par ligne repoussait les projets de six lignes)
+  @media (max-width: calc(#{$bp-sm} - 0.01rem)) {
+    .filters ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-    &:hover {
-      color: var(--ink);
-      border-color: var(--ink);
+    .filters a {
+      justify-content: space-between;
+      width: 100%;
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+      font-size: var(--text-xs);
+      line-height: 1.25;
+      border-radius: var(--radius);
+    }
+  }
+
+  // Très petits écrans : une colonne, sinon les compteurs sont coupés
+  @media (max-width: 22.49rem) {
+    .filters ul {
+      grid-template-columns: 1fr;
     }
   }
 

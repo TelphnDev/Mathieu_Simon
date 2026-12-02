@@ -20,6 +20,7 @@ export const GET: APIRoute = ({ site }) => {
     "",
     `${personne.profil}. ${personne.ville}, ${personne.region}, ${personne.pays}. Site en français.`,
     "",
+    ...(cv.recherche.length ? ["## Je recherche", ...cv.recherche.map((r) => `- ${r}`), ""] : []),
     "## Pages",
     ...navigation.map((n) => `- [${n.label}](${url(n.href)})`),
     `- [CV en PDF](${url(cvGenere ? fichierCvGenere : cv.fichier)})`,

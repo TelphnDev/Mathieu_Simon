@@ -60,7 +60,7 @@ export const presentation = {
     "Je vis à Colmar, j’ai un bac pro Systèmes Numériques et je code surtout des applications web en PHP et MySQL. Mes travaux pratiques sont publiés sur GitHub, avec leur code commenté.",
   paragraphes: [
     "L’informatique m’intéresse depuis l’enfance, et j’ai choisi toutes mes formations en fonction.",
-    "Mon bac pro Systèmes Numériques (SN) m’a donné une base technique sur les systèmes et les équipements numériques. Je suis maintenant en deuxième année de BTS SIO au lycée Camille Sée, à Colmar.",
+    "Mon bac pro Systèmes Numériques (SN) m’a donné une base technique sur les systèmes et les équipements numériques. Je suis maintenant en deuxième année de BTS SIO, option SLAM, au lycée Camille Sée à Colmar. Après le BTS, je vise une licence professionnelle en alternance.",
     "C’est le développement qui m’attire le plus. Mes travaux pratiques sont sur GitHub : deux applications web en PHP et MySQL, un modèle de base de données et des exercices Python, dans un dépôt où j’explique mes corrections aux camarades qui en ont besoin. Je commente beaucoup mon code, pour m’y retrouver plus tard et pour que d’autres puissent le relire.",
     "En juin 2026, j’ai fait mon stage de première année chez Alsace Up’ Intérim : le site WordPress de l’antenne de Colmar, puis un complément Excel en C#.",
     "J’ai construit ce portfolio moi-même, avec Astro, TypeScript et SCSS.",
@@ -88,10 +88,12 @@ export const cv = {
   fichier: "/cv.pdf",
   /** Nom proposé lors du téléchargement */
   nomTelechargement: "CV-Mathieu-SIMON.pdf",
-  /** Titre sous le nom, dans le CV généré */
-  titre: "Étudiant en BTS SIO",
+  /** Titre sous le nom, dans le CV généré (et intitulé dans les données structurées) */
+  titre: "Étudiant en BTS SIO option SLAM",
+  /** Situation actuelle, affichée sur l'accueil */
+  situation: "2e année de BTS SIO, option SLAM, en formation initiale",
   /** Ce que je cherche, affiché en tête du CV généré (liste vide = rien) */
-  recherche: ["Stage du 10 mars au 16 avril 2027", "Alternance ou emploi après le BTS"],
+  recherche: ["Alternance pour une licence professionnelle, après le BTS"],
 };
 
 /**

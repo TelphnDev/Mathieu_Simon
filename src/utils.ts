@@ -31,3 +31,14 @@ export function ajouterIds(html: string) {
   });
   return { html: texte, titres };
 }
+
+/**
+ * Meta description d'au plus `max` caractères (au-delà, Google la coupe) :
+ * les morceaux sont ajoutés tant qu'ils tiennent, le premier est raccourci au mot près si besoin.
+ */
+export function descriptionCourte(morceaux: string[], max = 160) {
+  let texte = morceaux[0];
+  if (texte.length > max) return `${texte.slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[\s,;:]+$/, "")}…`;
+  for (const m of morceaux.slice(1)) if (texte.length + 1 + m.length <= max) texte += ` ${m}`;
+  return texte;
+}
