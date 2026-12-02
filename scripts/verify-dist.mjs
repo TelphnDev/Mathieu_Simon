@@ -79,7 +79,7 @@ for (const file of htmlFiles) {
   if (!description) fail(`${file} : meta description manquante`);
   if (!/<html lang="fr"/.test(html)) fail(`${file} : attribut lang manquant`);
   if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${file} : il doit y avoir exactement un <h1>`);
-  if (!noindex && !/<link rel="canonical" href="https:\/\/mathieu-simon\.fr\//.test(html)) fail(`${file} : canonical manquant`);
+  if (!noindex && !html.includes(`<link rel="canonical" href="${SITE}/`)) fail(`${file} : canonical manquant`);
   if (!/<meta property="og:image" content="https:/.test(html)) fail(`${file} : og:image absolue manquante`);
   if (file === "404.html" && !noindex) fail("404.html doit être en noindex");
 
