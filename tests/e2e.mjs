@@ -211,19 +211,32 @@ try {
     await context.close();
   });
 
-  await test("page CV : PDF disponible au téléchargement", async () => {
+  // La page CV a deux modes (src/data/cv.json) : CV généré depuis le site ou PDF manuel
+  const cvGenere = JSON.parse(readFileSync(new URL("../src/data/cv.json", import.meta.url), "utf8")).choix === "genere";
+
+  await test(cvGenere ? "page CV : CV généré affiché, bouton « Enregistrer en PDF »" : "page CV : PDF disponible au téléchargement", async () => {
     const { page, context } = await newPage();
     await page.goto(`${BASE}/cv/`);
-    const href = await page.getAttribute("a[download]", "href");
-    const r = await fetch(BASE + href);
-    assert(r.ok && (await r.arrayBuffer()).byteLength > 1000, `PDF inaccessible : ${href}`);
+    if (cvGenere) {
+      const nom = await page.locator(".cv__nom").innerText();
+      assert(nom.trim().length > 2, "nom absent du CV généré");
+      assert(await page.locator("[data-imprimer]").isVisible(), "bouton « Enregistrer en PDF » absent");
+    } else {
+      const href = await page.getAttribute("a[download]", "href");
+      const r = await fetch(BASE + href);
+      assert(r.ok && (await r.arrayBuffer()).byteLength > 1000, `PDF inaccessible : ${href}`);
+    }
     await context.close();
   });
 
   await test("lecteur PDF : rendu des pages (canvas + texte) sur mobile, zoom et repli", async () => {
+    // /cv/ n'affiche le lecteur qu'en mode PDF manuel ; la fiche cas MOMI en a toujours un
+    const pagePdf = cvGenere ? "/projets/cas-momi/" : "/cv/";
     const { page, errors, context } = await newPage({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
-    await page.goto(`${BASE}/cv/`);
-    const viewer = page.locator("pdf-viewer");
+    await page.goto(`${BASE}${pagePdf}`);
+    const viewer = page.locator("pdf-viewer").first();
+    // Hors du CV, le lecteur ne charge le PDF qu'une fois visible à l'écran
+    await viewer.scrollIntoViewIfNeeded();
     await viewer.locator(".pdf__sheet.is-rendered canvas").first().waitFor({ timeout: 15000 });
     const total = await viewer.locator("[data-total]").innerText();
     assert(Number(total) >= 1, `nombre de pages : ${total}`);
@@ -239,7 +252,7 @@ try {
     // Sans JavaScript : liens de téléchargement visibles
     const noJs = await browser.newContext({ javaScriptEnabled: false });
     const p2 = await noJs.newPage();
-    await p2.goto(`${BASE}/cv/`);
+    await p2.goto(`${BASE}${pagePdf}`);
     assert(await p2.locator(".pdf__fallback a[download]").isVisible(), "repli sans JavaScript absent");
     await noJs.close();
   });
