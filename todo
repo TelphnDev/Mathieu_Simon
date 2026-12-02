@@ -12,4 +12,6 @@
 
 <!-- Todo: mettre des infoterme -->
 
-<!-- Todo: problème de scroll bar juste en production qui est afficher toujours au max "Uncaught (in promise) InvalidStateError: Transition was aborted because of invalid state. ViewTransition opt-in disabled" -->
+<!-- Todo: ajouter un github yaml pour toute les autres branches pour faire la vérification et build -->
+
+<!-- Todo: problème de scroll bar juste en production qui est afficher toujours au max "Uncaught (in promise) InvalidStateError: Transition was aborted because of invalid state. ViewTransition opt-in disabled" -->gh
