@@ -76,6 +76,21 @@ const propres = design.filter(({ r }) => !r.manquantes.length && !r.couleurs.len
 </ol>
 <p class="petit muted">Dépôt privé ou beaucoup d’imports : <code>GITHUB_TOKEN</code> ou GitHub CLI connecté (<code>gh auth login</code>).</p>
 
+<h2>La doc part avec le composant</h2>
+<p>
+  Chaque composant (<code>src/components/*.astro</code>) arrive avec sa page <code>doc-composants/&lt;Nom&gt;.md</code>, plus un
+  sommaire <code>doc-composants/README.md</code>. Elle est écrite à partir du code, comme les pages de cette doc : le commentaire
+  <code>/** … */</code> du haut (rôle et lignes d’exemple qui commencent par <code>&lt;</code>), l’<code>interface Props</code>
+  (type, obligatoire, valeur par défaut, rôle de chaque paramètre), les slots, les variables CSS utilisées, les fichiers et paquets
+  npm dont il a besoin, et sa provenance (dépôt et commit).
+</p>
+<ul class="liste">
+  <li><strong>Export par dossier</strong> (<code>--dossier</code>) : les docs sont dans le dossier, et <code>LISEZMOI.md</code> les liste.</li>
+  <li><strong>Import depuis GitHub</strong> : la doc est écrite chez la personne pendant l’import, et réécrite à chaque mise à jour (elle suit la nouvelle version du code).</li>
+  <li>Une fois importé, le composant a aussi sa page ici, dans <a href="/docs/composants/">Composants</a>, comme les vôtres.</li>
+</ul>
+<p class="petit muted">Une bonne doc exportée commence donc par un bon commentaire en haut du composant et un commentaire au-dessus de chaque paramètre.</p>
+
 <h2>Ce qui protège votre site</h2>
 <ol class="flux">
   <li><strong>Le vôtre d’abord</strong><span>Un fichier qui existe déjà ici sans avoir été importé n’est jamais remplacé : vos tokens, votre Layout, vos données restent les vôtres.</span></li>

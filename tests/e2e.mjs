@@ -4,8 +4,10 @@
  * - dist/ est servi comme sur GitHub Pages (scripts/serve-dist.mjs) ;
  * - axe-core contrôle l'accessibilité (règles WCAG 2.x A et AA).
  *
- * Usage : npm run build && npm test
+ * Usage : npm run build && npm test   (lancé aussi par GitHub Actions sur chaque branche)
  * Option : CHECK_EXTERNAL=1 npm test  → vérifie aussi que les liens GitHub répondent.
+ *
+ * Les pages testées sont lues dans le sitemap de dist/ : une page ajoutée est testée toute seule.
  */
 import { chromium } from "playwright-core";
 import { readFileSync, readdirSync } from "node:fs";
@@ -15,24 +17,12 @@ import { startServer } from "../scripts/serve-dist.mjs";
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
-const PORT = 4323;
-const BASE = `http://localhost:${PORT}`;
-const PAGES = [
-  "/",
-  "/a_propos/",
-  "/cv/",
-  "/stage/",
-  "/stages/alsace-up-interim/",
-  "/projets/",
-  "/projets/transcite/",
-  "/projets/conduite-auto/",
-  "/projets/conduite-auto-csharp/",
-  "/projets/cas-momi/",
-  "/projets/python-bases/",
-  "/competences/",
-  "/veille/",
-  "/contact/",
-];
+const DIST = new URL("../dist/", import.meta.url);
+// Toutes les pages du sitemap (les redirections et la 404 n'y sont pas)
+const PAGES = readdirSync(DIST)
+  .filter((f) => /^sitemap-\d+\.xml$/.test(f))
+  .flatMap((f) => [...readFileSync(new URL(f, DIST), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname));
+if (!PAGES.length) throw new Error("Aucune page dans dist/sitemap-*.xml : lancez d'abord npm run build");
 
 let passed = 0;
 const failures = [];
@@ -50,7 +40,9 @@ const assert = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
-const server = await startServer(PORT);
+// Port libre choisi par le système : pas de conflit avec un serveur déjà lancé (dev, preview…)
+const server = await startServer(0);
+const BASE = `http://localhost:${server.address().port}`;
 const browser = await chromium
   .launch({ channel: "chrome" })
   .catch(() => chromium.launch({ channel: "msedge" }));
@@ -214,17 +206,21 @@ try {
   // La page CV a deux modes (src/data/cv.json) : CV généré depuis le site ou PDF manuel
   const cvGenere = JSON.parse(readFileSync(new URL("../src/data/cv.json", import.meta.url), "utf8")).choix === "genere";
 
-  await test(cvGenere ? "page CV : CV généré affiché, bouton « Enregistrer en PDF »" : "page CV : PDF disponible au téléchargement", async () => {
+  await test(cvGenere ? "page CV : CV généré affiché, PDF d'une page A4 au téléchargement" : "page CV : PDF disponible au téléchargement", async () => {
     const { page, context } = await newPage();
     await page.goto(`${BASE}/cv/`);
     if (cvGenere) {
       const nom = await page.locator(".cv__nom").innerText();
       assert(nom.trim().length > 2, "nom absent du CV généré");
-      assert(await page.locator("[data-imprimer]").isVisible(), "bouton « Enregistrer en PDF » absent");
-    } else {
-      const href = await page.getAttribute("a[download]", "href");
-      const r = await fetch(BASE + href);
-      assert(r.ok && (await r.arrayBuffer()).byteLength > 1000, `PDF inaccessible : ${href}`);
+    }
+    const href = await page.getAttribute("a[download]", "href");
+    assert(!cvGenere || href === "/cv-genere.pdf", `lien de téléchargement : ${href}`);
+    const r = await fetch(BASE + href);
+    const pdf = Buffer.from(await r.arrayBuffer());
+    assert(r.ok && pdf.subarray(0, 5).toString() === "%PDF-", `PDF inaccessible : ${href}`);
+    if (cvGenere) {
+      const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+      assert(pages === 1, `le CV fait ${pages} pages au lieu d'une`);
     }
     await context.close();
   });
@@ -245,7 +241,10 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert(overflow <= 0, `débordement de ${overflow}px`);
     await viewer.locator("[data-action=zoom-in]").click();
-    assert((await viewer.locator("[data-zoom]").innerText()).startsWith("125"), "zoom inopérant");
+    // Le pourcentage est masqué sur téléphone : on lit son texte, pas son rendu
+    assert((await viewer.locator("[data-zoom]").textContent())?.startsWith("125"), "zoom inopérant");
+    const barre = await viewer.locator(".pdf__bar").boundingBox();
+    assert(barre && barre.height < 70, `barre du lecteur sur plusieurs lignes (${barre?.height}px)`);
     assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
     await context.close();
 
@@ -263,6 +262,80 @@ try {
     await page.locator('a[href="/projets/cas-momi/"]').first().hover();
     await page.waitForSelector('link[rel="prefetch"][href$="/cas_momi.pdf"]', { state: "attached", timeout: 5000 });
     await context.close();
+  });
+
+  await test("préchargement : 10 pages au plus depuis une même page", async () => {
+    const { page, context } = await newPage();
+    await page.goto(`${BASE}/projets/`);
+    const liens = await page.locator('main a[href^="/projets/"]:not([href="/projets/"])').all();
+    assert(liens.length > 10, `pas assez de liens pour le test (${liens.length})`);
+    for (const lien of liens.slice(0, 16)) {
+      await lien.hover();
+      await page.waitForTimeout(120);
+    }
+    const pages = await page.evaluate(() => {
+      const urls = new Set();
+      document.querySelectorAll('script[type="speculationrules"]').forEach((s) => JSON.parse(s.textContent).prerender?.forEach((r) => r.urls?.forEach((u) => urls.add(new URL(u, location.href).pathname))));
+      document.querySelectorAll('link[rel="prefetch"]').forEach((l) => {
+        const chemin = new URL(l.href).pathname;
+        if (!/\.[a-z0-9]+$/i.test(chemin)) urls.add(chemin);
+      });
+      return urls.size;
+    });
+    assert(pages > 0 && pages <= 10, `${pages} page(s) préchargée(s)`);
+    await context.close();
+  });
+
+  await test("barre de progression : suit le défilement avec le CSS de production", async () => {
+    const { page, context } = await newPage();
+    await page.goto(`${BASE}/projets/transcite/`);
+    const echelle = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".progression")).transform).a);
+    const debut = await echelle();
+    await page.evaluate(() => window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) / 2, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    const milieu = await echelle();
+    assert(debut < 0.05, `barre déjà remplie en haut de page (${debut})`);
+    assert(milieu > 0.3 && milieu < 0.7, `barre à ${milieu} au milieu de la page`);
+    await context.close();
+  });
+
+  await test("pastilles de technologies : définition en infobulle au survol", async () => {
+    const { page, context } = await newPage();
+    await page.goto(`${BASE}/projets/transcite/`);
+    const pastille = page.locator(".fiche__fact--wide .terme__mot").first();
+    await pastille.hover();
+    const bulle = page.locator(`#${await pastille.getAttribute("popovertarget")}`);
+    await bulle.waitFor({ state: "visible", timeout: 2000 });
+    assert((await bulle.innerText()).length > 20, "définition vide");
+    await context.close();
+  });
+
+  await test("explorateur de code : changer de fichier sans défilement, notes affichées, sans JS aussi", async () => {
+    const { page, errors, context } = await newPage();
+    await page.goto(`${BASE}/projets/transcite/`);
+    const explorateur = page.locator("[data-explorateur]");
+    await explorateur.scrollIntoViewIfNeeded();
+    assert((await explorateur.locator(".code__fichier:visible").count()) === 1, "un seul fichier doit être visible");
+    assert((await explorateur.locator(".code__fichier:visible .code-note").count()) > 0, "fichier ouvert sans ses notes");
+    const avant = await page.evaluate(() => scrollY);
+    const lien = explorateur.locator("[data-ouvrir]").nth(2);
+    const cible = await lien.getAttribute("data-ouvrir");
+    await lien.click();
+    assert(await page.locator(`#${cible}`).isVisible(), "le fichier choisi ne s'affiche pas");
+    assert((await explorateur.locator(".code__fichier:visible").count()) === 1, "plusieurs fichiers visibles");
+    assert((await lien.getAttribute("aria-current")) === "true", "fichier choisi non signalé (aria-current)");
+    assert(Math.abs((await page.evaluate(() => scrollY)) - avant) < 5, "la page a défilé");
+    const distant = await explorateur.locator(".code__fichier:visible .code__distant").getAttribute("href");
+    assert(/^https:\/\/(github|gitlab)\./.test(distant ?? ""), `lien distant : ${distant}`);
+    assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
+    await context.close();
+
+    const noJs = await browser.newContext({ javaScriptEnabled: false });
+    const p2 = await noJs.newPage();
+    await p2.goto(`${BASE}/projets/transcite/#${cible}`);
+    assert(await p2.locator(`#${cible}`).isVisible(), "sans JavaScript, le lien vers un fichier ne l'affiche pas");
+    assert((await p2.locator("[data-explorateur] .code__fichier:visible").count()) === 1, "sans JavaScript, plusieurs fichiers visibles");
+    await noJs.close();
   });
 
   await test("bouton de thème : bascule et mémorisation après rechargement", async () => {

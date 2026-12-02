@@ -1,7 +1,8 @@
 ---
 /**
  * Page CV, deux versions selon le choix fait dans l'éditeur (src/data/cv.json) :
- * - CV généré depuis les pages du site (src/data/cv.ts), imprimable en PDF ;
+ * - CV généré depuis les pages du site (src/data/cv.ts), affiché en HTML ; son PDF est fabriqué
+ *   à la fin du build (scripts/cv-pdf.mjs) et téléchargé par le bouton ;
  * - CV manuel : public/cv.pdf, affiché avec le lecteur du site (src/components/PdfViewer.astro).
  * Avec npm run dev, l'éditeur est à l'adresse /cv/editeur/.
  */
@@ -10,7 +11,10 @@ import PageHeader from "../components/PageHeader.astro";
 import PdfViewer from "../components/PdfViewer.astro";
 import CvDocument from "../components/CvDocument.astro";
 import { cv, personne } from "../data/site";
-import { cvGenere, cvSite } from "../data/cv";
+import { cvGenere, cvSite, fichierCvGenere } from "../data/cv";
+
+// Le PDF du CV généré n'existe qu'après le build : en dev, le bouton ouvre l'impression
+const pdf = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichier;
 ---
 
 <Layout
@@ -38,23 +42,26 @@ import { cvGenere, cvSite } from "../data/cv";
     eyebrow="CV"
     title="Curriculum"
     accent="vitae"
-    intro={cvGenere ? "À lire ci-dessous ou à enregistrer en PDF." : "À lire ci-dessous ou à télécharger en PDF."}
+    intro="À lire ci-dessous ou à télécharger en PDF."
   >
     <div class="actions">
       {
-        cvGenere ? (
-          <button class="button" type="button" data-imprimer>
-            Enregistrer en PDF
-          </button>
-        ) : (
+        pdf ? (
           <>
-            <a class="button" href={cv.fichier} download={cv.nomTelechargement}>
+            <a class="button" href={pdf} download={cv.nomTelechargement} data-telecharger>
+              <svg class="button__icone" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
+              </svg>
               Télécharger le CV (PDF)
             </a>
-            <a class="button button--ghost" href={cv.fichier} target="_blank" rel="noopener">
-              Ouvrir dans un nouvel onglet
+            <a class="button button--ghost" href={pdf} target="_blank" rel="noopener">
+              Ouvrir le PDF
             </a>
           </>
+        ) : (
+          <button class="button" type="button" data-imprimer>
+            Enregistrer en PDF (le fichier sera créé au build)
+          </button>
         )
       }
     </div>
@@ -72,8 +79,21 @@ import { cvGenere, cvSite } from "../data/cv";
 </Layout>
 
 <script>
-  // « Enregistrer en PDF » ouvre l'impression du navigateur ; la feuille A4 est seule à l'impression
+  // En dev seulement : « Enregistrer en PDF » ouvre l'impression (la feuille A4 est seule à l'impression)
   document.querySelector("[data-imprimer]")?.addEventListener("click", () => window.print());
+
+  // Téléchargement : le bouton dit ce qui se passe, au lieu de rester figé
+  const bouton = document.querySelector<HTMLAnchorElement>("[data-telecharger]");
+  bouton?.addEventListener("click", () => {
+    const texte = bouton.lastChild!;
+    const avant = texte.textContent;
+    texte.textContent = " Téléchargement lancé";
+    bouton.classList.add("is-fait");
+    setTimeout(() => {
+      texte.textContent = avant;
+      bouton.classList.remove("is-fait");
+    }, 2500);
+  });
 </script>
 
 <style lang="scss">
@@ -83,9 +103,38 @@ import { cvGenere, cvSite } from "../data/cv";
     gap: var(--space-3);
   }
 
+  .button__icone {
+    width: 1.05em;
+    height: 1.05em;
+    margin-right: var(--space-2);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  [data-telecharger]:hover .button__icone {
+    transform: translateY(2px);
+  }
+
+  .is-fait .button__icone {
+    transform: translateY(3px);
+  }
+
   .viewer {
     padding-top: var(--space-7);
     max-width: calc(62rem + 2 * var(--gutter));
+  }
+
+  // Impression et PDF du build : la feuille seule, sans l'espace au-dessus
+  // (48 px de trop suffisaient à faire déborder le CV sur une deuxième page)
+  @media print {
+    .viewer {
+      padding: 0;
+      max-width: none;
+    }
   }
 
   .note-dev {

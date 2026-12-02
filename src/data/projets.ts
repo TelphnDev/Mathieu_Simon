@@ -10,6 +10,7 @@
 import type { ImageMetadata } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { statsDepots, calculerScore, lireLienGithub, cleStats, type StatsDepot } from "./score";
+import type { CodeInfos } from "./code";
 
 /** Catégories, dans l'ordre d'affichage de la page Projets. */
 export const categories = [
@@ -72,12 +73,24 @@ export interface ProjetInfos {
   images?: { src: ImageMetadata; alt: string }[];
   /** PDF placés dans public/, affichés avec le lecteur du site. */
   documents?: { label: string; href: string }[];
+  /**
+   * Points clés affichés sous le projet dans le CV généré, 3 au plus (facultatif).
+   * Sans eux : les titres <h3> de la fiche.
+   */
+  pointsCv?: string[];
+  /**
+   * Explorateur de code affiché sur la fiche (facultatif) : arborescence, code coloré et notes.
+   * Source GitHub, GitLab ou dossier local : voir src/data/code.ts.
+   */
+  code?: CodeInfos;
 }
 
 /** Jusqu'où une date est connue */
 export type Precision = "jour" | "mois" | "annee";
 
-export interface Projet extends Required<Omit<ProjetInfos, "depot" | "auteur" | "date" | "debut" | "accueil">> {
+export interface Projet extends Required<Omit<ProjetInfos, "depot" | "auteur" | "date" | "debut" | "accueil" | "pointsCv" | "code">> {
+  pointsCv?: string[];
+  code?: CodeInfos;
   depot?: string;
   /** Début d'une série (voir ProjetInfos.debut) */
   debut?: { date: Date; precision: Precision };

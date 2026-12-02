@@ -81,12 +81,54 @@ export const glossaire: Record<string, string> = {
   RGPD: "Règlement européen sur la protection des données personnelles.",
   obfuscation: "Code rendu volontairement illisible pour cacher ce qu’il fait.",
   chiffrement: "Transformation de données pour que seule la personne qui a la clé puisse les lire.",
+  SSI: "Sécurité des systèmes d’information : protéger les données et les outils informatiques d’une organisation.",
+  authentification: "Vérifier qui est la personne qui se connecte (mot de passe, code reçu, jeton…).",
+
+  // Langages et outils (servent aussi aux pastilles des projets)
+  HTML: "Langage qui décrit le contenu d’une page web : titres, paragraphes, liens, images, formulaires.",
+  CSS: "Langage qui donne son apparence à une page web : couleurs, polices, mise en page.",
+  JavaScript: "Langage exécuté par le navigateur pour rendre une page interactive (menus, jeux, appels à une API).",
+  Flexbox: "Mise en page CSS qui aligne des éléments sur une ligne ou une colonne et répartit l’espace entre eux.",
+  Grid: "Mise en page CSS en grille, avec des lignes et des colonnes.",
+  WordPress: "CMS le plus utilisé au monde pour créer un site sans tout coder.",
+  "Yoast SEO": "Extension WordPress qui aide à régler le référencement de chaque page.",
+  "Search Console": "Outil gratuit de Google qui montre comment un site apparaît dans les résultats de recherche.",
+  Lighthouse: "Outil de Chrome qui note une page sur la vitesse, l’accessibilité et le référencement.",
+  WCAG: "Règles internationales pour rendre un site utilisable par les personnes handicapées.",
+  accessibilité: "Faire en sorte qu’un site soit utilisable par tous, y compris avec un lecteur d’écran ou au clavier.",
+  "C#": "Langage de Microsoft, proche de Java, utilisé pour des applications Windows, des jeux et des serveurs.",
+  ".NET": "Plateforme de Microsoft qui fait tourner les programmes écrits en C#.",
+  Java: "Langage orienté objet très utilisé en entreprise et sur Android.",
+  Python: "Langage simple à lire, utilisé pour les scripts, les données et l’apprentissage de la programmation.",
+  Tkinter: "Bibliothèque de Python pour créer des fenêtres avec des boutons et des champs.",
+  uv: "Outil récent qui installe Python et les bibliothèques d’un projet.",
+  Git: "Logiciel qui garde l’historique de chaque modification du code et permet de travailler à plusieurs.",
+  GitHub: "Site qui héberge des dépôts Git en ligne, pour partager son code et travailler en équipe.",
+  Markdown: "Façon simple d’écrire du texte mis en forme avec quelques symboles (# pour un titre, * pour une liste).",
+  Excel: "Tableur de Microsoft : calculs, tableaux et graphiques.",
+  Linux: "Système d’exploitation libre, très utilisé sur les serveurs.",
+  Debian: "Distribution Linux libre et stable, courante sur les serveurs.",
+  Windows: "Système d’exploitation de Microsoft, le plus répandu sur les ordinateurs de bureau.",
+  "adressage IP": "Choix des adresses IP et des masques d’un réseau, pour que chaque appareil ait la sienne.",
+  "circuits logiques": "Assemblages de portes (ET, OU, NON) qui calculent avec des 0 et des 1 : la base d’un processeur.",
+  assembleur: "Langage très proche du processeur : chaque ligne correspond à une instruction de la machine.",
+  "mémoire RAM": "Mémoire de travail de l’ordinateur, rapide mais vidée à l’extinction.",
+  Dauphin: "Simulateur d’un petit ordinateur pédagogique, pour apprendre l’assembleur et voir le processeur travailler.",
 };
 
 /** Définition d'un mot, insensible à la casse. */
 export const definition = (mot: string) => {
-  const cle = Object.keys(glossaire).find((k) => k.toLowerCase() === mot.trim().toLowerCase());
+  const cle = cleGlossaire(mot);
   return cle ? glossaire[cle] : undefined;
+};
+
+/**
+ * Clé du glossaire pour un mot (insensible à la casse), ou undefined.
+ * Un numéro de version à la fin est ignoré : « Bootstrap 5 » trouve « Bootstrap ».
+ */
+export const cleGlossaire = (mot: string) => {
+  const cherche = (m: string) => Object.keys(glossaire).find((k) => k.toLowerCase() === m.trim().toLowerCase());
+  return cherche(mot) ?? cherche(mot.replace(/\s+v?\d+(\.\d+)*$/i, ""));
 };
 
 let compteur = 0;

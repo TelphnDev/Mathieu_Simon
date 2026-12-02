@@ -1,5 +1,6 @@
 ---
-import { composants, entreesDevlog, htmlEntree, concerne, historiqueGit, fichiersModifies, lienFichier, type PageDoc } from "../docs-lecture";
+import { composants, entreesDevlog, devlogParCategorie, htmlEntree, htmlStatut, statutFichier, concerne, historiqueGit, fichiersModifies, lienFichier, type PageDoc } from "../docs-lecture";
+import { categoriesDevlog, statutsDevlog } from "../devlog";
 
 export const page: PageDoc = {
   titre: "Dev log",
@@ -9,6 +10,7 @@ export const page: PageDoc = {
 };
 
 const entrees = entreesDevlog();
+const groupes = devlogParCategorie();
 const aujourdhui = new Date().toISOString().slice(0, 10);
 
 // Changements pas encore commités, et s'ils ont une entrée datée d'aujourd'hui
@@ -21,7 +23,7 @@ const modifies = fichiersModifies().map((f) => ({
 const suivi = composants.map((c) => {
   const derniere = entrees.find((e) => concerne(e, c.chemin));
   const commit = historiqueGit(c.chemin, 1)[0];
-  return { c, derniere, commit, oubli: !!commit && commit.date > (derniere?.date ?? "") };
+  return { c, derniere, commit, statut: statutFichier(c.chemin), oubli: !!commit && commit.date > (derniere?.date ?? "") };
 });
 const etats: Record<string, string> = { M: "modifié", A: "ajouté", D: "supprimé", R: "renommé", "??": "nouveau" };
 ---
@@ -36,14 +38,16 @@ const etats: Record<string, string> = { M: "modifié", A: "ajouté", D: "supprim
 <pre class="code"><code>{`  {
     date: "${aujourdhui}",
     fichiers: ["Terme", "global.scss"],
-    type: "correction",
+    categorie: "patch",
+    statut: "stable",
     quoi: "Ce qui a changé, en une phrase.",
     pourquoi: "Le problème réglé ou le besoin.",
   },`}</code></pre>
 <ul class="liste">
   <li><code>fichiers</code> : nom d’un composant (<code>"Terme"</code>), nom de fichier (<code>"global.scss"</code>) ou chemin depuis la racine (<code>"src/data/glossaire.ts"</code>).</li>
-  <li><code>type</code> : <code>ajout</code>, <code>modification</code>, <code>correction</code>, <code>suppression</code> ou <code>import</code> (fichier venu d’un autre dépôt).</li>
-  <li>Une faute de frappe dans <code>type</code> est signalée par l’éditeur et par <code>npm run check</code>.</li>
+  <li><code>categorie</code> : {Object.keys(categoriesDevlog).map((c, i) => <>{i > 0 && ", "}<code>{c}</code></>)}. <code>patch</code> = correction de bug, <code>update</code> = amélioration, <code>refonte</code> = fichier réécrit, <code>import</code> = venu d’un autre dépôt.</li>
+  <li><code>statut</code> (facultatif) : état du fichier après le changement, {Object.keys(statutsDevlog).map((c, i) => <>{i > 0 && ", "}<code>{c}</code></>)}. Le statut de l’entrée la plus récente s’affiche sur la page du fichier et dans le suivi ci-dessous.</li>
+  <li>Une faute de frappe dans <code>categorie</code> ou <code>statut</code> est signalée par l’éditeur et par <code>npm run check</code>.</li>
 </ul>
 <p class="petit muted">La liste « Pas encore commité » ci-dessous dit quels fichiers modifiés n’ont pas encore d’entrée datée d’aujourd’hui.</p>
 
@@ -65,18 +69,27 @@ const etats: Record<string, string> = { M: "modifié", A: "ajouté", D: "supprim
 }
 
 <h2>Journal ({entrees.length})</h2>
-<ol class="devlog" set:html={entrees.map((e) => htmlEntree(e)).join("")} />
+<p class="petit muted">Rangé par catégorie, le plus récent en premier dans chacune. {groupes.map((g, i) => <>{i > 0 && " · "}<a href={`#log-${g.cle}`}>{g.nom} ({g.entrees.length})</a></>)}</p>
+{
+  groupes.map((g) => (
+    <>
+      <h3 class="sous-titre" id={`log-${g.cle}`}>{g.nom} ({g.entrees.length})</h3>
+      <ol class="devlog" set:html={g.entrees.map((e) => htmlEntree(e, true, false)).join("")} />
+    </>
+  ))
+}
 
 <h2>Suivi des composants</h2>
 <p class="petit muted">Un commit plus récent que la dernière entrée = un changement dont le pourquoi n’est pas noté.</p>
 <div class="table-wrap">
   <table>
-    <thead><tr><th scope="col">Composant</th><th scope="col">Dernière entrée</th><th scope="col">Dernier commit</th></tr></thead>
+    <thead><tr><th scope="col">Composant</th><th scope="col">Statut</th><th scope="col">Dernière entrée</th><th scope="col">Dernier commit</th></tr></thead>
     <tbody>
       {
-        suivi.map(({ c, derniere, commit, oubli }) => (
+        suivi.map(({ c, derniere, commit, statut, oubli }) => (
           <tr>
             <th scope="row"><a href={c.url}>{c.nom}</a></th>
+            <td>{statut ? <Fragment set:html={htmlStatut(statut)} /> : <span class="muted">–</span>}</td>
             <td>{derniere ? <>{derniere.date} <span class="muted petit bloc">{derniere.quoi}</span></> : <span class="muted">–</span>}</td>
             <td>{commit ? <>{commit.date} <span class={oubli ? "manque bloc" : "muted petit bloc"}>{commit.message}</span></> : "–"}</td>
           </tr>

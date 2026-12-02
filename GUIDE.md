@@ -234,6 +234,15 @@ sans espace ni accent) et remplissez-la.
   `src/data/score.ts`. Ça marche aussi pour vos futurs dépôts : il suffit de mettre leur lien dans
   `depot`. Sans connexion, le dernier résultat connu est réutilisé. Pour un quota GitHub plus large,
   définissez la variable d’environnement `GITHUB_TOKEN`.
+- **Explorateur de code** : avec le champ `code`, la fiche affiche une partie « Code source » :
+  l'arborescence des fichiers, le code coloré et vos notes (une phrase par fichier, et/ou une
+  note sous des lignes précises : `lignes: { "12-18": "…" }`). `source` est un lien GitHub ou
+  GitLab (dépôt ou dossier) ou un dossier de ce projet (`"archive/projets_code/transcite"`).
+  Pour GitHub et GitLab, chaque fichier et chaque note a un lien « Voir sur GitHub » vers le
+  fichier exact. Le code est téléchargé au build ; sans réseau, la dernière version est réutilisée.
+  Exemple complet dans `src/content/projets/transcite.astro`, explications en haut de `src/data/code.ts`.
+- **CV** : `pointsCv` (3 au plus) choisit les points affichés sous le projet dans le CV généré ;
+  sans lui, ce sont les `<h3>` de la fiche.
 - **Catégories** : liste `categories` de `src/data/projets.ts`, dans l'ordre d'affichage.
 - **Apparence** des fiches : `src/pages/projets/[slug].astro` (s'applique à toutes les fiches).
 - **Supprimer** : effacez le fichier. **Masquer temporairement** : `brouillon: true`.
@@ -290,8 +299,14 @@ Fichier : **`src/data/parcours.ts`**. Les étapes vont **de la plus récente à 
   ajoutez une entrée **en haut** de `fil` (date, source, titre, lien, résumé, ce que vous en
   retenez) : la période, le compteur et la liste des sources se mettent à jour tout seuls.
   Pensez à faire évoluer la synthèse quand un article change votre avis.
-- **CV** : remplacez le fichier `public/cv.pdf` par votre CV (gardez le nom `cv.pdf`).
+- **CV** : deux possibilités, choisies dans l'éditeur (`npm run dev`, puis `/cv/editeur/`) :
+  - CV généré depuis les pages du site (`src/data/cv.ts`) : à la fin de `npm run build`, Chrome
+    l'imprime en `cv-genere.pdf` (une page A4) et le bouton « Télécharger le CV » le propose
+    directement. Le build prévient si le CV dépasse une page ;
+  - votre propre PDF : remplacez `public/cv.pdf` (gardez le nom `cv.pdf`).
   Le nom proposé au téléchargement se règle dans `src/data/site.ts` (`cv.nomTelechargement`).
+- **Flux RSS** : `/rss.xml` (projets, stages et articles de veille), généré tout seul par
+  `src/pages/rss.xml.ts`.
 - **Contact** : `email` et `telephone` dans `src/data/site.ts`. Avec un e-mail, le formulaire apparaît sur
   `/contact/`. Il ouvre la messagerie du visiteur avec le message pré-rempli (aucun serveur
   nécessaire, compatible GitHub Pages). Sans e-mail, la page affiche seulement vos liens.
@@ -315,8 +330,9 @@ Fichier : **`src/data/parcours.ts`**. Les étapes vont **de la plus récente à 
   ```
 
 - **Préchargement** :
-  - pages : au survol d'un lien (`prefetch` dans `astro.config.mjs`). Sur Chrome et Edge,
-    la page est même pré-rendue en entier (CSS issu du SCSS, polices, images) ;
+  - pages : au survol, au focus ou au toucher d'un lien, **10 pages au plus** depuis une même
+    page (`BUDGET_PAGES` dans `src/scripts/prefetch-fichiers.ts`) ; le clic passe toujours. Sur
+    Chrome et Edge, la page est même pré-rendue en entier (CSS issu du SCSS, polices, images) ;
   - fichiers (PDF, images, archives…) : `src/scripts/prefetch-fichiers.ts` met en cache un
     fichier lié au survol, au focus clavier ou au toucher. `data-prefetch="viewport"` sur un lien
     le précharge dès qu’il est visible, `data-no-prefetch` l’exclut ;
@@ -457,11 +473,19 @@ node scripts/serve-dist.mjs
 
 ## 12. Déploiement (GitHub Pages)
 
-Le workflow `.github/workflows/deploy.yml` vérifie, construit et publie le site à chaque
-`push` sur la branche `main`. Réglages à faire une seule fois sur GitHub :
+Deux workflows dans `.github/workflows/` :
+
+- `verification.yml` : à chaque `push` sur une autre branche que `main` et à chaque pull request
+  vers `main`, il lance `check`, `build`, `verify` et `test`. Rien n'est mis en ligne ;
+- `deploy.yml` : à chaque `push` sur `main`, il appelle `verification.yml` puis publie le site.
+
+Réglages à faire une seule fois sur GitHub :
 
 - **Settings → Pages → Source** : « GitHub Actions » ;
-- **Settings → Pages → Custom domain** : `simon-mathieu.fr` (et « Enforce HTTPS »).
+- **Settings → Pages → Custom domain** : `simon-mathieu.fr` (et « Enforce HTTPS ») ;
+- **Settings → Rules → Rulesets → New branch ruleset** sur la branche par défaut :
+  « Require a pull request before merging » et « Require status checks to pass » avec le
+  check `Vérification`. Une branche ne rentre alors dans `main` que si sa vérification est verte.
 
 La page 404 est le fichier `dist/404.html` : GitHub Pages l'affiche automatiquement, avec
 le statut HTTP 404, pour toute adresse qui n'existe pas. L'adresse demandée reste affichée

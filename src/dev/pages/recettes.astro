@@ -93,7 +93,7 @@ export const page: PageDoc = {
 <p>Dans <code>astro.config.mjs</code>, objet <code>redirects</code> : <code>"/ancienne": "/nouvelle/",</code>. Liste actuelle : <a href="/docs/configuration/">Configuration</a>.</p>
 
 <h2 id="r-composant">Créer un composant</h2>
-<p>Voir <a href="/docs/composants/">Composants</a> : le fichier dans <code>src/components/</code>, un commentaire <code>/** … */</code> en haut, un commentaire sur chaque paramètre de <code>interface Props</code>. Il apparaît seul dans cette doc. Pensez à <code>npm run devlog</code> pour noter pourquoi il existe.</p>
+<p>Voir <a href="/docs/composants/">Composants</a> : le fichier dans <code>src/components/</code>, un commentaire <code>/** … */</code> en haut, un commentaire sur chaque paramètre de <code>interface Props</code>. Il apparaît seul dans cette doc. Notez pourquoi il existe dans le dev log (<code>src/dev/devlog.ts</code>).</p>
 
 <h2 id="r-doc">Ajouter une page à cette doc</h2>
 <ol class="etapes">
@@ -106,7 +106,7 @@ export const page: PageDoc = {
 <h2 id="r-devlog">Noter un changement dans le dev log</h2>
 <ol class="etapes">
   <li>Ouvrez <code>src/dev/devlog.ts</code>.</li>
-  <li>Copiez un bloc <code>&#123; date, fichiers, type, quoi, pourquoi &#125;</code> tout en haut de la liste et remplissez-le (modèle sur la page <a href="/docs/devlog/">Dev log</a>).</li>
+  <li>Copiez un bloc <code>&#123; date, fichiers, categorie, statut, quoi, pourquoi &#125;</code> tout en haut de la liste et remplissez-le (modèle sur la page <a href="/docs/devlog/">Dev log</a>).</li>
   <li>Enregistrez : l’entrée apparaît sur <a href="/docs/devlog/">Dev log</a> et dans l’« Historique » de la page du fichier.</li>
 </ol>
 

@@ -1,21 +1,50 @@
 /**
  * Dev log : quand un composant ou un fichier a changé, et pourquoi.
  *
- * Affiché sur /docs/devlog/ et dans la partie « Historique » de la page de chaque fichier.
- * S'écrit à la main : copier un bloc en haut de la liste et le remplir. Le plus récent en premier.
+ * Affiché sur /docs/devlog/ (rangé par catégorie) et dans la partie « Historique » de la page
+ * de chaque fichier. S'écrit à la main : copier un bloc en haut de la liste et le remplir.
+ * Le plus récent en premier.
  *
  * `fichiers` accepte le nom d'un composant ("Terme"), un nom de fichier ("global.scss")
  * ou un chemin depuis la racine ("src/data/glossaire.ts").
  * Les commits git de chaque fichier sont ajoutés tout seuls : ici, on écrit le POURQUOI.
  */
 
+/** Catégories du journal, dans l'ordre d'affichage, avec leur nom affiché */
+export const categoriesDevlog = {
+  ajout: "Ajout",
+  update: "Update",
+  patch: "Patch",
+  refonte: "Refonte",
+  suppression: "Suppression",
+  import: "Import",
+} as const;
+
+/** État du fichier après ce changement, avec son nom affiché */
+export const statutsDevlog = {
+  latest: "Latest",
+  stable: "Stable",
+  beta: "Bêta",
+  experimental: "Expérimental",
+  deprecated: "Deprecated",
+} as const;
+
 export interface EntreeDevlog {
   /** Date du changement, "AAAA-MM-JJ" */
   date: string;
   /** Composants ou fichiers concernés */
   fichiers: string[];
-  /** ajout, modification, correction, suppression, import (fichier venu de GitHub) */
-  type: "ajout" | "modification" | "correction" | "suppression" | "import";
+  /**
+   * ajout (nouveau fichier ou fonction), update (amélioration), patch (correction de bug),
+   * refonte (réécrit en grande partie), suppression, import (fichier venu d'un autre dépôt)
+   */
+  categorie: keyof typeof categoriesDevlog;
+  /**
+   * État des fichiers après ce changement (facultatif) : latest (dernière version, à jour),
+   * stable, beta (marche mais peut encore changer), experimental, deprecated (à ne plus utiliser).
+   * Le statut de l'entrée la plus récente d'un fichier s'affiche sur sa page.
+   */
+  statut?: keyof typeof statutsDevlog;
   /** Ce qui a changé, en une phrase */
   quoi: string;
   /** Pourquoi : le problème réglé ou le besoin */
@@ -25,9 +54,65 @@ export interface EntreeDevlog {
 export const devlog: EntreeDevlog[] = [
   {
     date: "2026-12-02",
+    fichiers: ["ExplorateurCode", "src/data/code.ts", "src/pages/projets/[slug].astro"],
+    categorie: "ajout",
+    statut: "beta",
+    quoi: "Explorateur de code sur les fiches projet : arborescence, code coloré au build, notes par fichier et par lignes.",
+    pourquoi: "Montrer le code des projets sur le site public, depuis GitHub, GitLab ou un dossier local.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["Terme", "TechList", "src/data/glossaire.ts"],
+    categorie: "update",
+    statut: "stable",
+    quoi: "Les pastilles de technologies affichent leur définition en infobulle (variante pastille de Terme).",
+    pourquoi: "Infotermes sur les badges, comme dans l'ancienne version du site.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["src/data/cv.ts", "src/pages/cv.astro", "scripts/cv-pdf.mjs", "PdfViewer"],
+    categorie: "update",
+    statut: "stable",
+    quoi: "CV plus détaillé, PDF fabriqué au build et téléchargé directement, barre du lecteur PDF sur une ligne sur téléphone.",
+    pourquoi: "Le bouton ouvrait la fenêtre d'impression, et la barre du lecteur prenait deux lignes sur mobile.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["src/pages/rss.xml.ts", "scripts/partage.mjs"],
+    categorie: "ajout",
+    statut: "latest",
+    quoi: "Flux RSS (projets, stages, veille) et doc Markdown jointe aux composants exportés ou importés.",
+    pourquoi: "Suivre le portfolio dans un lecteur RSS ; un composant partagé doit arriver avec son mode d'emploi.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["src/styles/global.scss"],
+    categorie: "patch",
+    statut: "stable",
+    quoi: "Barre de progression et apparition des blocs écrites avec les propriétés animation-* séparées.",
+    pourquoi: "En production, Lightning CSS fusionnait animation et animation-timeline en un raccourci refusé par Chrome : la barre restait pleine.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: ["src/scripts/prefetch-fichiers.ts", "astro.config.mjs"],
+    categorie: "update",
+    statut: "latest",
+    quoi: "Préchargement des pages limité à 10 par page visitée, le clic passant toujours.",
+    pourquoi: "Avec prefetchAll et le pré-rendu de Chrome, survoler le menu et les cartes chargeait des dizaines de pages.",
+  },
+  {
+    date: "2026-12-02",
+    fichiers: [".github/workflows/verification.yml", ".github/workflows/deploy.yml"],
+    categorie: "ajout",
+    statut: "latest",
+    quoi: "Vérification sur toutes les branches et les pull requests, réutilisée par le déploiement de main.",
+    pourquoi: "Pouvoir exiger le check « Vérification » avant de fusionner dans main (ruleset GitHub).",
+  },
+  {
+    date: "2026-12-02",
     fichiers: ["src/components/PdfViewer.astro"],
-    type: "modification",
-    quoi: "le lecteur",
-    pourquoi: "bug affichage",
+    categorie: "update",
+    quoi: "Le lecteur.",
+    pourquoi: "Bug d'affichage.",
   },
 ];

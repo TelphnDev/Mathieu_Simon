@@ -1,0 +1,81 @@
+# Vérification du site sur TOUTES les branches : types, build, contrôle de dist/, tests navigateur.
+# Rien n'est mis en ligne ici. Sur main, deploy.yml appelle ce même fichier avant de publier.
+#
+# Règle GitHub conseillée (une seule fois) : Settings → Rules → Rulesets → New branch ruleset
+#   Cible : main · cocher « Require a pull request before merging »
+#   et « Require status checks to pass » → ajouter le check « Vérification ».
+# Une branche ne peut alors être fusionnée dans main que si ce check est vert.
+name: Vérification
+
+on:
+  push:
+    # main est vérifiée par deploy.yml (même vérification, suivie de la mise en ligne)
+    branches-ignore: [main]
+    paths-ignore:
+      - "**.md"
+      - "archive/**"
+      - "kit-portfolio/**"
+      - "LICENSE"
+      - "todo"
+  # Pull request vers main : le check « Vérification » demandé par la règle
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  # Appel depuis deploy.yml
+  workflow_call:
+    inputs:
+      publier:
+        description: Envoyer dist/ comme artefact GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule la vérification précédente, devenue inutile.
+# Push et pull request ont chacun leur groupe : l'un n'annule pas l'autre (check requis intact).
+# Appelé par deploy.yml (main) : jamais annulé.
+concurrency:
+  group: verification-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
+
+jobs:
+  verification:
+    name: Vérification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v7
+
+      - name: Node.js (version de .nvmrc, la plus récente)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+          cache: npm
+
+      - name: Installation reproductible (package-lock.json)
+        run: npm ci
+
+      - name: Contrôle des types (astro check)
+        run: npm run check
+
+      - name: Build
+        run: npm run build
+        env:
+          # Lecture des dépôts GitHub (score, explorateur de code) sans limite de 60 requêtes/heure
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Contrôle de dist/ (liens, métadonnées, sitemap, CNAME, pages de dev absentes)
+        run: npm run verify
+
+      # Chrome est déjà installé sur les machines GitHub
+      - name: Tests dans un vrai navigateur (pages, navigation, thème, accessibilité)
+        run: npm test
+
+      - name: Envoi du site construit
+        if: inputs.publier
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist

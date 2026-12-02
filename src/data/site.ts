@@ -88,6 +88,10 @@ export const cv = {
   fichier: "/cv.pdf",
   /** Nom proposé lors du téléchargement */
   nomTelechargement: "CV-Mathieu-SIMON.pdf",
+  /** Titre sous le nom, dans le CV généré */
+  titre: "Étudiant en BTS SIO",
+  /** Ce que je cherche, affiché en tête du CV généré (liste vide = rien) */
+  recherche: ["Stage du 10 mars au 16 avril 2027", "Alternance ou emploi après le BTS"],
 };
 
 /**

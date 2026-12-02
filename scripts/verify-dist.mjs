@@ -5,7 +5,8 @@
  * Vérifie : 404.html, CNAME, robots.txt, sitemap, absence des pages de dev,
  * métadonnées de chaque page (title, description, canonical, h1 unique),
  * liens internes et ressources (src/href) qui pointent vers un fichier existant,
- * attribut alt sur chaque image, un seul <Terme> par mot et par page.
+ * attribut alt sur chaque image, un seul <Terme> par mot et par page, flux RSS (rss.xml) complet,
+ * PDF du CV généré présent, aucun raccourci CSS « animation » qui casse la barre de progression.
  */
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -29,7 +30,7 @@ const files = walk(DIST).map((f) => relative(DIST, f).replace(/\\/g, "/"));
 const htmlFiles = files.filter((f) => f.endsWith(".html"));
 
 // Fichiers attendus
-for (const f of ["404.html", "CNAME", "robots.txt", "llms.txt", "sitemap-index.xml", "favicon.svg", "og.png", "site.webmanifest"]) {
+for (const f of ["404.html", "CNAME", "robots.txt", "llms.txt", "rss.xml", "sitemap-index.xml", "favicon.svg", "og.png", "site.webmanifest"]) {
   if (!files.includes(f)) fail(`Fichier manquant : ${f}`);
 }
 if (files.includes("CNAME") && readFileSync(join(DIST, "CNAME"), "utf8").trim() !== new URL(SITE).host) {
@@ -37,6 +38,17 @@ if (files.includes("CNAME") && readFileSync(join(DIST, "CNAME"), "utf8").trim() 
 }
 if (files.includes("robots.txt") && !readFileSync(join(DIST, "robots.txt"), "utf8").includes(`${SITE}/sitemap-index.xml`)) {
   fail("robots.txt ne référence pas le sitemap");
+}
+
+// Flux RSS : XML bien formé dans les grandes lignes, une entrée par projet au moins
+if (files.includes("rss.xml")) {
+  const rss = readFileSync(join(DIST, "rss.xml"), "utf8");
+  const items = (rss.match(/<item>/g) ?? []).length;
+  if (!rss.startsWith("<?xml") || !rss.includes("</rss>")) fail("rss.xml : document RSS incomplet");
+  if (items !== (rss.match(/<\/item>/g) ?? []).length || items < 5) fail(`rss.xml : ${items} entrée(s), balises <item> mal fermées ?`);
+  for (const [, lien] of rss.matchAll(/<link>([^<]+)<\/link>/g)) {
+    if (lien.startsWith(SITE) && !files.includes(`${new URL(lien).pathname.slice(1)}index.html`)) fail(`rss.xml : lien cassé ${lien}`);
+  }
 }
 
 // Pages de développement absentes
@@ -47,7 +59,15 @@ for (const dev of ["docs", "list", "components"]) {
 for (const f of files.filter((f) => /\.(html|js|css)$/.test(f))) {
   const texte = readFileSync(join(DIST, f), "utf8");
   if (/\(doc dev\)|docs__aside|src\/dev\/|EntreeDevlog|imports-github/.test(texte)) fail(`${f} contient du code de la documentation de développement`);
+  // Raccourci `animation` avec une timeline scroll()/view() : Chrome ignore la règle entière
+  // (la barre de progression restait pleine). Écrire animation-name, animation-timeline… séparément.
+  if (/animation:[^;}]*\b(scroll|view)\(/.test(texte)) fail(`${f} : raccourci « animation » avec scroll() ou view(), refusé par les navigateurs`);
 }
+// Fichiers servis à la racine qui ne doivent pas être publiés
+for (const f of ["workflows/deploy.yml"]) if (files.includes(f)) fail(`${f} ne doit pas être publié (il était dans public/)`);
+// PDF du CV généré (scripts/cv-pdf.mjs), quand la page /cv/ y renvoie
+if (files.includes("cv/index.html") && readFileSync(join(DIST, "cv/index.html"), "utf8").includes('href="/cv-genere.pdf"') && !files.includes("cv-genere.pdf"))
+  fail("cv-genere.pdf manquant : Chrome est-il installé ? (voir scripts/cv-pdf.mjs)");
 
 // Sitemap
 const sitemap = files.filter((f) => f.startsWith("sitemap-") && f !== "sitemap-index.xml").map((f) => readFileSync(join(DIST, f), "utf8")).join("");

@@ -23,6 +23,23 @@ const deploiement = lireDeploiement();
     <ul class="liste">{p.tests.map((x) => <li>{x}</li>)}</ul>
   </>
 ))}
-<h2>Déploiement</h2>
-<p>Fichier <code>.github/workflows/deploy.yml</code>. Déclencheur : <code>{deploiement.declencheur}</code>.</p>
-<ol class="etapes">{deploiement.etapes.map((e) => <li>{e}</li>)}</ol>
+<h2>Vérification sur GitHub (toutes les branches)</h2>
+<p>
+  Fichier <code>.github/workflows/verification.yml</code>. Déclencheurs : <code>{deploiement.verification.declencheur}</code>. Push sur
+  n’importe quelle branche (sauf main) et pull request vers main : rien n’est mis en ligne.
+</p>
+<ol class="etapes">{deploiement.verification.etapes.map((e) => <li>{e}</li>)}</ol>
+<h3 class="sous-titre">Règle GitHub : check requis avant la fusion</h3>
+<ol class="etapes">
+  <li>Sur GitHub : <strong>Settings → Rules → Rulesets → New ruleset → New branch ruleset</strong>.</li>
+  <li>Nom : « main protégée », Enforcement status : <strong>Active</strong>, Target branches : <strong>Include default branch</strong>.</li>
+  <li>Cocher <strong>Require a pull request before merging</strong> (0 approbation suffit si vous travaillez seul).</li>
+  <li>Cocher <strong>Require status checks to pass</strong> → <strong>Add checks</strong> → taper <code>Vérification</code> (le check n’apparaît qu’après une première exécution du workflow).</li>
+  <li>Facultatif : <strong>Block force pushes</strong> et <strong>Restrict deletions</strong>.</li>
+</ol>
+<h2>Déploiement (main)</h2>
+<p>
+  Fichier <code>.github/workflows/deploy.yml</code>. Déclencheurs : <code>{deploiement.deploiement.declencheur}</code>. Il appelle
+  <code>verification.yml</code> (mêmes contrôles), puis publie <code>dist/</code> sur GitHub Pages.
+</p>
+<ol class="etapes">{deploiement.deploiement.etapes.map((e) => <li>{e}</li>)}</ol>

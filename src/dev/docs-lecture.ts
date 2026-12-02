@@ -11,7 +11,7 @@
  * - historique : le dev log (devlog.ts) et `git log` ; origine : imports-github.json.
  */
 import { execFileSync } from "node:child_process";
-import { devlog, type EntreeDevlog } from "./devlog";
+import { devlog, categoriesDevlog, statutsDevlog, type EntreeDevlog } from "./devlog";
 import { verifierDesign, variablesDefinies } from "./verif-design";
 import importsBruts from "../../imports-github.json";
 import tokensScss from "../styles/tokens.scss?raw";
@@ -19,6 +19,7 @@ import configRaw from "../../astro.config.mjs?raw";
 import e2eRaw from "../../tests/e2e.mjs?raw";
 import verifyRaw from "../../scripts/verify-dist.mjs?raw";
 import deployRaw from "../../.github/workflows/deploy.yml?raw";
+import verificationRaw from "../../.github/workflows/verification.yml?raw";
 
 /** Tout le code du site, contenu compris (pour savoir où chaque composant est utilisé) */
 const codes = import.meta.glob<string>(["/src/**/*.{astro,ts,scss}", "!/src/dev/**"], {
@@ -327,12 +328,13 @@ export function lireTests() {
   return { parties, controles };
 }
 
-/** Étapes du déploiement GitHub Actions (.github/workflows/deploy.yml) */
+/** Workflows GitHub Actions : vérification (toutes les branches) et déploiement (main) */
 export function lireDeploiement() {
-  return {
-    declencheur: deployRaw.match(/on:\s*\n([\s\S]*?)\n\S/)?.[1].replace(/\s+/g, " ").trim() ?? "",
-    etapes: [...deployRaw.matchAll(/-\s+name:\s*(.+)/g)].map((m) => m[1].trim()),
-  };
+  const lire = (raw: string) => ({
+    declencheur: [...(raw.match(/^on:\s*\n([\s\S]*?)\n\S/m)?.[1] ?? "").matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).join(", "),
+    etapes: [...raw.matchAll(/-\s+name:\s*(.+)/g)].map((m) => m[1].trim()),
+  });
+  return { verification: lire(verificationRaw), deploiement: lire(deployRaw) };
 }
 
 /** Chaque script exécuté dans le navigateur des visiteurs, avec son rôle (premier commentaire) */
@@ -559,24 +561,31 @@ export const variablesDuSite = new Set([
 
 export const rapportDesign = (code: string) => verifierDesign(code, variablesDuSite);
 
-const typesDevlog: Record<EntreeDevlog["type"], string> = {
-  ajout: "Ajout",
-  modification: "Modification",
-  correction: "Correction",
-  suppression: "Suppression",
-  import: "Import GitHub",
-};
+/** Statut actuel d'un fichier : celui de son entrée la plus récente qui en donne un */
+export const statutFichier = (chemin: string) => entreesDevlog().find((e) => e.statut && concerne(e, chemin))?.statut;
+
+/** Petite étiquette de statut (latest, beta…) */
+export const htmlStatut = (statut?: EntreeDevlog["statut"]) =>
+  statut ? `<span class="statut statut--${statut}">${statutsDevlog[statut]}</span>` : "";
+
+/** Entrées du dev log rangées par catégorie, dans l'ordre de categoriesDevlog */
+export function devlogParCategorie() {
+  const entrees = entreesDevlog();
+  return (Object.keys(categoriesDevlog) as EntreeDevlog["categorie"][])
+    .map((cle) => ({ cle, nom: categoriesDevlog[cle], entrees: entrees.filter((e) => e.categorie === cle) }))
+    .filter((g) => g.entrees.length);
+}
 
 /** Une entrée du dev log en HTML */
-export function htmlEntree(e: EntreeDevlog, avecFichiers = true) {
+export function htmlEntree(e: EntreeDevlog, avecFichiers = true, avecCategorie = true) {
   const liens = e.fichiers
     .map((f) => {
       const cible = fichiers.find((x) => x.chemin === f || x.chemin.endsWith(`/${f}`) || x.chemin === `src/components/${f}.astro`);
       return cible ? `<a href="${cible.url}"><code>${echapper(f)}</code></a>` : `<code>${echapper(f)}</code>`;
     })
     .join(", ");
-  return `<li class="log log--${e.type}">
-    <p class="log__tete"><time datetime="${e.date}">${e.date}</time> <span class="log__type">${typesDevlog[e.type]}</span>${avecFichiers ? ` ${liens}` : ""}</p>
+  return `<li class="log log--${e.categorie}">
+    <p class="log__tete"><time datetime="${e.date}">${e.date}</time> ${avecCategorie ? `<span class="log__type">${categoriesDevlog[e.categorie]}</span>` : ""}${htmlStatut(e.statut)}${avecFichiers ? ` ${liens}` : ""}</p>
     <p>${echapper(e.quoi)}</p>
     <p class="log__pourquoi"><strong>Pourquoi :</strong> ${echapper(e.pourquoi)}</p>
   </li>`;
@@ -596,7 +605,8 @@ export function blocHistorique(chemin: string) {
     commits[0] && commits[0].date > (entrees[0]?.date ?? "")
       ? `<p class="manque">Modifié le ${commits[0].date} (commit « ${echapper(commits[0].message)} ») sans entrée dans le dev log.</p>`
       : "";
-  return `<h2>Historique</h2>${alerte}${log}${git}`;
+  const statut = statutFichier(chemin);
+  return `<h2>Historique</h2>${statut ? `<p class="petit">Statut actuel : ${htmlStatut(statut)}</p>` : ""}${alerte}${log}${git}`;
 }
 
 /** Partie « Design » d'une page de composant */

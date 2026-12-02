@@ -1,7 +1,8 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
 
 /**
@@ -60,6 +61,28 @@ const devPages = {
   },
 };
 
+/**
+ * À la fin du build : PDF du CV généré (dist/cv-genere.pdf), imprimé par Chrome depuis /cv/.
+ * Voir scripts/cv-pdf.mjs. Rien à faire quand la page /cv/ affiche public/cv.pdf.
+ * @type {import("astro").AstroIntegration}
+ */
+const cvPdf = {
+  name: "cv-pdf",
+  hooks: {
+    "astro:build:done": async ({ dir, logger }) => {
+      const { choix } = JSON.parse(await readFile(new URL("./src/data/cv.json", import.meta.url), "utf8"));
+      if (choix !== "genere") return;
+      const { genererPdfCv } = await import("./scripts/cv-pdf.mjs");
+      try {
+        await genererPdfCv({ dist: fileURLToPath(dir), log: logger });
+      } catch (e) {
+        // Chrome absent : le build passe, npm run verify signalera le lien cassé
+        logger.error(`PDF du CV non créé : ${e instanceof Error ? e.message : e}`);
+      }
+    },
+  },
+};
+
 /** `astro dev` (et non build / preview) */
 const enDev = process.argv.includes("dev");
 
@@ -100,9 +123,10 @@ export default defineConfig({
   // HTML sans espaces inutiles (pages plus légères)
   compressHTML: true,
 
-  // Préchargement des pages au survol / focus des liens internes
-  // Les fichiers (PDF, images, CSS…) sont préchargés par src/scripts/prefetch-fichiers.ts.
-  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+  // Préchargement des pages : géré par src/scripts/prefetch-fichiers.ts (10 pages au plus
+  // depuis une même page, plus les fichiers et annexes). Astro ne précharge donc rien tout seul,
+  // sauf les liens marqués data-astro-prefetch.
+  prefetch: { prefetchAll: false, defaultStrategy: "hover" },
   // Fonctions encore expérimentales d'Astro (voir le commentaire dedans)
   experimental: {
     // Chrome / Edge : la page survolée est pré-rendue en entier (HTML, CSS, polices,
@@ -138,6 +162,7 @@ export default defineConfig({
   // dev-pages : la documentation /docs (dev seulement) ; sitemap : plan du site pour les moteurs
   integrations: [
     devPages,
+    cvPdf,
     sitemap({
       // Page 404 et redirections exclues du sitemap
       filter: (page) => {

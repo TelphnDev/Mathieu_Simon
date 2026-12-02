@@ -1,22 +1,26 @@
 /**
- * Préchargement des FICHIERS (PDF, images, archives…) et des ANNEXES des pages.
+ * Préchargement des pages, des FICHIERS (PDF, images, archives…) et des ANNEXES des pages.
  *
- * Astro précharge déjà les pages (option `prefetch` dans astro.config.mjs).
- * Ce script ajoute :
- * 1. les liens directs vers un fichier du site : préchargés au survol (souris),
- *    au focus (clavier) ou au toucher (mobile), ou dès qu'ils sont visibles
- *    s'ils portent data-prefetch="viewport" ;
- * 2. les annexes d'une page : au survol d'un lien vers /cv/, le PDF du CV est
- *    préchargé en même temps que la page. Une annexe est un élément qui porte
- *    data-annexe="/chemin/du/fichier" (le lecteur PDF le fait tout seul) ;
- * 3. les annexes de la page ouverte, dès que le navigateur n'a plus rien à faire ;
- * 4. les premières images d'une page (captures des projets…), en même temps que ses annexes.
+ * 1. Pages du site : préchargées au survol (souris), au focus (clavier) ou au toucher,
+ *    avec un BUDGET de 10 pages par page visitée. Dans Chrome et Edge une page préchargée est
+ *    pré-rendue en entier (option `clientPrerender` d'astro.config.mjs) : sans limite, survoler
+ *    le menu et les cartes chargeait des dizaines de pages pour rien. Le clic (ou le toucher)
+ *    sur un lien passe toujours, même budget épuisé : c'est la page qui va s'ouvrir.
+ * 2. Liens directs vers un fichier du site : préchargés au survol, au focus, au toucher,
+ *    ou dès qu'ils sont visibles s'ils portent data-prefetch="viewport".
+ * 3. Annexes d'une page : au survol d'un lien vers /cv/, le PDF du CV est préchargé en même
+ *    temps que la page. Une annexe est un élément qui porte data-annexe="/chemin/du/fichier"
+ *    (le lecteur PDF le fait tout seul). Celles de la page ouverte sont chargées dès que le
+ *    navigateur n'a plus rien à faire.
+ * 4. Les premières images d'une page préchargée (captures des projets…).
  *
- * Le fichier est mis dans le cache du navigateur (<link rel="prefetch">) :
- * l'ouverture, le téléchargement ou le lecteur PDF sont ensuite instantanés.
  * Rien n'est préchargé en mode « économie de données » ou en 2G.
  * data-no-prefetch sur un lien l'exclut.
  */
+import { prefetch as prefetchPage } from "astro:prefetch";
+
+/** Nombre maximum de pages préchargées depuis une même page */
+const BUDGET_PAGES = 10;
 
 const EXTENSIONS = /\.(pdf|css|png|jpe?g|webp|avif|gif|svg|zip|json|txt|docx?|xlsx?|pptx?)$/i;
 const fait = new Set<string>();
@@ -74,10 +78,8 @@ function images(doc: Document, base: string) {
   });
 }
 
-/** Lit une page du site (souvent déjà en cache grâce au prefetch d'Astro) et précharge ses annexes et images */
+/** Lit une page du site (déjà en cache après son préchargement) et précharge ses annexes et images */
 async function annexesDePage(url: URL) {
-  if (url.pathname === location.pathname || pagesLues.has(url.pathname)) return;
-  pagesLues.add(url.pathname);
   try {
     const r = await fetch(url, { priority: "low" } as RequestInit);
     if (!r.ok || !r.headers.get("content-type")?.includes("text/html")) return;
@@ -89,14 +91,26 @@ async function annexesDePage(url: URL) {
   }
 }
 
-function depuisLien(a: HTMLAnchorElement | null | undefined) {
+/** Précharge une page du site, dans la limite du budget sauf si `clic` */
+function page(url: URL, clic = false) {
+  if (url.pathname === location.pathname || pagesLues.has(url.pathname)) return;
+  if (!clic && pagesLues.size >= BUDGET_PAGES) return;
+  pagesLues.add(url.pathname);
+  prefetchPage(url.href, { ignoreSlowConnection: clic });
+  if (!clic) annexesDePage(url);
+}
+
+function depuisLien(a: HTMLAnchorElement | null | undefined, clic = false) {
   const url = a && adresse(a);
   if (!url) return;
   if (EXTENSIONS.test(url.pathname)) prefetch(url.href);
-  else if (!/\.[a-z0-9]+$/i.test(url.pathname)) annexesDePage(url);
+  else if (!/\.[a-z0-9]+$/i.test(url.pathname)) page(url, clic);
 }
 
 const lien = (e: Event) => (e.target as Element | null)?.closest?.("a");
+
+// Clic ou toucher : la page va s'ouvrir, on la demande tout de suite (même connexion lente)
+for (const type of ["mousedown", "touchstart"]) document.addEventListener(type, (e) => depuisLien(lien(e), true), { passive: true });
 
 if (!lent) {
   // Survol : petit délai pour ignorer les passages rapides de la souris
@@ -111,7 +125,6 @@ if (!lent) {
     { passive: true },
   );
   document.addEventListener("focusin", (e) => depuisLien(lien(e)), { passive: true });
-  document.addEventListener("touchstart", (e) => depuisLien(lien(e)), { passive: true });
 
   const plusTard = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 
