@@ -461,7 +461,7 @@ Le workflow `.github/workflows/deploy.yml` vérifie, construit et publie le site
 `push` sur la branche `main`. Réglages à faire une seule fois sur GitHub :
 
 - **Settings → Pages → Source** : « GitHub Actions » ;
-- **Settings → Pages → Custom domain** : `mathieu-simon.fr` (et « Enforce HTTPS »).
+- **Settings → Pages → Custom domain** : `simon-mathieu.fr` (et « Enforce HTTPS »).
 
 La page 404 est le fichier `dist/404.html` : GitHub Pages l'affiche automatiquement, avec
 le statut HTTP 404, pour toute adresse qui n'existe pas. L'adresse demandée reste affichée
