@@ -39,7 +39,10 @@ export const personne = {
   /** Langues et niveau, repris dans le CV généré */
   langues: ["Anglais (A2)"],
   /** Engagements, repris dans le CV généré */
-  engagements: ["Conseil municipal des jeunes de Habsheim (2020)", "Conseil des jeunes de la CEA (2025)"],
+  engagements: [
+    "Conseil municipal des jeunes de Habsheim (2020)",
+    "Conseil des jeunes de la CEA (2025)",
+  ],
 };
 
 /** Liens externes (pied de page, accueil, contact, données structurées). */
@@ -80,16 +83,11 @@ export const navigation: LienNavigation[] = [
 /**
  * CV : fichier PDF placé dans public/.
  * Pour le changer, remplacez public/cv.pdf par votre propre CV (même nom).
- * Il n'est affiché que si le CV généré a été refusé (voir src/data/cv.ts).
  */
 export const cv = {
   fichier: "/cv.pdf",
   /** Nom proposé lors du téléchargement */
   nomTelechargement: "CV-Mathieu-SIMON.pdf",
-  /** Titre sous le nom, dans le CV généré */
-  titre: "Étudiant en BTS SIO",
-  /** Ce que je cherche, affiché en tête du CV généré (liste vide = rien) */
-  recherche: ["Stage du 10 mars au 16 avril 2027", "Alternance ou emploi après le BTS"],
 };
 
 /**
@@ -102,7 +100,7 @@ export const seo = {
   /** Modèle de titre : %s est remplacé par le titre de la page */
   modeleTitre: "%s | Mathieu SIMON",
   description:
-    "Portfolio de Mathieu SIMON, à Colmar : étudiant en BTS SIO, projets web et mobile, bases de données, réseaux et cybersécurité, et un stage chez Alsace Up’ Intérim.",
+    "Portfolio de Mathieu SIMON, à Colmar : bac pro Systèmes Numériques, applications web en PHP et MySQL, une application C# et des exercices Python.",
   /** Image de partage (1200 × 630) placée dans public/ */
   image: "/og.png",
   imageAlt: "Mathieu SIMON, développement web et systèmes numériques, Colmar",
