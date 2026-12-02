@@ -14,4 +14,6 @@
 
 <!-- Todo: ajouter un github yaml pour toute les autres branches pour faire la vérification et build -->
 
+<!-- Todo: update vers nodes js 24 et corriger faille https://github.com/TelphnDev/Mathieu_Simon/security/dependabot/1 -->
+
 <!-- Todo: problème de scroll bar juste en production qui est afficher toujours au max "Uncaught (in promise) InvalidStateError: Transition was aborted because of invalid state. ViewTransition opt-in disabled" -->gh
