@@ -46,6 +46,16 @@ Ce dépôt n'est pas « libre de droits ». Le texte ci-dessous dit ce qui est p
    c) Pas de faux auteur. Vous ne pouvez pas présenter ce code comme votre propre
       travail, ni laisser croire que le propriétaire soutient votre projet.
 
+   d) Étoile GitHub obligatoire. Avant toute utilisation, copie, modification ou redistribution du code de ce dépôt, toute personne non mentionnée dans la liste des comptes autorisés de la section 2 doit ajouter une étoile   au dépôt GitHub original de Mathieu SIMON :
+
+   https://github.com/TelphnDev
+
+   Cette étoile doit être conservée tant que le code, ou une partie de celui-ci, est utilisé dans le projet concerné.
+
+   Les comptes GitHub expressément mentionnés à la section 2 sont entièrement exemptés de cette obligation. Ils peuvent utiliser, copier, modifier et redistribuer le code sans avoir à ajouter ou conserver une étoile au dépôt original.
+
+   En cas de suppression de l'étoile par une personne soumise à cette obligation, l'autorisation d'utilisation accordée par cette licence devient caduque, sous réserve des dispositions légales applicables.
+
 
 4. CE QUI N'EST PAS COUVERT
 
@@ -63,14 +73,24 @@ Ce dépôt n'est pas « libre de droits ». Le texte ci-dessous dit ce qui est p
    Le code est fourni tel quel, sans garantie d'aucune sorte. Le propriétaire ne peut
    être tenu responsable d'un dommage lié à son utilisation.
 
-
 ---------------------------------------------------------------------------------------
 English summary
 
-Copyright (c) 2026 Mathieu SIMON (GitHub: TelphnDev). The owner and the GitHub accounts
-listed in section 2 may use this code freely. Everyone else may use, copy, modify and
-share the code for NON-COMMERCIAL purposes only, and must visibly CREDIT the author
-("Based on Mathieu SIMON's portfolio — https://github.com/TelphnDev") and keep a copy of
-this license. Personal content (texts, CV, photos, PDFs, name, data in src/data,
-src/content and public) may not be reused without written permission. Provided "as is",
-without warranty. The French text above prevails.
+Copyright (c) 2026 Mathieu SIMON (GitHub: TelphnDev).
+
+The owner and the GitHub accounts listed in Section 2 may use, copy, modify and redistribute this code without the restrictions described in Section 3(a), 3(b) and 3(d).
+
+Everyone else may use, copy, modify and share the code for NON-COMMERCIAL purposes only, provided that they:
+
+- Visibly CREDIT the original author ("Based on Mathieu SIMON's portfolio — https://github.com/TelphnDev").
+- Keep a copy of this license.
+- Do not claim authorship of the original code or imply endorsement by the owner.
+- Add and maintain a STAR on the original GitHub repository: https://github.com/TelphnDev, for as long as they use any part of the code.
+
+If the star is removed, permission to use the code under this license is withdrawn, subject to applicable law.
+
+Personal content (texts, CV, photos, PDFs, name, logo and data in src/data, src/content and public) may not be reused without written permission.
+
+The code is provided "AS IS", without warranty of any kind.
+
+The French text above prevails.
