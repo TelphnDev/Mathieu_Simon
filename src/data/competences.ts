@@ -51,7 +51,7 @@ export const competences: GroupeCompetences[] = [
     titre: "Bases de données",
     description: "De la conception du modèle aux requêtes.",
     elements: [
-      { nom: "SQL", contexte: "Requêtes de lecture, d’agrégation (GROUP BY, COUNT) et d’insertion" },
+      { nom: "SQL", techno: ["SQL", "MySQL"], contexte: "Requêtes de lecture, d’agrégation (GROUP BY, COUNT) et d’insertion" },
       { nom: "MySQL", contexte: "Bases des applications web, réutilisées par l’application C#" },
       { nom: "PDO", contexte: "Connexion de PHP à la base, requêtes préparées contre l’injection SQL" },
       { nom: "Modélisation (MCD, MLD)", techno: ["MCD", "MLD"], contexte: "Modèles construits à partir d’un cahier des charges, rétroconception" },
