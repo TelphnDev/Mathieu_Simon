@@ -579,7 +579,12 @@ html::-webkit-scrollbar-track {
       background: var(--accent);
       transform-origin: 0 50%;
       pointer-events: none;
-      animation: progression linear both;
+      // Propriétés séparées, pas le raccourci `animation` : à la minification, Lightning CSS
+      // fusionne `animation` + `animation-timeline` en un seul raccourci que Chrome refuse
+      // (la règle est ignorée et le filet reste plein en production).
+      animation-name: progression;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root block);
     }
 
@@ -605,7 +610,10 @@ html::-webkit-scrollbar-track {
     // Le bloc finit d'apparaître quand il est entré au quart dans l'écran :
     // petit décalage, courbe qui ralentit à la fin, pas d'effet sur ce qui est déjà visible.
     .reveal {
-      animation: reveal both cubic-bezier(0.22, 1, 0.36, 1);
+      // Propriétés séparées pour la même raison que .progression
+      animation-name: reveal;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% cover 22%;
     }

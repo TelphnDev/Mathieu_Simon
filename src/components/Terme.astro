@@ -5,24 +5,32 @@
  * attribut HTML `popover`. Sans prise en charge, la définition reste lisible en `title`.
  *   <Terme>MCD</Terme>
  *   <Terme mot="requête préparée">requêtes préparées</Terme>
+ *   <Terme pastille>PHP</Terme>       → pastille de technologie (TechList), même infobulle
  */
 import { definition, idTerme } from "../data/glossaire";
 
 interface Props {
   /** Clé du glossaire, si le texte affiché est différent (pluriel, accord…) */
   mot?: string;
+  /**
+   * Affiché comme une pastille (liste de technologies). Une même techno peut alors revenir
+   * plusieurs fois sur une page (une carte par projet) : la règle « un seul Terme par mot et
+   * par page » ne la concerne pas.
+   */
+  pastille?: boolean;
 }
 
 const texte = (await Astro.slots.render("default")).replace(/<[^>]+>/g, "").trim();
+const { pastille = false } = Astro.props;
 const cle = Astro.props.mot ?? texte;
 const def = definition(cle);
 if (!def) throw new Error(`<Terme> : « ${cle} » n’est pas dans src/data/glossaire.ts`);
 const id = idTerme();
 ---
 
-<span class="terme" style={`--ancre: --${id}`}
-  ><button class="terme__mot" type="button" popovertarget={id} aria-describedby={id} title={def}><slot /></button
-  ><span class="terme__def" id={id} popover="auto" role="tooltip">
+<span class:list={["terme", { "terme--pastille": pastille }]} style={`--ancre: --${id}`}
+  ><button class:list={["terme__mot", { chip: pastille }]} type="button" popovertarget={id} aria-describedby={id} title={def}><slot /></button
+  ><span class:list={["terme__def", { "terme__def--pastille": pastille }]} id={id} popover="auto" role="tooltip">
     <strong>{cle}</strong>
     {def}
   </span></span
@@ -68,6 +76,33 @@ const id = idTerme();
       outline: 2px solid var(--accent);
       outline-offset: 2px;
       border-radius: 2px;
+    }
+  }
+
+  // Pastille : garde l'apparence de .chip (global.scss), le soulignement pointillé en moins
+  // (le style de .terme__mot ci-dessus remet bordure et fond à zéro : on les redonne)
+  .terme__mot.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0 0.7em;
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--paper-raised);
+    text-decoration: none;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+
+    &:hover,
+    &:has(+ :popover-open) {
+      border-color: var(--accent);
+      color: var(--ink);
     }
   }
 

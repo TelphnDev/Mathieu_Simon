@@ -3,7 +3,8 @@
  *
  * Le CV est construit à partir de ce qui est déjà écrit sur le site :
  * site.ts (identité, accroche, recherche, langues, intérêts, engagements), parcours.ts (formations),
- * les fichiers stages, les 2 premiers projets choisis de l'accueil et competences.ts.
+ * les fichiers stages (missions et outils), les 2 premiers projets choisis de l'accueil
+ * (contexte, technologies, points clés) et competences.ts.
  * Les stages qui n'ont pas encore de fiche publiée sont dans `stagesSansFiche` plus bas.
  * Ajouter un stage ou un projet met donc le CV à jour tout seul (les brouillons n'y sont jamais).
  *
@@ -16,7 +17,7 @@
 import { personne, liens, presentation, cv } from "./site";
 import { parcours } from "./parcours";
 import { stages, mois, duree } from "./stages";
-import { projetsEnAvant } from "./projets";
+import { projetsEnAvant, type Projet } from "./projets";
 import { competences } from "./competences";
 import enregistre from "./cv.json";
 
@@ -85,12 +86,36 @@ const stagesSansFiche = [
       ],
     }),
   },
-  {
-    entreprise: "Origine Info Système",
-    ...entree({ titre: "Stage chez Origine Info Système", sousTitre: "Stage", points: ["Développement de jeux 3D pour le web"] }),
-  },
-  { entreprise: "Spinaly Design", ...entree({ titre: "Stage chez Spinaly Design", sousTitre: "Stage", points: ["Développement web"] }) },
+  // Sans date : regroupés en une entrée « Autres stages » (le CV doit tenir sur une page)
+  { entreprise: "Origine Info Système", ...entree({ titre: "Stage chez Origine Info Système", points: ["Développement de jeux 3D pour le web"] }) },
+  { entreprise: "Spinaly Design", ...entree({ titre: "Stage chez Spinaly Design", points: ["Développement web"] }) },
 ];
+
+/** Stages sans fiche : ceux qui ont une période en entier, les autres réunis dans « Autres stages » */
+function stagesAnciens() {
+  const restants = stagesSansFiche.filter((e) => !aUneFiche(e.entreprise));
+  const dates = restants.filter((e) => e.periode).map(({ entreprise: _, ...e }) => e);
+  const autres = restants.filter((e) => !e.periode);
+  if (!autres.length) return dates;
+  const points = autres.map((e) => `${e.entreprise} : ${e.points.join(", ").replace(/^./, (c) => c.toLowerCase())}`);
+  return [...dates, entree({ titre: "Autres stages", points })];
+}
+
+/** Texte brut des fiches projet, pour en lire les titres <h3> */
+const sourcesProjets = import.meta.glob<string>("../content/projets/[^_]*.astro", { eager: true, query: "?raw", import: "default" });
+
+/** Points clés d'un projet : `pointsCv` s'il est écrit, sinon les <h3> de sa fiche (sans « 1. »), 3 au plus */
+function pointsProjet(p: Projet) {
+  if (p.pointsCv?.length) return p.pointsCv.slice(0, 3);
+  const source = Object.entries(sourcesProjets).find(([chemin]) => chemin.endsWith(`/${p.id}.astro`))?.[1] ?? "";
+  return [...source.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)]
+    .map((m) => m[1].replace(/<[^>]+>/g, "").replace(/^\s*\d+[.)]\s*/, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
+/** « Outils : WordPress, Excel, C#. » (5 au plus), ou rien */
+const outils = (liste: string[]) => (liste.length ? ` Outils : ${liste.slice(0, 5).join(", ")}.` : "");
 
 /** Les étapes du parcours qui ont déjà leur propre fiche (stage, projet) n'y sont pas répétées. */
 const formations = parcours.filter((e) => !e.lien || !/^\/(stages\/|projets\/[^/]+\/)/.test(e.lien.href));
@@ -116,9 +141,15 @@ export const cvAuto: CvDonnees = {
       colonne: "principale",
       entrees: [
         ...stagesPublies.map((s) =>
-          entree({ titre: `Stage chez ${s.entreprise}`, sousTitre: `${s.ville} · ${s.cadre}`, periode: `${mois(s)} · ${duree(s)}`, texte: s.resume, points: s.missions }),
+          entree({
+            titre: `Stage chez ${s.entreprise}`,
+            sousTitre: `${s.ville} · ${s.cadre}`,
+            periode: `${mois(s)} · ${duree(s)}`,
+            texte: s.resume + outils(s.technologies),
+            points: s.missions,
+          }),
         ),
-        ...stagesSansFiche.filter((e) => !aUneFiche(e.entreprise)).map(({ entreprise: _, ...e }) => e),
+        ...stagesAnciens(),
       ],
     },
     {
@@ -129,9 +160,18 @@ export const cvAuto: CvDonnees = {
     {
       titre: "Projets",
       colonne: "principale",
-      entrees: projetsEnAvant.filter((p) => !p.brouillon).slice(0, 2).map((p) =>
-        entree({ titre: p.titre, sousTitre: p.technologies.slice(0, 5).join(", "), periode: String(p.date.getUTCFullYear()), texte: p.resume }),
-      ),
+      entrees: projetsEnAvant
+        .filter((p) => !p.brouillon)
+        .slice(0, 2)
+        .map((p) =>
+          entree({
+            titre: p.titre,
+            sousTitre: `${p.cadre === "personnel" ? "Projet personnel" : p.contexte} · ${p.technologies.slice(0, 5).join(", ")}`,
+            periode: String(p.date.getUTCFullYear()),
+            texte: p.resume,
+            points: pointsProjet(p),
+          }),
+        ),
     },
     {
       titre: "Compétences",
@@ -158,3 +198,6 @@ export const cvSite: CvDonnees = cvEnregistre.contenu ? { ...cvEnregistre.conten
 
 /** true = la page /cv/ affiche le CV généré, false = le PDF de public/ */
 export const cvGenere = cvEnregistre.choix === "genere";
+
+/** PDF du CV généré, fabriqué à la fin du build par scripts/cv-pdf.mjs (absent avec npm run dev) */
+export const fichierCvGenere = "/cv-genere.pdf";

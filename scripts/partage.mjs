@@ -30,6 +30,12 @@
  * est gardé, design compris). Un fichier importé puis retouché ici est fusionné avec la nouvelle
  * version (git merge-file) ; en cas de conflit, les marqueurs <<<<<<< sont écrits dans le fichier.
  * La provenance est notée dans imports-github.json.
+ *
+ * DOC DES COMPOSANTS : chaque composant (.astro de src/components/) arrive avec sa doc,
+ * doc-composants/<Nom>.md : à quoi il sert, exemple, paramètres (type, défaut), slots,
+ * variables CSS, fichiers et paquets dont il a besoin, provenance. Elle est écrite à partir
+ * du code (commentaire du haut du frontmatter, interface Props), à l'import depuis GitHub
+ * comme à l'export avec --dossier. Ne la modifiez pas : elle est réécrite à chaque import.
  * Dépôt privé ou beaucoup d'imports : GITHUB_TOKEN, ou GitHub CLI connecté (gh auth login).
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, readdirSync } from "node:fs";
@@ -42,6 +48,8 @@ const RACINE = process.cwd();
 const MANIFESTE = join(RACINE, "imports-github.json");
 /** Fichier généré : variables CSS dont les fichiers importés ont besoin */
 const VARIABLES = "src/styles/variables-importees.css";
+/** Dossier des docs de composants, écrites à l'import et à l'export */
+const DOCS = "doc-composants";
 const couleur = (n) => (s) => `\x1b[${n}m${s}\x1b[0m`;
 const [vert, jaune, rouge, gris, gras] = [32, 33, 31, 90, 1].map(couleur);
 
@@ -202,6 +210,100 @@ function brancherVariables(locaux) {
   console.log(vert(`  ✓ ${layout} : charge maintenant ${VARIABLES}.`));
 }
 
+// Doc d'un composant
+
+const estComposant = (chemin) => /^src\/components\/.+\.astro$/.test(chemin);
+const nomComposant = (chemin) => posix.basename(chemin, ".astro");
+
+/** Paramètres d'un composant : interface Props, commentaires /** *\/ et valeurs par défaut */
+function propsDe(code) {
+  const bloc = code.match(/interface Props[^{]*\{([\s\S]*?)\r?\n\}/)?.[1] ?? "";
+  const defauts = new Map();
+  const destructure = code.match(/const\s*\{([\s\S]*?)\}\s*=\s*Astro\.props/)?.[1] ?? "";
+  for (const m of destructure.matchAll(/(\w+)\s*=\s*([^,\n]+)/g)) defauts.set(m[1], m[2].trim());
+  const props = [];
+  let doc = [];
+  let dansDoc = false;
+  let profondeur = 0;
+  for (const brut of bloc.split("\n")) {
+    const l = brut.trim();
+    if (profondeur === 0 && l.startsWith("/**")) dansDoc = true;
+    if (dansDoc) {
+      doc.push(l.replace(/^\/\*\*|\*\/$|^\*/g, "").trim());
+      if (l.endsWith("*/")) dansDoc = false;
+      continue;
+    }
+    const p = profondeur === 0 ? l.match(/^(\w+)(\?)?:\s*(.+?);?$/) : null;
+    if (p) {
+      props.push({ nom: p[1], type: p[3].replace(/[{[]$/, "{ … }"), obligatoire: !p[2], defaut: defauts.get(p[1]), description: doc.filter(Boolean).join(" ") });
+      doc = [];
+    }
+    profondeur = Math.max(0, profondeur + (l.match(/[{[]/g) ?? []).length - (l.match(/[}\]]/g) ?? []).length);
+  }
+  return props;
+}
+
+/** La doc Markdown d'un composant, écrite à partir de son code */
+function docComposant(chemin, code, { deps = [], variables = [], npm = [], origine = "" } = {}) {
+  const tete = code.replace(/^---\r?\n/, "").split("\n").slice(0, 30).join("\n").match(/\/\*\*([\s\S]*?)\*\//)?.[1] ?? "";
+  const lignes = tete.split("\n").map((l) => l.replace(/^\s*\*\s?/, "").trimEnd());
+  const exemples = lignes.filter((l) => l.trim().startsWith("<")).map((l) => l.trim());
+  const texte = lignes
+    .filter((l) => !l.trim().startsWith("<"))
+    .join("\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+    .filter(Boolean);
+  const props = propsDe(code);
+  const slots = [...new Set([...code.matchAll(/<slot(?:\s+name="([^"]+)")?/g)].map((m) => m[1] ?? ""))];
+  const cellule = (t) => String(t ?? "").replace(/\|/g, "\\|");
+  const code1 = (t) => "`" + cellule(t) + "`";
+  const parties = [
+    `# ${nomComposant(chemin)}`,
+    "",
+    `> Doc générée par scripts/partage.mjs depuis ${code1(chemin)}${origine ? ` (${origine})` : ""}. Réécrite à chaque import : ne la modifiez pas.`,
+    "",
+    texte.length ? texte.join("\n\n") : "Pas de description : ajoutez un commentaire /** … */ en haut du frontmatter du composant.",
+    "",
+  ];
+  if (exemples.length) parties.push("## Exemple", "", "```astro", ...exemples, "```", "");
+  parties.push("## Paramètres", "");
+  if (props.length)
+    parties.push(
+      "| Nom | Type | Obligatoire | Par défaut | Rôle |",
+      "| --- | --- | --- | --- | --- |",
+      ...props.map((p) => `| ${code1(p.nom)} | ${code1(p.type)} | ${p.obligatoire ? "oui" : "non"} | ${p.defaut ? code1(p.defaut) : "–"} | ${cellule(p.description) || "–"} |`),
+      "",
+    );
+  else parties.push("Aucun.", "");
+  if (slots.length) parties.push("## Contenu (slots)", "", ...slots.map((n) => (n ? `- ${code1(`slot="${n}"`)}` : "- le contenu placé entre les balises")), "");
+  if (variables.length) parties.push("## Variables CSS utilisées", "", variables.map(code1).join(", "), "");
+  if (deps.length) parties.push("## Fichiers dont il a besoin", "", ...deps.map((d) => `- ${code1(d)}`), "");
+  if (npm.length) parties.push("## Paquets npm", "", code1(`npm install ${npm.join(" ")}`), "");
+  return parties.join("\n");
+}
+
+/** Écrit doc-composants/<Nom>.md pour chaque composant de `chemins` (dans `racine`), plus le sommaire */
+function ecrireDocs(chemins, racine = RACINE, origineDe = () => "") {
+  const composants = chemins.filter(estComposant);
+  if (!composants.length) return [];
+  const connus = new Set(chemins);
+  for (const c of composants) {
+    const code = readFileSync(join(racine, c), "utf8");
+    const definies = new Set(variablesDefinies(code));
+    const doc = docComposant(c, code, {
+      deps: dependances(c, code, connus),
+      variables: [...new Set(variablesRequises(code))].filter((v) => !definies.has(v)),
+      npm: [...new Set(paquets(code))],
+      origine: origineDe(c),
+    });
+    ecrire(`${DOCS}/${nomComposant(c)}.md`, doc, racine);
+  }
+  const pages = readdirSync(join(racine, DOCS)).filter((n) => n.endsWith(".md") && n !== "README.md").sort();
+  ecrire(`${DOCS}/README.md`, `# Composants importés\n\nUne page par composant, générée par scripts/partage.mjs.\n\n${pages.map((n) => `- [${n.slice(0, -3)}](${n})`).join("\n")}\n`, racine);
+  return composants.map((c) => `${DOCS}/${nomComposant(c)}.md`);
+}
+
 // ─── GitHub ─────────────────────────────────────────────────────────────────────────
 
 const jeton = (() => {
@@ -323,6 +425,11 @@ async function commandeImporter(sources) {
     await importer(c, vus);
   }
   writeFileSync(MANIFESTE, JSON.stringify(manifeste, null, 2) + "\n");
+
+  // Doc de chaque composant importé (et encore présent ici), avec sa provenance
+  const presents = Object.keys(manifeste).filter((c) => lire(c) !== null);
+  const docs = ecrireDocs(presents, RACINE, (c) => `importé de ${manifeste[c].depot}, commit ${manifeste[c].commit.slice(0, 7)}`);
+  if (docs.length) console.log(vert(`  ✓ ${docs.length} doc(s) de composant dans ${DOCS}/.`));
 
   // Variables CSS : celles dont les fichiers importés ont besoin et que ce site ne définit pas,
   // reprises (clair + sombre) des feuilles de style de leur dépôt d'origine
@@ -480,6 +587,8 @@ function commandeExporter(args) {
   console.log(`  node scripts/partage.mjs importer ${adresses.join(" ")}\n`);
   console.log(gris("La première ligne ne sert qu'une fois. Relancer la seconde récupère les nouvelles versions ;"));
   console.log(gris("« node scripts/partage.mjs importer » tout seul met à jour tout ce qui a été importé."));
+  const nbComposants = tous.filter(estComposant).length;
+  if (nbComposants) console.log(gris(`La doc des ${nbComposants} composant(s) sera écrite chez la personne dans ${DOCS}/ pendant l'import.`));
 }
 
 function exporterDansDossier(dossier, tous, trouvees, introuvables, npm, classes) {
@@ -497,6 +606,7 @@ function exporterDansDossier(dossier, tous, trouvees, introuvables, npm, classes
   rmSync(cible, { recursive: true, force: true });
   for (const f of tous) ecrire(f, lire(f), cible);
   if (trouvees.length) ecrire(VARIABLES, cssVariables(trouvees, `export de ${auteur}`), cible);
+  const docs = ecrireDocs(tous, cible, () => `exporté de ${auteur}`);
   // La licence part avec les fichiers : elle exige de mentionner l'auteur
   const avecLicence = existsSync(join(RACINE, "LICENSE"));
   if (avecLicence) ecrire("LICENSE", lire("LICENSE"), cible);
@@ -521,9 +631,9 @@ ${trouvees.length ? `2. Chargez les variables CSS dans votre layout, avant vos p
 ## Fichiers
 
 ${tous.map((f) => `- \`${f}\``).join("\n")}
-${introuvables.length ? `\n## À définir vous-même\n\nCes variables CSS sont utilisées mais n'ont pas de valeur dans les styles d'origine (police, script…) : ${introuvables.map((n) => `\`${n}\``).join(", ")}\n` : ""}${aStyler}${licence}`,
+${docs.length ? `\n## Documentation\n\nUne page par composant dans \`${DOCS}/\` (paramètres, exemple, slots, variables CSS) : ${docs.map((d) => `[${posix.basename(d, ".md")}](${d})`).join(", ")}.\n` : ""}${introuvables.length ? `\n## À définir vous-même\n\nCes variables CSS sont utilisées mais n'ont pas de valeur dans les styles d'origine (police, script…) : ${introuvables.map((n) => `\`${n}\``).join(", ")}\n` : ""}${aStyler}${licence}`,
   );
-  console.log(vert(`\n✓ ${tous.length} fichier(s) copié(s) dans ${dossier}/, avec LISEZMOI.md${trouvees.length ? ` et ${VARIABLES}` : ""}.`));
+  console.log(vert(`\n✓ ${tous.length} fichier(s) copié(s) dans ${dossier}/, avec LISEZMOI.md${docs.length ? `, ${docs.length} doc(s) dans ${DOCS}/` : ""}${trouvees.length ? ` et ${VARIABLES}` : ""}.`));
   console.log(gris("Zippez ce dossier ou copiez-le : la personne suit LISEZMOI.md. Pour les mises à jour automatiques, passez plutôt par GitHub (sans --dossier)."));
 }
 

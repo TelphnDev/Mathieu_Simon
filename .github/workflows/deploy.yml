@@ -1,4 +1,5 @@
-# Build et déploiement du portfolio sur GitHub Pages.
+# Mise en ligne du portfolio sur GitHub Pages, à chaque push sur main.
+# La vérification et le build sont ceux de verification.yml (même fichier pour toutes les branches).
 # Pré-requis (une seule fois, dans les réglages du dépôt) :
 #   Settings → Pages → Source = « GitHub Actions »
 #   Settings → Pages → Custom domain = simon-mathieu.fr
@@ -17,7 +18,6 @@ on:
       - "todo"
   workflow_dispatch:
 
-# Par défaut : lecture seule. Seul le job de déploiement reçoit le droit d'écrire sur Pages.
 permissions:
   contents: read
 
@@ -29,35 +29,9 @@ concurrency:
 jobs:
   build:
     name: Vérification et build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      # Installation reproductible à partir de package-lock.json
-      - run: npm ci
-
-      # Erreurs TypeScript / Astro → échec
-      - run: npm run check
-
-      - run: npm run build
-
-      # Liens internes, ressources, métadonnées, sitemap, robots.txt, CNAME,
-      # 404 et absence des pages de développement
-      - run: npm run verify
-
-      # Tests dans un vrai navigateur (Chrome est déjà installé sur les machines GitHub) :
-      # pages, navigation, thème, accessibilité (axe-core)
-      - run: npm test
-
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
+    uses: ./.github/workflows/verification.yml
+    with:
+      publier: true
 
   deploy:
     name: Déploiement
@@ -73,5 +47,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publication sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

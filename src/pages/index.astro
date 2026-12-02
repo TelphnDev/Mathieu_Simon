@@ -3,6 +3,7 @@
 import Layout from "../layouts/Layout.astro";
 import Section from "../components/Section.astro";
 import ProjectCard from "../components/ProjectCard.astro";
+import TechList from "../components/TechList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import { personne, presentation, liens } from "../data/site";
 import { parcours } from "../data/parcours";
@@ -100,11 +101,7 @@ const github = liens.find((l) => l.label === "GitHub");
           <div class="skills__group reveal">
             <h3>{groupe.titre}</h3>
             <p class="skills__desc">{groupe.description}</p>
-            <ul class="chip-list" aria-label={`Compétences : ${groupe.titre}`}>
-              {groupe.elements.map((e) => (
-                <li class="chip">{e.nom}</li>
-              ))}
-            </ul>
+            <TechList items={groupe.elements.map((e) => e.nom)} label={`Compétences : ${groupe.titre}`} />
           </div>
         ))
       }

@@ -12,6 +12,31 @@ export const infos: ProjetInfos = {
   date: "2026-04-08",
   ordre: 1,
   depot: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/transcite",
+  code: {
+    source: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/transcite",
+    ouvert: "bdd/requettes.php",
+    notes: {
+      "bdd/connexion.php": {
+        fichier: "Connexion à la base MySQL, appelée au début de chaque page.",
+        lignes: { "18": "La connexion passe par PDO, en UTF-8 : les accents des noms de stations restent corrects." },
+      },
+      "bdd/requettes.php": {
+        fichier: "Toutes les requêtes SQL du site. Chaque fonction dit dans quelle page et à quelle ligne elle est appelée.",
+        lignes: {
+          "11-17": "COUNT(*) avec GROUP BY : un total de commentaires par degré de satisfaction, ce qui donne les statistiques de la page Fréquence bus.",
+          "53-57": "Les valeurs du formulaire sont collées dans la requête. À corriger avec une requête préparée : c’est la porte ouverte à une injection SQL.",
+        },
+      },
+      "leslignes.php": {
+        fichier: "Page principale : la liste des lignes de bus.",
+        lignes: { "47-66": "Une carte Bootstrap par ligne, avec ses communes de départ et d’arrivée." },
+      },
+      "ajout_com.php": {
+        fichier: "Formulaire d’ajout d’un commentaire.",
+        lignes: { "17": "Le commentaire n’est enregistré que si tous les champs du formulaire sont remplis." },
+      },
+    },
+  },
 };
 ---
 

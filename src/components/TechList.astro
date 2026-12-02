@@ -3,7 +3,11 @@
  * Liste de technologies.
  *   <TechList items={["PHP", "MySQL"]} />                 → pastilles
  *   <TechList items={…} variant="inline" />              → « PHP / MySQL »
+ * Une pastille dont le mot est dans le glossaire (src/data/glossaire.ts) affiche sa définition
+ * en infobulle au survol, au clavier et au toucher (composant Terme).
  */
+import Terme from "./Terme.astro";
+import { cleGlossaire } from "../data/glossaire";
 interface Props {
   /** Noms des technologies */
   items: string[];
@@ -19,7 +23,13 @@ const { items, label = "Technologies", variant = "chips" } = Astro.props;
   variant === "chips" ? (
     <ul class="chip-list" aria-label={label}>
       {items.map((item) => (
-        <li class="chip">{item}</li>
+        cleGlossaire(item) ? (
+          <li>
+            <Terme pastille mot={cleGlossaire(item)}>{item}</Terme>
+          </li>
+        ) : (
+          <li class="chip">{item}</li>
+        )
       ))}
     </ul>
   ) : (
