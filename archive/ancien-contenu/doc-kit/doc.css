@@ -1,0 +1,345 @@
+/* src/components/doc/doc.css
+   Tokens + styles partagés du kit de doc.
+   Tout est construit sur les variables de commun.scss : le thème clair/sombre suit tout seul.
+   (Pas de <header>, <nav>, <main> dans le kit : commun.scss les stylise globalement.) */
+
+.doc-shell,
+.doc-index {
+  --doc-text: var(--color-text, #18181b);
+  --doc-muted: color-mix(in srgb, var(--doc-text) 68%, transparent);
+  --doc-faint: color-mix(in srgb, var(--doc-text) 7%, transparent);
+  --doc-surface: var(--card-glass-bg, #ffffff);
+  --doc-border: var(--card-glass-border, rgba(128, 128, 128, 0.25));
+  --doc-shadow: var(--shadow-card, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
+
+  --doc-accent: var(--bg-lien-active, #2563eb);
+  --doc-accent-soft: var(--badge-bg, #dbeafe);
+  --doc-accent-text: var(--badge-text, #1d4ed8);
+  --doc-accent-border: var(--badge-border, #bfdbfe);
+
+  --doc-radius: var(--radius-card-lg, 24px);
+  --doc-radius-md: var(--radius-card, 14px);
+  --doc-radius-sm: var(--radius-input, 8px);
+
+  --doc-ok: #15803d;
+  --doc-ok-bg: rgba(34, 197, 94, 0.14);
+  --doc-warn: #b45309;
+  --doc-warn-bg: rgba(245, 158, 11, 0.16);
+  --doc-danger: #b91c1c;
+  --doc-danger-bg: rgba(239, 68, 68, 0.13);
+
+  --doc-code-bg: #0f172a;
+  --doc-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --doc-header-offset: 88px;
+
+  color: var(--doc-text);
+}
+
+[data-theme="dark"] .doc-shell,
+[data-theme="dark"] .doc-index {
+  --doc-ok: #4ade80;
+  --doc-warn: #fbbf24;
+  --doc-danger: #f87171;
+  --doc-code-bg: #0b1120;
+}
+
+.doc-shell [hidden],
+.doc-index [hidden] {
+  display: none !important;
+}
+
+/* ── Texte riche (descriptions, contenu des sections) ── */
+.doc-md code,
+.doc-content :not(pre) > code,
+.doc-inline-code {
+  font-family: var(--doc-mono);
+  font-size: 0.84em;
+  padding: 0.12em 0.42em;
+  border-radius: 6px;
+  background: var(--doc-faint);
+  border: 1px solid var(--doc-border);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.doc-md strong {
+  font-weight: 700;
+}
+.doc-md a.doc-ref {
+  text-decoration: none;
+  color: var(--doc-accent-text);
+}
+.doc-md a.doc-ref:hover code {
+  background: var(--doc-accent-soft);
+  border-color: var(--doc-accent-border);
+}
+.doc-content p {
+  margin: 0 0 1rem;
+  line-height: 1.7;
+  max-width: 72ch;
+}
+.doc-content ul,
+.doc-content ol {
+  margin: 0 0 1rem;
+  padding-left: 1.3rem;
+  line-height: 1.7;
+  max-width: 72ch;
+}
+
+/* ── Blocs de code (Shiki, via <Code> d'Astro) ── */
+.doc-code pre.astro-code {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: var(--doc-mono);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  background: var(--doc-code-bg) !important;
+  border-radius: 0;
+  tab-size: 2;
+}
+.doc-code pre.astro-code code {
+  font-family: inherit;
+  font-size: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ── Pastilles ── */
+.doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill, 200px);
+  border: 1px solid var(--doc-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--doc-muted);
+  background: transparent;
+  white-space: nowrap;
+}
+.doc-chip--dev {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent-text);
+  border-color: var(--doc-accent-border);
+}
+.doc-chip[data-status] {
+  border-color: transparent;
+}
+.doc-chip[data-status="stable"] {
+  color: var(--doc-ok);
+  background: var(--doc-ok-bg);
+}
+.doc-chip[data-status="beta"] {
+  color: var(--doc-accent-text);
+  background: var(--doc-accent-soft);
+}
+.doc-chip[data-status="wip"] {
+  color: var(--doc-warn);
+  background: var(--doc-warn-bg);
+}
+.doc-chip[data-status="deprecated"] {
+  color: var(--doc-danger);
+  background: var(--doc-danger-bg);
+}
+.doc-chip[data-fw]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.doc-chip[data-fw="astro"]::before {
+  background: #bc52ee;
+}
+.doc-chip[data-fw="svelte"]::before {
+  background: #ff3e00;
+}
+
+/* ── Boutons et champs ── */
+.doc-btn {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill, 200px);
+  border: 1px solid var(--doc-border);
+  background: transparent;
+  color: var(--doc-text);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.doc-btn:hover {
+  background: var(--bg-lien-hover, #1e3a8a);
+  color: var(--color-lien-hover, #ffffff);
+  border-color: transparent;
+}
+.doc-btn[data-copied] {
+  background: var(--doc-ok-bg);
+  color: var(--doc-ok);
+  border-color: transparent;
+}
+.doc-input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill, 200px);
+  border: 1px solid var(--doc-border);
+  background: var(--doc-surface);
+  color: var(--doc-text);
+}
+.doc-input::placeholder {
+  color: var(--doc-muted);
+}
+
+.doc-shell :is(a, button, summary, input):focus-visible,
+.doc-index :is(a, button, summary, input):focus-visible {
+  outline: 2px solid var(--doc-accent);
+  outline-offset: 2px;
+}
+
+/* ── Accessibilité, champs de sélection ── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.doc-select {
+  width: 100%;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill, 200px);
+  border: 1px solid var(--doc-border);
+  background: var(--doc-surface);
+  color: var(--doc-text);
+  cursor: pointer;
+}
+.doc-chip--main {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent-text);
+  border-color: var(--doc-accent-border);
+}
+
+/* ── Surlignage dans les blocs de code (appliqué par le script de DocCode) ── */
+.doc-code pre.astro-code .line.is-hl {
+  display: inline-block;
+  width: calc(100% + 2.5rem);
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  background: rgba(250, 204, 21, 0.16);
+  box-shadow: inset 3px 0 0 #facc15;
+}
+::highlight(doc-mark),
+::highlight(doc-mark-pg) {
+  background-color: rgba(250, 204, 21, 0.38);
+  color: inherit;
+}
+
+/* ── Devlog (DocChangelog, DocVersion, DocChange) ── */
+.doc-log {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0 0 0 1.4rem;
+  border-left: 2px solid var(--doc-border);
+}
+.doc-log__entry {
+  position: relative;
+  margin: 0 0 1.75rem;
+}
+.doc-log__entry::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.4rem - 6px);
+  top: 0.5rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--doc-surface);
+  border: 2px solid var(--doc-border);
+}
+.doc-log > .doc-log__entry:first-child::before {
+  border-color: var(--doc-accent);
+  background: var(--doc-accent);
+}
+.doc-log__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.doc-log > .doc-log__entry:first-child .doc-log__version {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent-text);
+  border-color: var(--doc-accent-border);
+}
+.doc-log__date {
+  font-size: 0.85rem;
+  color: var(--doc-muted);
+}
+.doc-log__latest {
+  display: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--doc-ok);
+}
+.doc-log > .doc-log__entry:first-child .doc-log__latest {
+  display: inline;
+}
+.doc-log__title {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+.doc-log__changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.doc-log__changes > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.doc-log__type {
+  flex: none;
+  min-width: 6.5rem;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  background: var(--doc-faint);
+  color: var(--doc-muted);
+}
+.doc-log__type[data-type="added"] { background: var(--doc-ok-bg); color: var(--doc-ok); }
+.doc-log__type[data-type="changed"] { background: var(--doc-accent-soft); color: var(--doc-accent-text); }
+.doc-log__type[data-type="fixed"] { background: var(--doc-warn-bg); color: var(--doc-warn); }
+.doc-log__type[data-type="removed"] { background: var(--doc-danger-bg); color: var(--doc-danger); }
+
+/* ── Coloration des blocs modifiables (script de DocPlayground), palette proche de github-dark ── */
+.tk-c { color: #8b949e; font-style: italic; }
+.tk-s { color: #a5d6ff; }
+.tk-n { color: #79c0ff; }
+.tk-k { color: #ff7b72; }
+.tk-t { color: #7ee787; }
+.tk-a { color: #d2a8ff; }
+.tk-f { color: #d2a8ff; }
+.tk-p { color: #c9d1d9; }

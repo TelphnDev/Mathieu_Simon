@@ -1,0 +1,53 @@
+<!--
+  Équivalent de Seo.astro pour un portfolio en HTML simple (ou PHP, ou autre).
+  À recopier dans le <head> de CHAQUE page en changeant : title, description, canonical, og:url,
+  et le fil d'Ariane du JSON-LD. Remplacez https://exemple.fr par votre adresse.
+  Vérifiez ensuite avec https://validator.schema.org et l'aperçu de partage de LinkedIn.
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Projets | Prénom NOM</title>
+<meta name="description" content="Les projets de Prénom NOM en BTS SIO : applications web en PHP, bases de données, réseaux. 140 à 160 caractères, différente sur chaque page." />
+<link rel="canonical" href="https://exemple.fr/projets/" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Prénom NOM" />
+<meta property="og:locale" content="fr_FR" />
+<meta property="og:title" content="Projets | Prénom NOM" />
+<meta property="og:description" content="Même texte que la meta description." />
+<meta property="og:url" content="https://exemple.fr/projets/" />
+<meta property="og:image" content="https://exemple.fr/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Prénom NOM, étudiant en BTS SIO à Colmar" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://exemple.fr/#personne",
+        "name": "Prénom NOM",
+        "url": "https://exemple.fr/",
+        "jobTitle": "Étudiant en BTS SIO",
+        "address": { "@type": "PostalAddress", "addressLocality": "Colmar", "addressCountry": "FR" },
+        "sameAs": ["https://github.com/mon-compte"]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://exemple.fr/" },
+          { "@type": "ListItem", "position": 2, "name": "Projets", "item": "https://exemple.fr/projets/" }
+        ]
+      }
+    ]
+  }
+</script>

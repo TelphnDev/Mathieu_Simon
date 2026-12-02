@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Résumé du site pour les agents IA : https://exemple.fr/llms.txt
+Sitemap: https://exemple.fr/sitemap.xml

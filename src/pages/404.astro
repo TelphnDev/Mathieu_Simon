@@ -1,0 +1,142 @@
+---
+/**
+ * Page 404. Astro génère dist/404.html, que GitHub Pages renvoie
+ * automatiquement (avec le statut HTTP 404) pour toute adresse inconnue.
+ * Ce n'est pas une redirection : l'adresse demandée reste affichée.
+ */
+import Layout from "../layouts/Layout.astro";
+import { projetsEnAvant } from "../data/projets";
+
+---
+
+<Layout
+  title="Page introuvable"
+  description="Cette page n’existe pas ou a été déplacée."
+  noindex
+>
+  <section class="container notfound" aria-labelledby="notfound-titre">
+    <div class="grid">
+      <p class="notfound__code" aria-hidden="true">404</p>
+      <div class="notfound__body">
+        <h1 id="notfound-titre">Cette page <em class="serif">n’existe pas.</em></h1>
+        <p class="notfound__text">
+          L’adresse <code class="notfound__path" data-path>demandée</code> ne mène à aucune page.
+          Elle contient peut-être une faute de frappe.
+        </p>
+        <div class="notfound__actions">
+          <a class="button" href="/">Revenir à l’accueil</a>
+          <a class="button button--ghost" href="/projets/">Voir les projets</a>
+        </div>
+        <nav class="notfound__more" aria-label="Autres pages">
+          <p class="muted">Ou directement :</p>
+          <ul>
+            {projetsEnAvant.map((p) => (
+              <li><a href={p.url}>{p.titre}</a></li>
+            ))}
+            <li><a href="/a_propos/">À propos</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/competences/">Compétences</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Affiche l'adresse demandée (le HTML reste correct sans JavaScript)
+  const el = document.querySelector<HTMLElement>("[data-path]");
+  if (el) {
+    try {
+      el.textContent = decodeURI(location.pathname);
+    } catch {
+      el.textContent = location.pathname;
+    }
+  }
+</script>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .notfound {
+    padding-top: clamp(3rem, 2rem + 6vw, 8rem);
+  }
+
+  .grid {
+    row-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .notfound__code {
+    grid-column: 1 / -1;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: calc(var(--text-display) * 1.2);
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+
+    @media (min-width: $bp-md) {
+      grid-column: 1 / span 5;
+    }
+  }
+
+  .notfound__body {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-5);
+    max-width: 40rem;
+
+    @media (min-width: $bp-md) {
+      grid-column: 6 / -1;
+      padding-top: var(--space-4);
+    }
+
+    h1 {
+      font-size: var(--text-2xl);
+      letter-spacing: -0.035em;
+    }
+  }
+
+  .notfound__text {
+    color: var(--ink-muted);
+  }
+
+  .notfound__path {
+    font-family: inherit;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    background: var(--selection);
+    padding: 0.1em 0.4em;
+    border-radius: var(--radius-sm);
+  }
+
+  .notfound__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .notfound__more {
+    padding-top: var(--space-4);
+    border-top: var(--rule-width) solid var(--rule);
+    font-size: var(--text-sm);
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-5);
+      margin-top: var(--space-2);
+      padding: 0;
+      list-style: none;
+    }
+
+    a {
+      display: inline-flex;
+      min-height: 2.75rem;
+      align-items: center;
+    }
+  }
+</style>

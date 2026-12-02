@@ -1,0 +1,42 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+import mcd from "../../assets/projets/cas_momi.png";
+
+export const infos: ProjetInfos = {
+  titre: "Cas MOMI",
+  resume: "Modèle conceptuel de données d’une entreprise construit dans Looping à partir du compte rendu d’un entretien.",
+  technologies: ["Looping", "MCD", "Modélisation"],
+  categorie: "Bases de données",
+  contexte: "BTS SIO 1, bloc 2 (étude de cas)",
+  annee: 2026,
+  date: "2026-04-11",
+  ordre: 1,
+  depot: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/looping/cas%20momi",
+  images: [
+    {
+      src: mcd,
+      alt: "Modèle conceptuel de données du cas MOMI dans Looping, entités client, projet, devis, entreprise, payement et tranche de travail, avec leurs cardinalités",
+    },
+  ],
+  documents: [{ label: "Sujet du cas MOMI", href: "/cas_momi.pdf" }],
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  À partir du sujet fourni (le résumé d’un entretien avec l’entreprise MOMI), j’ai relevé les informations à conserver,
+  les entités et leurs relations, puis construit le <Terme>MCD</Terme> dans <Terme>Looping</Terme>, avec ses <Terme
+    >cardinalités</Terme
+  >.
+</p>
+<p>
+  J’ai rendu le fichier <code>modele_momi.loo</code> sur Moodle le 11 avril 2026, puis je l’ai publié le même jour dans
+  mon dépôt de corrections, avec le sujet, pour les camarades qui bloquaient.
+</p>
+
+<h2>Le modèle</h2>
+<p>
+  Il relie le client, ses projets, les devis, les entreprises qui interviennent, les paiements et les tranches de
+  travaux. Le fichier <code>.loo</code> s’ouvre avec Looping, qui en tire aussi le modèle logique et le script SQL.
+</p>

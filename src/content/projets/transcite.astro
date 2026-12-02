@@ -1,0 +1,37 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Transcité",
+  resume: "Application web de consultation des lignes de bus d’un réseau de transport et des avis laissés par les usagers.",
+  technologies: ["PHP", "PDO", "MySQL", "SQL", "Bootstrap 5", "HTML"],
+  categorie: "Développement web",
+  contexte: "BTS SIO 1, travaux pratiques",
+  annee: 2026,
+  date: "2026-04-08",
+  ordre: 1,
+  depot: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/transcite",
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Travaux pratiques en <Terme>PHP</Terme> sur une base <Terme>MySQL</Terme> de six tables : lignes, stations, critères,
+  niveaux de satisfaction, commentaires et une table d’association. Les pages interrogent la base avec <Terme>PDO</Terme>
+  et affichent les résultats avec <Terme mot="Bootstrap">Bootstrap</Terme>.
+</p>
+<p>
+  Les requêtes sont regroupées dans un fichier dédié et chaque fonction indique où elle est utilisée. Un dossier
+  « comprendre » rassemble des captures qui expliquent le rôle de <Terme>GROUP BY</Terme> dans les statistiques. Je
+  l’ai publié le 8 avril 2026 dans mon dépôt de corrections pour la classe.
+</p>
+
+<h2>Fonctionnalités</h2>
+<ul>
+  <li>liste des lignes avec leur nombre total ;</li>
+  <li>statistiques de satisfaction calculées à partir des commentaires ;</li>
+  <li>filtre par critère : satisfaction, info trafic, points de vente ;</li>
+  <li>lignes sans guichet automatique ;</li>
+  <li>formulaire d’ajout d’un commentaire (station, ligne, critère, note).</li>
+</ul>

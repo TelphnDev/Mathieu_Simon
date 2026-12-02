@@ -1,0 +1,105 @@
+---
+/**
+ * Page CV, deux versions selon le choix fait dans l'éditeur (src/data/cv.json) :
+ * - CV généré depuis les pages du site (src/data/cv.ts), imprimable en PDF ;
+ * - CV manuel : public/cv.pdf, affiché avec le lecteur du site (src/components/PdfViewer.astro).
+ * Avec npm run dev, l'éditeur est à l'adresse /cv/editeur/.
+ */
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import PdfViewer from "../components/PdfViewer.astro";
+import CvDocument from "../components/CvDocument.astro";
+import { cv, personne } from "../data/site";
+import { cvGenere, cvSite } from "../data/cv";
+---
+
+<Layout
+  title="CV en ligne et en PDF"
+  description={`Le CV de ${personne.nomComplet}, développement web et systèmes numériques à ${personne.ville}, à lire en ligne ou à télécharger en PDF.`}
+  breadcrumb={[{ name: "CV", path: "/cv/" }]}
+>
+  {
+    !cvGenere && (
+      // Le PDF est demandé dès le début du chargement de la page
+      <link slot="head" rel="preload" href={cv.fichier} as="fetch" type="application/pdf" crossorigin="anonymous" />
+    )
+  }
+
+  {
+    import.meta.env.DEV && (
+      <p class="container note-dev" data-cv-masque-impression>
+        {cvGenere ? "Le site affiche le CV généré depuis tes pages." : "Un CV peut être généré depuis tes pages."}{" "}
+        <a href="/cv/editeur/">{cvGenere ? "Le modifier" : "Voir la proposition"}</a> (visible en dev seulement)
+      </p>
+    )
+  }
+
+  <PageHeader
+    eyebrow="CV"
+    title="Curriculum"
+    accent="vitae"
+    intro={cvGenere ? "À lire ci-dessous ou à enregistrer en PDF." : "À lire ci-dessous ou à télécharger en PDF."}
+  >
+    <div class="actions">
+      {
+        cvGenere ? (
+          <button class="button" type="button" data-imprimer>
+            Enregistrer en PDF
+          </button>
+        ) : (
+          <>
+            <a class="button" href={cv.fichier} download={cv.nomTelechargement}>
+              Télécharger le CV (PDF)
+            </a>
+            <a class="button button--ghost" href={cv.fichier} target="_blank" rel="noopener">
+              Ouvrir dans un nouvel onglet
+            </a>
+          </>
+        )
+      }
+    </div>
+  </PageHeader>
+
+  <section class="container viewer" aria-label="Aperçu du CV">
+    {
+      cvGenere ? (
+        <CvDocument donnees={cvSite} />
+      ) : (
+        <PdfViewer src={cv.fichier} title={`CV de ${personne.nomComplet} (PDF)`} download={cv.nomTelechargement} eager />
+      )
+    }
+  </section>
+</Layout>
+
+<script>
+  // « Enregistrer en PDF » ouvre l'impression du navigateur ; la feuille A4 est seule à l'impression
+  document.querySelector("[data-imprimer]")?.addEventListener("click", () => window.print());
+</script>
+
+<style lang="scss">
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .viewer {
+    padding-top: var(--space-7);
+    max-width: calc(62rem + 2 * var(--gutter));
+  }
+
+  .note-dev {
+    margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    font-size: var(--text-sm);
+    max-width: calc(var(--container) - 2 * var(--gutter));
+
+    a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+  }
+</style>

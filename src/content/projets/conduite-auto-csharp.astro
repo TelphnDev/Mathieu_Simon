@@ -1,0 +1,27 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+
+export const infos: ProjetInfos = {
+  titre: "Conduite Auto, application C#",
+  resume: "Application Windows de gestion des élèves et des leçons, reliée à la base de données du projet web.",
+  technologies: ["C#", "SQL", "MySQL"],
+  categorie: "Programmation",
+  contexte: "Travaux pratiques",
+  annee: 2026,
+  date: "2026-04",
+  ordre: 1,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Reprise du projet Conduite Auto sous forme d’application de bureau en C#, en gardant la même base de données que la
+  version web.
+</p>
+
+<h2>Démarche</h2>
+<p>
+  J’ai d’abord créé l’interface graphique, puis ajouté une bibliothèque de connexion à la base de données. J’ai ensuite
+  repris chaque requête de la version web pour afficher les résultats, et branché les événements de l’interface.
+</p>
+<p>Chaque saisie est vérifiée : en cas d’erreur, un message dit précisément ce qui ne va pas.</p>

@@ -1,0 +1,52 @@
+---
+import { projets, projetsEnAvant, dateProjet, categories } from "../../data/projets";
+import { fichiers, tableChamps, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Projets",
+  groupe: "Contenu",
+  ordre: 0,
+  resume: `${projets.length} projets : champs d’un fichier projet, dates, état de chaque fiche.`,
+};
+
+const projetsTries = [...projets].sort((a, b) => b.date.getTime() - a.date.getTime());
+---
+
+<p class="docs__intro">Un projet = un fichier <code>.astro</code> dans <code>src/content/projets/</code>. Le nom du fichier devient l’adresse.</p>
+<h2>Ajouter un projet</h2>
+<ol class="etapes">
+  <li>Copiez <code>src/content/projets/_modele.astro</code> (ignoré : il commence par « _ »).</li>
+  <li>Renommez la copie sans espace ni accent : <code>mon-projet.astro</code> → <code>/projets/mon-projet/</code>.</li>
+  <li>Remplissez <code>export const infos</code> : l’éditeur souligne en rouge un champ oublié.</li>
+  <li>Écrivez le texte en HTML sous le second <code>---</code>. Chaque <code>&lt;h2&gt;</code> entre dans le sommaire de la fiche.</li>
+  <li>Pour un sigle, <code>&lt;Terme&gt;MCD&lt;/Terme&gt;</code> affiche sa définition (voir <a href="/docs/glossaire/">Glossaire</a>).</li>
+</ol>
+<h2>Champs de <code>infos</code></h2>
+<Fragment set:html={tableChamps(fichiers.find((f) => f.court === "data/projets.ts")!.interfaces.find((i) => i.nom === "ProjetInfos")!.champs)} />
+<p class="petit muted">Catégories possibles : {categories.join(", ")}.</p>
+
+<h2>Dates affichées</h2>
+<ul class="liste">
+  <li><code>date: "2026-11-24"</code> → « 24 novembre 2026 » (cartes : « 24 nov. 2026 »)</li>
+  <li><code>date: "2026-11"</code> → « novembre 2026 »</li>
+  <li>sans <code>date</code> : jour du premier commit du dépôt GitHub, sinon l’année seule</li>
+  <li><code>debut: "2025-09"</code> en plus → période « sept. 2025 – nov. 2026 » ; l’année n’est écrite qu’une fois si elle ne change pas</li>
+</ul>
+
+<h2>Les {projets.length} projets</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Projet</th><th scope="col">Date affichée</th><th scope="col">Catégorie</th><th scope="col">Score</th><th scope="col">État</th></tr></thead>
+    <tbody>
+      {projetsTries.map((p) => (
+        <tr>
+          <th scope="row"><a href={p.url}>{p.titre}</a><span class="muted petit bloc">{p.id}.astro</span></th>
+          <td>{dateProjet(p)}<span class="muted petit bloc">précision : {p.precision}</span></td>
+          <td>{p.categorie}</td>
+          <td><a href="/docs/score/">{p.score}</a></td>
+          <td>{[projetsEnAvant.includes(p) && "accueil", p.accueil && `forcé : ${p.accueil}`, p.cadre === "personnel" && "personnel", p.type === "exercices" && "exercices", p.brouillon && "brouillon"].filter(Boolean).join(", ") || "–"}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

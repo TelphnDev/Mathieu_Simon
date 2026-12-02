@@ -1,0 +1,39 @@
+<ion-list>
+  @for( groupe of groupesLieux | async; track groupe.type )
+  {
+    <ion-item-group>
+      <!-- Titre du groupe, reste en haut de l'écran pendant le défilement -->
+      <ion-item-divider sticky="true" color="light">
+        <ion-label>{{ groupe.type }} ({{ groupe.lieux.length }})</ion-label>
+      </ion-item-divider>
+
+      @for( lieu of groupe.lieux; track lieu.num )
+      {
+        <!-- Un clic ouvre la page du lieu -->
+        <ion-item [routerLink]="[lienPage(), lieu.num]" detail="true">
+          <ion-label>
+            <!-- Numéro du lieu en premier, puis son nom -->
+            <h2><strong>n° {{ lieu.num }}</strong>
+              @if( lieu.nom && lieu.nom != lieu.num.toString() )
+              {
+                — {{ lieu.nom }}
+              }
+            </h2>
+            @if( lieu.libelle )
+            {
+              <p>{{ lieu.libelle }}</p>
+            }
+            @if( lieu.hall )
+            {
+              <p>Hall {{ lieu.hall }}</p>
+            }
+          </ion-label>
+        </ion-item>
+      }
+    </ion-item-group>
+  }
+  @empty
+  {
+    <ion-item lines="none">Aucun lieu trouvé</ion-item>
+  }
+</ion-list>

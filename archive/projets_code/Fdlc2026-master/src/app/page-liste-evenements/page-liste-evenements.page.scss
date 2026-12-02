@@ -1,0 +1,36 @@
+.filtres {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 10px 0 2px;
+}
+
+// Rangée de pastilles : défile horizontalement sur téléphone
+.pastilles {
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+// Ordinateur : assez de place, les pastilles passent à la ligne
+@media (min-width: 768px) {
+  .pastilles { flex-wrap: wrap; overflow-x: visible; }
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 16px;
+
+  .resultat {
+    font-size: 0.85rem;
+    color: var(--ion-text-color-step-400, #666);
+  }
+
+  ion-button { margin: 0; text-transform: none; }
+}

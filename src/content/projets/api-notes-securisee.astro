@@ -1,0 +1,79 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "API de notes sécurisée",
+  resume: "API PHP de prise de notes, sécurisée en cinq TP : trafic HTTP, mots de passe hachés, tokens JWT, routes protégées, puis attaque et correction de ma propre API.",
+  technologies: ["PHP", "PDO", "MySQL", "JWT", "Composer", "HTTP", "JavaScript"],
+  categorie: "Cybersécurité",
+  contexte: "BTS SIO 2, travaux pratiques du bloc 3",
+  annee: 2026,
+  debut: "2026-09-15",
+  date: "2026-11-24",
+  ordre: 1,
+  depot: "https://github.com/TelphnDev/cours-securiteWeb",
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Cinq TP de deuxième année, du 15 septembre au 24 novembre 2026, sur une même application : une <Terme>API</Terme> en
+  <Terme>PHP</Terme> où chaque utilisateur garde des notes, avec une petite page en JavaScript pour s’en servir. À chaque
+  TP, je répondais à des questions avec des captures de l’onglet Réseau du navigateur. Le dépôt contient l’API à
+  laquelle j’ai abouti.
+</p>
+
+<h2>Les cinq TP</h2>
+
+<h3>1. Observer le trafic HTTP</h3>
+<p>
+  Lire les requêtes et les réponses <Terme>HTTP</Terme> dans les outils de développement : méthode, code de statut,
+  en-têtes, corps en <Terme>JSON</Terme>.
+</p>
+
+<h3>2. Sécuriser les mots de passe</h3>
+<ul>
+  <li>
+    comparer les réponses avec un bon et un mauvais mot de passe (code 401) : le message doit être le même quand l’e-mail
+    n’existe pas, sinon on peut deviner quels comptes existent ;
+  </li>
+  <li>
+    stocker les mots de passe avec <code>password_hash</code> (<Terme>bcrypt</Terme>, coût 12) et les vérifier avec
+    <code>password_verify</code>, au lieu d’un <Terme>hachage</Terme> MD5 trop rapide à casser ;
+  </li>
+  <li>constater que n’importe qui peut appeler <code>register.php</code> en boucle, et qu’il manque encore de quoi savoir qui demande ses notes.</li>
+</ul>
+
+<h3>3. Les tokens JWT</h3>
+<p>
+  Décoder un <Terme>JWT</Terme> : en-tête (algorithme HS256), contenu (identifiant, e-mail, date de création et
+  d’expiration) et signature. Modifier le contenu invalide la signature. <code>login.php</code> renvoie maintenant un
+  token signé avec la bibliothèque <code>firebase/php-jwt</code>, installée avec <Terme>Composer</Terme>.
+</p>
+
+<h3>4. Protéger les routes /notes</h3>
+<p>
+  <code>notes.php</code> refuse toute requête sans en-tête <code>Authorization: Bearer</code> valide : 401 « Token
+  expiré » quand la date <code>exp</code> est dépassée, refus aussi quand le token a été modifié. Chaque utilisateur ne
+  lit et n’ajoute que ses notes. L’inscription et la connexion restent ouvertes, sinon personne ne pourrait obtenir de
+  token.
+</p>
+
+<h3>5. Attaquer et corriger sa propre API</h3>
+<ul>
+  <li>
+    <Terme>injection SQL</Terme> : connexion au compte d’Alice sans son mot de passe. Correction : <Terme
+      mot="requête préparée">requêtes préparées</Terme
+    > avec <Terme>PDO</Terme> ;
+  </li>
+  <li>
+    <Terme>XSS</Terme> : une note contenant du HTML s’exécutait à l’affichage. Correction : <code>textContent</code> au
+    lieu de <code>innerHTML</code> ;
+  </li>
+  <li>
+    <Terme>CORS</Terme> trop ouvert : appel de l’API depuis un autre site. Une fois corrigé, la console affiche le blocage
+    et l’application continue de marcher en local.
+  </li>
+</ul>
+<p>Le point commun des trois failles : l’API faisait trop confiance à ce qu’elle recevait. Le CORS seul ne protège pas une API.</p>

@@ -1,0 +1,450 @@
+---
+/**
+ * /cv/editeur/ : ÉDITEUR DU CV, visible seulement avec `npm run dev`.
+ *
+ * Affiche le CV proposé (src/data/cv.ts) sur une feuille modifiable. Les boutons du haut
+ * l'acceptent (la page /cv/ l'affiche) ou le refusent (la page /cv/ garde public/cv.pdf).
+ * L'enregistrement passe par /__cv (astro.config.mjs), qui écrit src/data/cv.json.
+ */
+import Layout from "../layouts/Layout.astro";
+import CvDocument from "../components/CvDocument.astro";
+import { cvAuto, cvSite, cvEnregistre, cvGenere, empreinte } from "../data/cv";
+
+if (!import.meta.env.DEV) throw new Error("/cv/editeur/ est réservée au développement : lancez npm run dev");
+
+const empreinteAuto = empreinte(cvAuto);
+const modifie = cvEnregistre.contenu !== null;
+const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
+---
+
+<Layout title="Éditeur du CV (dev)" description="Éditeur du CV généré, visible seulement en développement." noindex>
+  <div class="editeur" data-editeur data-empreinte={empreinteAuto} data-choix={cvEnregistre.choix}>
+    <div class="editeur__barre" data-cv-masque-impression>
+      <div class="container editeur__barre-dedans">
+        <p class="editeur__etat">
+          <span class:list={["pastille", { "pastille--on": cvGenere }]}>
+            {cvGenere ? "Le site affiche ce CV" : "Le site affiche ton PDF"}
+          </span>
+          <span class="muted" data-etat>
+            {modifie ? "Modifié à la main" : "Suit tes pages automatiquement"}
+          </span>
+        </p>
+        <div class="editeur__boutons">
+          <button type="button" class="button button--ghost petit" data-commande="annuler" disabled>Annuler</button>
+          <button type="button" class="button button--ghost petit" data-commande="imprimer">Imprimer / PDF</button>
+          <button type="button" class="button button--ghost petit" data-commande="enregistrer">Enregistrer</button>
+          <button type="button" class="button button--ghost petit" data-commande="refuser">Refuser : garder mon PDF</button>
+          <button type="button" class="button petit" data-commande="accepter">Accepter ce CV</button>
+        </div>
+      </div>
+      <p class="container editeur__message" role="status" data-message></p>
+    </div>
+
+    <div class="container editeur__corps">
+      <aside class="editeur__aide" data-cv-masque-impression>
+        <h1>Ton CV, généré depuis tes pages</h1>
+        <p>
+          Il reprend ton identité, ton accroche, ce que tu recherches, tes langues, intérêts et engagements (<code>site.ts</code>),
+          ta formation (<code>parcours.ts</code>), tes stages (et ceux sans fiche, dans <code>cv.ts</code>), les 2 premiers
+          projets choisis de l’accueil et tes compétences.
+        </p>
+        {
+          pagesChangees && (
+            <p class="alerte">
+              Tes pages ont changé depuis ta dernière modification : ce CV ne les reprend pas encore.{" "}
+              <button type="button" class="lien" data-commande="reprendre">Repartir de la proposition</button>
+            </p>
+          )
+        }
+        <ul>
+          <li>Clique sur un texte pour le modifier : les champs vides de la ligne apparaissent (période, liste à puces…).</li>
+          <li>Dans une liste, <kbd>Entrée</kbd> ajoute un point, <kbd>Retour arrière</kbd> sur un point vide le retire.</li>
+          <li>Survole une ligne ou une section pour la déplacer ou la supprimer.</li>
+          <li>Un texte vide n’apparaît pas sur le CV.</li>
+        </ul>
+        <p>
+          <strong>Accepter</strong> : la page CV du site affiche ce CV, avec un bouton pour l’enregistrer en PDF.<br />
+          <strong>Refuser</strong> : la page CV garde ton PDF fait à la main (<code>public/cv.pdf</code>).
+        </p>
+        <label class="editeur__pdf">
+          <span>Remplacer ton CV PDF</span>
+          <input type="file" accept="application/pdf" data-pdf />
+        </label>
+        <p>
+          {!modifie && <span class="muted">Tant que tu ne modifies rien, le CV se met à jour avec tes pages.</span>}
+          {
+            modifie && (
+              <button type="button" class="lien" data-commande="reprendre">
+                Revenir à la proposition automatique
+              </button>
+            )
+          }
+        </p>
+        <p><a href="/cv/">Voir la page CV du site</a></p>
+      </aside>
+
+      <div class="editeur__feuille" data-feuille>
+        <CvDocument donnees={cvSite} editable />
+      </div>
+    </div>
+
+    <template data-auto><CvDocument donnees={cvAuto} editable /></template>
+  </div>
+</Layout>
+
+<script>
+  import type { CvDonnees, CvEntree } from "../data/cv";
+
+  const racine = document.querySelector<HTMLElement>("[data-editeur]")!;
+  const feuille = racine.querySelector<HTMLElement>("[data-feuille]")!;
+  const auto = racine.querySelector<HTMLTemplateElement>("template[data-auto]")!;
+  const message = racine.querySelector<HTMLElement>("[data-message]")!;
+  const boutonAnnuler = racine.querySelector<HTMLButtonElement>("[data-commande=annuler]")!;
+  const modele = (nom: string) =>
+    (feuille.querySelector<HTMLTemplateElement>(`template[data-modele=${nom}]`)!.content.firstElementChild!.cloneNode(true) as HTMLElement);
+
+  // Lecture de la feuille → données du CV
+  const texte = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const champ = (el: Element, nom: string) => texte(el.querySelector(`[data-champ="${nom}"]`));
+  const lignes = (el: Element, liste: string) => [...el.querySelectorAll(`[data-liste="${liste}"] > li`)].map(texte).filter(Boolean);
+
+  function lire(source: ParentNode): CvDonnees {
+    const cv = source.querySelector("[data-cv]")!;
+    const entete = cv.querySelector(".cv__entete")!;
+    return {
+      nom: champ(entete, "nom"),
+      titre: champ(entete, "titre"),
+      contacts: lignes(cv, "contacts"),
+      profil: champ(cv, "profil"),
+      recherche: lignes(cv, "recherche"),
+      sections: [...cv.querySelectorAll<HTMLElement>("[data-colonne]")].flatMap((col) =>
+        [...col.querySelectorAll(":scope > [data-section]")].map((s) => ({
+          titre: champ(s, "section"),
+          colonne: col.dataset.colonne as "principale" | "laterale",
+          entrees: [...s.querySelectorAll("[data-entree]")]
+            .map((e): CvEntree => ({
+              titre: champ(e, "titre"),
+              sousTitre: champ(e, "sousTitre"),
+              periode: champ(e, "periode"),
+              texte: champ(e, "texte"),
+              points: lignes(e, "points"),
+            }))
+            .filter((e) => e.titre || e.sousTitre || e.periode || e.texte || e.points.length),
+        })),
+      ).filter((s) => s.entrees.length > 0),
+    };
+  }
+
+  // Historique pour « Annuler » (actions sur la structure et textes modifiés)
+  const historique: string[] = [];
+  let modifie = false;
+  function retenir() {
+    historique.push(feuille.innerHTML);
+    if (historique.length > 50) historique.shift();
+    boutonAnnuler.disabled = false;
+    modifie = true;
+  }
+  boutonAnnuler.addEventListener("click", () => {
+    const avant = historique.pop();
+    if (avant !== undefined) feuille.innerHTML = avant;
+    boutonAnnuler.disabled = historique.length === 0;
+  });
+
+  // Une saisie = un point d'historique au début de chaque modification d'un champ
+  let champEnCours: Element | null = null;
+  feuille.addEventListener("beforeinput", (ev) => {
+    const cible = ev.target as Element;
+    if (cible !== champEnCours) {
+      champEnCours = cible;
+      retenir();
+    }
+  });
+  feuille.addEventListener("focusout", () => (champEnCours = null));
+
+  // Icônes mises à jour pendant la saisie (mêmes règles que src/components/CvDocument.astro)
+  const typeContact = (c: string) =>
+    c.includes("@") ? "mail"
+    : /^[+\d][\d .]{8,}$/.test(c) ? "tel"
+    : /linkedin/i.test(c) ? "linkedin"
+    : /github/i.test(c) ? "github"
+    : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(c) ? "web"
+    : "lieu";
+  const iconeSection = (t: string) =>
+    /profil/i.test(t) ? "profil"
+    : /exp|stage|emploi/i.test(t) ? "experience"
+    : /format|étude|diplôme|parcours|éducation/i.test(t) ? "formation"
+    : /projet|réalisation/i.test(t) ? "projet"
+    : "autre";
+  feuille.addEventListener("input", (ev) => {
+    const el = ev.target as HTMLElement;
+    if (el.dataset.champ === "contact") el.dataset.icone = typeContact(texte(el));
+    if (el.dataset.champ === "section") {
+      const icone = el.parentElement?.querySelector<HTMLElement>(":scope > .cv__icone");
+      if (icone) icone.dataset.icone = iconeSection(texte(el));
+    }
+  });
+
+  // Boutons de la feuille : monter, descendre, changer de colonne, ajouter, supprimer
+  feuille.addEventListener("click", (ev) => {
+    const bouton = (ev.target as Element).closest<HTMLButtonElement>("button[data-action]");
+    if (!bouton) return;
+    const action = bouton.dataset.action;
+    const bloc = bouton.closest("[data-entree]") ?? bouton.closest("[data-section]");
+    const meme = bloc?.matches("[data-entree]") ? "[data-entree]" : "[data-section]";
+    retenir();
+
+    if (action === "monter" && bloc?.previousElementSibling?.matches(meme)) {
+      bloc.previousElementSibling.before(bloc);
+    } else if (action === "descendre" && bloc?.nextElementSibling?.matches(meme)) {
+      bloc.nextElementSibling.after(bloc);
+    } else if (action === "supprimer" && bloc) {
+      bloc.remove();
+    } else if (action === "colonne" && bloc) {
+      const autre = feuille.querySelector(`[data-colonne]:not([data-colonne="${bloc.closest<HTMLElement>("[data-colonne]")!.dataset.colonne}"])`)!;
+      autre.querySelector(":scope > [data-action=ajouter-section]")!.before(bloc);
+    } else if (action === "ajouter-entree" && bloc) {
+      const e = modele("entree");
+      bloc.append(e);
+      e.querySelector<HTMLElement>("[data-champ]")!.focus();
+    } else if (action === "ajouter-section") {
+      const s = modele("section");
+      s.append(modele("entree"));
+      bouton.before(s);
+      s.querySelector<HTMLElement>("[data-champ]")!.focus();
+    } else {
+      historique.pop();
+      boutonAnnuler.disabled = historique.length === 0;
+    }
+  });
+
+  // Listes à puces et contacts : Entrée = nouveau point, Retour arrière sur un point vide = le retirer
+  feuille.addEventListener("keydown", (ev) => {
+    const li = (ev.target as Element).closest?.("[data-liste] > li");
+    if (!li) {
+      // Entrée dans un champ d'une ligne : passer au suivant au lieu de couper le texte
+      if (ev.key === "Enter" && (ev.target as Element).matches?.("[data-champ]:not(.cv__texte, .cv__profil)")) ev.preventDefault();
+      return;
+    }
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      retenir();
+      const nouveau = li.cloneNode(false) as HTMLElement;
+      li.after(nouveau);
+      nouveau.focus();
+    } else if (ev.key === "Backspace" && texte(li) === "" && li.parentElement!.children.length > 1) {
+      ev.preventDefault();
+      retenir();
+      const precedent = (li.previousElementSibling ?? li.nextElementSibling) as HTMLElement;
+      li.remove();
+      precedent.focus();
+      getSelection()?.selectAllChildren(precedent);
+      getSelection()?.collapseToEnd();
+    }
+  });
+
+  // Enregistrement dans src/data/cv.json
+  async function enregistrer(choix: string) {
+    const donnees = lire(feuille);
+    const identique = JSON.stringify(donnees) === JSON.stringify(lire(auto.content));
+    const corps = { choix, contenu: identique ? null : donnees, empreinte: racine.dataset.empreinte };
+    afficher("Enregistrement…");
+    const r = await fetch("/__cv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    if (!r.ok) return afficher(`Erreur : ${await r.text()}`, true);
+    modifie = false;
+    sessionStorage.setItem(
+      "cv-message",
+      choix === "genere" ? "CV accepté : la page CV du site l’affiche." : choix === "pdf" && racine.dataset.choix !== "pdf" ? "CV refusé : la page CV affiche ton PDF." : "Modifications enregistrées.",
+    );
+    location.reload();
+  }
+
+  function afficher(texte: string, erreur = false) {
+    message.textContent = texte;
+    message.classList.toggle("is-erreur", erreur);
+  }
+  try {
+    const flash = sessionStorage.getItem("cv-message");
+    if (flash) afficher(flash);
+    sessionStorage.removeItem("cv-message");
+  } catch {}
+
+  racine.addEventListener("click", (ev) => {
+    const commande = (ev.target as Element).closest<HTMLElement>("[data-commande]")?.dataset.commande;
+    if (commande === "imprimer") window.print();
+    if (commande === "enregistrer") enregistrer(racine.dataset.choix!);
+    if (commande === "accepter") enregistrer("genere");
+    if (commande === "refuser") enregistrer("pdf");
+    if (commande === "reprendre" && confirm("Remplacer le CV par la proposition tirée de tes pages ? Tes modifications seront perdues.")) {
+      retenir();
+      feuille.replaceChildren(auto.content.cloneNode(true));
+      afficher("Proposition automatique rétablie. Enregistre ou accepte pour la garder.");
+    }
+  });
+
+  // Remplacer public/cv.pdf
+  racine.querySelector<HTMLInputElement>("[data-pdf]")!.addEventListener("change", async (ev) => {
+    const fichier = (ev.target as HTMLInputElement).files?.[0];
+    if (!fichier) return;
+    afficher("Envoi du PDF…");
+    const r = await fetch("/__cv/pdf", { method: "POST", body: fichier });
+    afficher(r.ok ? "public/cv.pdf remplacé. Clique sur « Refuser » pour l’afficher sur la page CV." : `Erreur : ${await r.text()}`, !r.ok);
+  });
+
+  addEventListener("beforeunload", (ev) => {
+    if (modifie) ev.preventDefault();
+  });
+</script>
+
+<style lang="scss">
+  .editeur__barre {
+    position: sticky;
+    top: var(--header-offset);
+    z-index: 5;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .editeur__barre-dedans {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+  }
+
+  .editeur__etat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .pastille {
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--rule-strong);
+    font-weight: 600;
+  }
+
+  .pastille--on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .editeur__boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .petit {
+    padding: 0.45rem 0.85rem;
+    font-size: var(--text-sm);
+  }
+
+  .editeur__message {
+    font-size: var(--text-sm);
+    color: var(--accent);
+
+    &:empty {
+      display: none;
+    }
+
+    &:not(:empty) {
+      padding-bottom: var(--space-3);
+    }
+
+    &.is-erreur {
+      color: #c0392b;
+    }
+  }
+
+  .editeur__corps {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-6) var(--space-8);
+
+    @media (min-width: 70rem) {
+      grid-template-columns: 18rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .editeur__aide {
+    display: grid;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+
+    h1 {
+      font-size: var(--text-lg);
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    ul {
+      display: grid;
+      gap: var(--space-2);
+      padding-left: 1.1rem;
+    }
+
+    a,
+    .lien {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    @media (min-width: 70rem) {
+      position: sticky;
+      top: calc(var(--header-offset) + 5rem);
+    }
+  }
+
+  .alerte {
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .lien {
+    font: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .editeur__pdf {
+    display: grid;
+    gap: var(--space-2);
+    color: var(--ink);
+    font-weight: 600;
+
+    input {
+      font: inherit;
+      font-weight: 400;
+      font-size: var(--text-xs);
+    }
+  }
+
+  kbd {
+    font-family: inherit;
+    font-size: 0.85em;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+  }
+
+  @media print {
+    .editeur__corps {
+      display: block;
+      padding: 0;
+    }
+  }
+</style>

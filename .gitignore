@@ -1,0 +1,61 @@
+# Ce qui ne doit pas aller sur GitHub. Le site publié est construit par GitHub Actions
+# (.github/workflows/deploy.yml) à partir du code : rien de généré n'a besoin d'être commité.
+# Garder package-lock.json : `npm ci` en a besoin pour installer les mêmes versions.
+
+# Dépendances (recréées par npm ci)
+node_modules/
+
+# Build et caches d'Astro / Vite (recréés par npm run build)
+dist/
+.astro/
+.cache/
+node_modules/.vite/
+
+# Rapports et analyses locales
+stats.html
+audit/
+test-results/
+playwright-report/
+coverage/
+
+# Exports de composants (npm run exporter -- … --dossier)
+export-composants/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Caches d'outils
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# Variables d'environnement : peuvent contenir des secrets (GITHUB_TOKEN…)
+.env
+.env.*
+!.env.example
+
+# Système
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Éditeurs et fichiers temporaires
+.idea/
+.vscode/
+*.swp
+*.tmp
+*~
+# Fichiers de verrou d'Office (~$cv.docx pendant que cv.docx est ouvert)
+~$*
+
+# Outils d'IA locaux (Claude Code, skills)
+.claude/
+.agents/
+.hallmark/
+skills-lock.json

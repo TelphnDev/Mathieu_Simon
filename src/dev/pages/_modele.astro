@@ -1,0 +1,34 @@
+---
+/*
+ * MODÈLE DE SOUS-PAGE DE LA DOC (ignoré : le nom commence par « _ »).
+ *
+ * 1. Copiez ce fichier dans src/dev/pages/ et renommez-le : polices.astro → /docs/polices/
+ * 2. Remplissez `page` ci-dessous. Le menu, le fil d'Ariane, le titre et la carte de l'accueil
+ *    en sont tirés : rien d'autre à modifier.
+ * 3. Écrivez le contenu sous le second ---. Le titre (h1) est déjà affiché par le cadre.
+ *
+ * Classes prêtes à l'emploi (src/dev/docs.scss) :
+ *   docs__intro (phrase d'introduction), etapes (<ol> numérotée), liste (<ul>),
+ *   flux (<ol> d'étapes encadrées), table-wrap + table, code (<pre class="code"><code>…),
+ *   cartes + carte (liens en grille), dossiers (<dl> deux colonnes), petit, muted, manque (en vert).
+ *
+ * Pour lire le code du site, importez depuis ../docs-lecture (fichiers, composants, lienFichier…)
+ * ou depuis ../../data/… comme n'importe quelle page.
+ */
+import { lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Titre de la page",
+  groupe: "Démarrer",
+  ordre: 50,
+  resume: "Une phrase pour la carte de l’accueil de la doc (supprimez la ligne pour ne pas avoir de carte).",
+};
+---
+
+<p class="docs__intro">À quoi sert cette page, en une phrase.</p>
+
+<h2>Une partie</h2>
+<ol class="etapes">
+  <li>Première étape, avec un lien vers un fichier : <a href={lienFichier("src/data/site.ts")}>site.ts</a>.</li>
+  <li>Deuxième étape.</li>
+</ol>

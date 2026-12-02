@@ -1,0 +1,680 @@
+---
+/**
+ * Feuille du CV, au format A4 à l'impression.
+ *   <CvDocument donnees={cvSite} />            page /cv/
+ *   <CvDocument donnees={cvSite} editable />   éditeur (dev) : textes modifiables,
+ *                                              boutons pour déplacer, ajouter, supprimer
+ * Mise en page reprise de mon CV papier : colonne latérale à gauche (contact, compétences,
+ * langues…), frise chronologique à droite avec une icône par section.
+ * Les couleurs sont fixes (papier blanc) : le CV garde le même aspect en thème sombre
+ * et à l'impression.
+ */
+import type { HTMLAttributes } from "astro/types";
+import type { CvDonnees } from "../data/cv";
+
+interface Props {
+  donnees: CvDonnees;
+  editable?: boolean;
+}
+const { donnees, editable = false } = Astro.props;
+
+/** Attributs d'un texte modifiable */
+const champ = (nom: string, aide: string): HTMLAttributes<"p"> =>
+  editable ? { "data-champ": nom, "data-aide": aide, contenteditable: "plaintext-only", spellcheck: true } : {};
+
+// Mêmes règles dans l'éditeur (src/dev/cv-editeur.astro) pour mettre à jour les icônes pendant la saisie
+const typeContact = (c: string) =>
+  c.includes("@") ? "mail"
+  : /^[+\d][\d .]{8,}$/.test(c) ? "tel"
+  : /linkedin/i.test(c) ? "linkedin"
+  : /github/i.test(c) ? "github"
+  : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(c) ? "web"
+  : "lieu";
+const iconeSection = (t: string) =>
+  /profil/i.test(t) ? "profil"
+  : /exp|stage|emploi/i.test(t) ? "experience"
+  : /format|étude|diplôme|parcours|éducation/i.test(t) ? "formation"
+  : /projet|réalisation/i.test(t) ? "projet"
+  : "autre";
+
+/** Lien d'un contact : e-mail, téléphone ou adresse web */
+function lienContact(c: string) {
+  const type = typeContact(c);
+  if (type === "mail") return `mailto:${c}`;
+  if (type === "tel") return `tel:${c.replace(/[ .]/g, "").replace(/^0/, "+33")}`;
+  if (type !== "lieu") return `https://${c.replace(/^https?:\/\//, "")}`;
+}
+
+const principales = donnees.sections.filter((s) => s.colonne === "principale");
+const laterales = donnees.sections.filter((s) => s.colonne === "laterale");
+const recherche = donnees.recherche ?? [];
+---
+
+<article class:list={["cv", { "cv--edition": editable }]} data-cv>
+  <header class="cv__entete">
+    <h2 class="cv__nom" {...champ("nom", "Nom")}>{donnees.nom}</h2>
+    {(editable || donnees.titre) && <p class="cv__titre" {...champ("titre", "Titre du CV")}>{donnees.titre}</p>}
+  </header>
+
+  <div class="cv__corps">
+    <div class="cv__colonne cv__colonne--principale" data-colonne="principale">
+      {
+        (editable || donnees.profil || recherche.length > 0) && (
+          <section class="cv__section cv__profil-bloc">
+            <span class="cv__icone" data-icone="profil" aria-hidden="true" />
+            <h3 class="cv__section-titre">Profil</h3>
+            {(editable || donnees.profil) && <p class="cv__profil" {...champ("profil", "Quelques mots sur toi")}>{donnees.profil}</p>}
+            {(editable || recherche.length > 0) && (
+              <div class="cv__recherche">
+                <p class="cv__recherche-titre">Je recherche</p>
+                <ul data-liste="recherche">
+                  {(editable && recherche.length === 0 ? [""] : recherche).map((r) => (
+                    <li {...champ("recherche", "Stage, alternance, emploi… (Entrée = nouvelle ligne)")}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )
+      }
+      {
+        principales.map((s) => (
+          <section class="cv__section" data-section>
+            {editable && (
+              <div class="cv__outils" data-outil>
+                <button type="button" data-action="monter" title="Monter la section">↑</button>
+                <button type="button" data-action="descendre" title="Descendre la section">↓</button>
+                <button type="button" data-action="colonne" title="Changer de colonne">⇄</button>
+                <button type="button" data-action="ajouter-entree" title="Ajouter une ligne">+ ligne</button>
+                <button type="button" data-action="supprimer" title="Supprimer la section">Supprimer</button>
+              </div>
+            )}
+            <span class="cv__icone" data-icone={iconeSection(s.titre)} aria-hidden="true" />
+            <h3 class="cv__section-titre" {...champ("section", "Titre de la section")}>{s.titre}</h3>
+            {s.entrees.map((e) => (
+              <div class="cv__entree" data-entree>
+                {editable && (
+                  <div class="cv__outils cv__outils--entree" data-outil>
+                    <button type="button" data-action="monter" title="Monter">↑</button>
+                    <button type="button" data-action="descendre" title="Descendre">↓</button>
+                    <button type="button" data-action="supprimer" title="Retirer cette ligne">✕</button>
+                  </div>
+                )}
+                <div class="cv__ligne">
+                  {(editable || e.titre) && <p class="cv__entree-titre" {...champ("titre", "Titre")}>{e.titre}</p>}
+                  {(editable || e.periode) && <p class="cv__periode" {...champ("periode", "Période")}>{e.periode}</p>}
+                </div>
+                {(editable || e.sousTitre) && <p class="cv__sous-titre" {...champ("sousTitre", "Lieu, cadre ou outils")}>{e.sousTitre}</p>}
+                {(editable || e.texte) && <p class="cv__texte" {...champ("texte", "Description")}>{e.texte}</p>}
+                {(editable || e.points.length > 0) && (
+                  <ul class="cv__points" data-liste="points">
+                    {(editable && e.points.length === 0 ? [""] : e.points).map((p) => (
+                      <li {...champ("point", "Point (Entrée = nouveau point)")}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
+        ))
+      }
+      {
+        editable && (
+          <button type="button" class="cv__ajout-section" data-outil data-action="ajouter-section">
+            + Ajouter une section ici
+          </button>
+        )
+      }
+    </div>
+
+    <div class="cv__colonne cv__colonne--laterale" data-colonne="laterale">
+      <section class="cv__section cv__contact">
+        <h3 class="cv__section-titre">Contact</h3>
+        <ul class="cv__contacts" data-liste="contacts">
+          {
+            (editable && donnees.contacts.length === 0 ? [""] : donnees.contacts).map((c) => {
+              const href = !editable && lienContact(c);
+              return (
+                <li data-icone={typeContact(c)} {...champ("contact", "Ville, e-mail, téléphone, lien…")}>
+                  {href ? <a href={href}>{c}</a> : c}
+                </li>
+              );
+            })
+          }
+        </ul>
+      </section>
+      {
+        laterales.map((s) => (
+          <section class="cv__section" data-section>
+            {editable && (
+              <div class="cv__outils" data-outil>
+                <button type="button" data-action="monter" title="Monter la section">↑</button>
+                <button type="button" data-action="descendre" title="Descendre la section">↓</button>
+                <button type="button" data-action="colonne" title="Changer de colonne">⇄</button>
+                <button type="button" data-action="ajouter-entree" title="Ajouter une ligne">+</button>
+                <button type="button" data-action="supprimer" title="Supprimer la section">✕</button>
+              </div>
+            )}
+            <span class="cv__icone" data-icone={iconeSection(s.titre)} aria-hidden="true" />
+            <h3 class="cv__section-titre" {...champ("section", "Titre de la section")}>{s.titre}</h3>
+            {s.entrees.map((e) => (
+              <div class="cv__entree" data-entree>
+                {editable && (
+                  <div class="cv__outils cv__outils--entree" data-outil>
+                    <button type="button" data-action="monter" title="Monter">↑</button>
+                    <button type="button" data-action="descendre" title="Descendre">↓</button>
+                    <button type="button" data-action="supprimer" title="Retirer cette ligne">✕</button>
+                  </div>
+                )}
+                <div class="cv__ligne">
+                  {(editable || e.titre) && <p class="cv__entree-titre" {...champ("titre", "Titre")}>{e.titre}</p>}
+                  {(editable || e.periode) && <p class="cv__periode" {...champ("periode", "Période")}>{e.periode}</p>}
+                </div>
+                {(editable || e.sousTitre) && <p class="cv__sous-titre" {...champ("sousTitre", "Précision")}>{e.sousTitre}</p>}
+                {(editable || e.texte) && <p class="cv__texte" {...champ("texte", "Texte")}>{e.texte}</p>}
+                {(editable || e.points.length > 0) && (
+                  <ul class="cv__points" data-liste="points">
+                    {(editable && e.points.length === 0 ? [""] : e.points).map((p) => (
+                      <li {...champ("point", "Point (Entrée = nouveau point)")}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
+        ))
+      }
+      {
+        editable && (
+          <button type="button" class="cv__ajout-section" data-outil data-action="ajouter-section">
+            + Ajouter une section ici
+          </button>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+{
+  editable && (
+    <template data-modele="entree">
+      <div class="cv__entree" data-entree>
+        <div class="cv__outils cv__outils--entree" data-outil>
+          <button type="button" data-action="monter" title="Monter">↑</button>
+          <button type="button" data-action="descendre" title="Descendre">↓</button>
+          <button type="button" data-action="supprimer" title="Retirer cette ligne">✕</button>
+        </div>
+        <div class="cv__ligne">
+          <p class="cv__entree-titre" {...champ("titre", "Titre")} />
+          <p class="cv__periode" {...champ("periode", "Période")} />
+        </div>
+        <p class="cv__sous-titre" {...champ("sousTitre", "Lieu, cadre ou outils")} />
+        <p class="cv__texte" {...champ("texte", "Description")} />
+        <ul class="cv__points" data-liste="points">
+          <li {...champ("point", "Point (Entrée = nouveau point)")} />
+        </ul>
+      </div>
+    </template>
+  )
+}
+{
+  editable && (
+    <template data-modele="section">
+      <section class="cv__section" data-section>
+        <div class="cv__outils" data-outil>
+          <button type="button" data-action="monter" title="Monter la section">↑</button>
+          <button type="button" data-action="descendre" title="Descendre la section">↓</button>
+          <button type="button" data-action="colonne" title="Changer de colonne">⇄</button>
+          <button type="button" data-action="ajouter-entree" title="Ajouter une ligne">+</button>
+          <button type="button" data-action="supprimer" title="Supprimer la section">✕</button>
+        </div>
+        <span class="cv__icone" data-icone="autre" aria-hidden="true" />
+        <h3 class="cv__section-titre" {...champ("section", "Titre de la section")} />
+      </section>
+    </template>
+  )
+}
+
+<style lang="scss">
+  @use "sass:string";
+
+  // Icônes au trait (dessin repris de Lucide, licence ISC), utilisées en masque CSS
+  @function remplacer($texte, $cherche, $par) {
+    $i: string.index($texte, $cherche);
+    @if not $i {
+      @return $texte;
+    }
+    @return string.slice($texte, 1, $i - 1) + $par + remplacer(string.slice($texte, $i + string.length($cherche)), $cherche, $par);
+  }
+
+  @function icone($dessin) {
+    $svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>#{$dessin}</svg>";
+    @return url("data:image/svg+xml,#{remplacer(remplacer($svg, '<', '%3C'), '>', '%3E')}");
+  }
+
+  $icones: (
+    "tel":
+      "<path d='M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'/>",
+    "mail": "<rect x='2' y='4' width='20' height='16' rx='2'/><path d='m22 7-10 6L2 7'/>",
+    "lieu": "<path d='M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z'/><circle cx='12' cy='10' r='3'/>",
+    "web": "<circle cx='12' cy='12' r='10'/><path d='M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'/>",
+    "github": "<path d='m16 18 6-6-6-6M8 6l-6 6 6 6'/>",
+    "linkedin": "<path d='M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z'/><rect x='2' y='9' width='4' height='12'/><circle cx='4' cy='4' r='2'/>",
+    "profil": "<circle cx='12' cy='8' r='4'/><path d='M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'/>",
+    "experience": "<rect x='2' y='7' width='20' height='14' rx='2'/><path d='M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20'/>",
+    "formation": "<path d='M22 10 12 5 2 10l10 5 10-5z'/><path d='M6 12v5c3 2 9 2 12 0v-5'/>",
+    "projet": "<path d='m16 18 6-6-6-6M8 6l-6 6 6 6'/>",
+    "autre": "<circle cx='12' cy='12' r='4'/>",
+  );
+
+  @each $nom, $dessin in $icones {
+    [data-icone="#{$nom}"] {
+      --icone: #{icone($dessin)};
+    }
+  }
+
+  .cv {
+    // Couleurs fixes : une feuille de papier, quel que soit le thème du site
+    --cv-papier: #ffffff;
+    --cv-encre: #2b313b;
+    --cv-gris: #5d6673;
+    --cv-marine: #263548;
+    --cv-filet: #d5d9df;
+    --cv-fond: #eef1f5;
+    --cv-frise: 2.4rem; // retrait de la colonne principale, où passe la frise
+
+    color-scheme: light;
+    print-color-adjust: exact;
+    background: var(--cv-papier);
+    color: var(--cv-encre);
+    width: 100%;
+    max-width: 210mm;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 0.5rem + 3vw, 13mm);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    font-size: 0.875rem;
+    line-height: 1.45;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    p,
+    ul {
+      margin: 0;
+    }
+  }
+
+  .cv__entete {
+    padding-bottom: 0.9rem;
+    margin-bottom: 1.4rem;
+    border-bottom: 3px solid var(--cv-marine);
+  }
+
+  .cv__nom {
+    font-family: var(--font-body);
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--cv-marine);
+    margin: 0;
+  }
+
+  .cv__titre {
+    margin-top: 0.4rem !important;
+    font-size: 1.14em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cv-gris);
+  }
+
+  .cv__corps {
+    display: grid;
+    gap: 1.5rem 2rem;
+    grid-template-areas: "cote" "principale";
+
+    @media (min-width: 40rem) {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr);
+      grid-template-areas: "cote principale";
+    }
+  }
+
+  .cv__colonne {
+    display: grid;
+    align-content: start;
+    gap: 1.3rem;
+  }
+
+  .cv__colonne--principale {
+    grid-area: principale;
+    position: relative;
+    padding-left: var(--cv-frise);
+
+    // La frise : un trait vertical qui relie les icônes et les points
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.85rem;
+      top: 0.9rem;
+      bottom: 0.4rem;
+      width: 1.5px;
+      background: var(--cv-marine);
+    }
+  }
+
+  .cv__colonne--laterale {
+    grid-area: cote;
+    font-size: 0.93em;
+
+    .cv__icone {
+      display: none;
+    }
+  }
+
+  .cv__section {
+    position: relative;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .cv__section-titre {
+    font-family: var(--font-body);
+    font-size: 0.93em;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cv-marine);
+    padding-bottom: 0.35rem;
+    border-bottom: 1.5px solid var(--cv-marine);
+    margin: 0;
+  }
+
+  // Rond plein avec l'icône de la section, posé sur la frise
+  .cv__icone {
+    position: absolute;
+    left: calc(0.85rem + 0.75px - 0.875rem - var(--cv-frise));
+    top: -0.2rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--cv-marine);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0.4rem;
+      background: #fff;
+      mask: var(--icone) center / contain no-repeat;
+    }
+  }
+
+  .cv__entree {
+    position: relative;
+    display: grid;
+    gap: 0.15rem;
+    break-inside: avoid;
+  }
+
+  // Petit rond creux de la frise devant chaque ligne
+  .cv__colonne--principale .cv__entree::before {
+    content: "";
+    position: absolute;
+    left: calc(0.85rem + 0.75px - 0.3rem - var(--cv-frise));
+    top: 0.4em;
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 1.5px solid var(--cv-marine);
+    border-radius: 50%;
+    background: var(--cv-papier);
+    box-sizing: border-box;
+  }
+
+  .cv__ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+
+  .cv__entree-titre {
+    font-weight: 700;
+    font-size: 1.07em;
+    color: var(--cv-marine);
+  }
+
+  .cv__colonne--laterale .cv__entree-titre {
+    font-size: 1em;
+  }
+
+  .cv__periode,
+  .cv__sous-titre {
+    color: var(--cv-gris);
+    font-size: 0.93em;
+  }
+
+  .cv__periode {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv__points {
+    padding-left: 1.05rem;
+
+    li + li {
+      margin-top: 0.1rem;
+    }
+  }
+
+  .cv__recherche {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.55rem 0.8rem;
+    border-left: 3px solid var(--cv-marine);
+    background: var(--cv-fond);
+
+    ul {
+      padding-left: 1.05rem;
+    }
+  }
+
+  .cv__recherche-titre {
+    font-size: 0.86em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cv-marine);
+  }
+
+  .cv__contacts {
+    display: grid;
+    gap: 0.45rem;
+    list-style: none;
+    padding: 0;
+
+    li {
+      position: relative;
+      padding-left: 1.5rem;
+      overflow-wrap: anywhere;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.15em;
+        width: 1rem;
+        height: 1rem;
+        background: var(--cv-marine);
+        mask: var(--icone) center / contain no-repeat;
+      }
+    }
+  }
+
+  // Mode édition
+  .cv--edition {
+    [data-champ] {
+      border-radius: 3px;
+      outline: 1px dashed transparent;
+      outline-offset: 2px;
+      min-width: 2ch;
+      transition: outline-color var(--duration-fast);
+
+      &:hover {
+        outline-color: var(--cv-filet);
+      }
+
+      &:focus {
+        outline: 2px solid var(--cv-marine);
+      }
+
+      &:empty::after {
+        content: attr(data-aide);
+        color: #9aa1aa;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: normal;
+        text-transform: none;
+      }
+    }
+
+    // Champs vides : visibles seulement dans la ligne en cours de modification
+    :is(.cv__entree, .cv__entete, .cv__profil-bloc):not(:focus-within) {
+      [data-champ]:empty:not(.cv__entree-titre, .cv__nom),
+      [data-liste]:not(:has(li:not(:empty))) {
+        display: none;
+      }
+    }
+
+    .cv__profil-bloc:not(:focus-within) .cv__recherche:not(:has(li:not(:empty))) {
+      display: none;
+    }
+
+    .cv__entree,
+    .cv__section {
+      &:hover > .cv__outils,
+      &:focus-within > .cv__outils {
+        opacity: 1;
+      }
+    }
+  }
+
+  .cv__outils {
+    position: absolute;
+    top: -0.2rem;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.2rem;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+
+    button {
+      font: inherit;
+      font-size: 0.75rem;
+      line-height: 1;
+      padding: 0.3rem 0.45rem;
+      border: 1px solid var(--cv-filet);
+      border-radius: 4px;
+      background: var(--cv-papier);
+      color: var(--cv-encre);
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--cv-marine);
+        color: var(--cv-marine);
+      }
+    }
+
+    @media (hover: none) {
+      opacity: 1;
+      position: static;
+      justify-content: flex-end;
+    }
+  }
+
+  .cv__outils--entree {
+    top: auto;
+    bottom: 100%;
+  }
+
+  .cv__ajout-section {
+    font: inherit;
+    font-size: 0.8125rem;
+    padding: 0.5rem;
+    border: 1px dashed var(--cv-filet);
+    border-radius: 6px;
+    background: none;
+    color: var(--cv-gris);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--cv-marine);
+      color: var(--cv-marine);
+    }
+  }
+
+  // Impression : seule la feuille reste, sans ombre ni marges d'écran
+  @media print {
+    @page {
+      size: A4;
+      margin: 11mm 12mm;
+    }
+
+    :global(body:has([data-cv]) > :not(main)),
+    :global(main:has([data-cv]) > :not(:has([data-cv]))),
+    :global([data-cv-masque-impression]) {
+      display: none !important;
+    }
+
+    :global(html:has([data-cv])),
+    :global(body:has([data-cv])) {
+      background: #fff !important;
+    }
+
+    .cv {
+      max-width: none;
+      padding: 0;
+      box-shadow: none;
+      border-radius: 0;
+      font-size: 8.8pt;
+      line-height: 1.36;
+    }
+
+    .cv__nom {
+      font-size: 24pt;
+    }
+
+    .cv__contacts li {
+      overflow-wrap: normal;
+    }
+
+    .cv__corps {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr);
+      grid-template-areas: "cote principale";
+    }
+
+    .cv__entete {
+      margin-bottom: 1rem;
+    }
+
+    .cv__colonne {
+      gap: 0.95rem;
+    }
+
+    .cv__section {
+      gap: 0.5rem;
+    }
+
+    [data-outil] {
+      display: none !important;
+    }
+
+    .cv--edition [data-champ]:empty,
+    .cv--edition [data-liste]:not(:has(li:not(:empty))) {
+      display: none;
+    }
+  }
+</style>

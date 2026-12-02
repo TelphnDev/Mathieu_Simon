@@ -1,0 +1,297 @@
+---
+/** Page Veille technologique : tous les textes viennent de src/data/veille.ts. */
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import ExternalLink from "../components/ExternalLink.astro";
+import { veille } from "../data/veille";
+
+const sommaire: [string, string][] = [
+  ["probleme", "Problématique"],
+  ["methode", "Méthode"],
+  ["fil", "Fil de veille"],
+  ["synthese", "Synthèse"],
+  ["actions", "Dans mes projets"],
+  ["conclusion", "Ce que ça change"],
+  ["sources", "Sources"],
+];
+
+const dateLongue = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const sources = [...veille.fil.map((a) => ({ label: `${a.source} : ${a.titre}`, url: a.url })), ...veille.autresSources];
+const periode = `${dateLongue.format(new Date(veille.fil.at(-1)!.date))} au ${dateLongue.format(new Date(veille.fil[0].date))}`;
+---
+
+<Layout
+  title="Veille : sécurité des applications web PHP"
+  description="Ma veille sur la sécurité des applications PHP : OWASP Top 10 2025, alertes du CERT-FR, fin de support des versions de PHP, et ce que je vérifie dans mon code."
+  breadcrumb={[{ name: "Veille technologique", path: "/veille/" }]}
+>
+  <PageHeader eyebrow="Veille technologique" title="Sécurité" accent="des applications PHP" intro={veille.intro}>
+    <nav class="toc" aria-label="Sommaire de la veille">
+      <ol>
+        {sommaire.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
+      </ol>
+    </nav>
+  </PageHeader>
+
+  <Section title="Problématique" id="probleme">
+    <p class="question">{veille.problematique}</p>
+    <p class="prose text">{veille.pourquoi}</p>
+  </Section>
+
+  <Section title="Méthode" id="methode">
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">Organisation de ma veille</caption>
+        <thead><tr><th scope="col">Paramètre</th><th scope="col">Détail</th></tr></thead>
+        <tbody>
+          {veille.methode.map(([k, v]) => <tr><th scope="row">{k}</th><td>{v}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </Section>
+
+  <Section title="Fil de veille" id="fil">
+    <p class="source">{veille.fil.length} articles, du {periode}, du plus récent au plus ancien.</p>
+    <ol class="fil">
+      {
+        veille.fil.map((a) => (
+          <li>
+            <article class="article" aria-labelledby={`article-${a.date}-${a.source}`}>
+              <p class="article__meta">
+                <time datetime={a.date}>{dateLongue.format(new Date(a.date))}</time>
+                <span class="article__source">{a.source}</span>
+              </p>
+              <h3 class="article__title" id={`article-${a.date}-${a.source}`}>
+                <ExternalLink href={a.url}>{a.titre}</ExternalLink>
+              </h3>
+              <p class="article__resume">{a.resume}</p>
+              <p class="article__retenu"><strong>Ce que j’en retiens :</strong> {a.retenu}</p>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <Section title="Synthèse" id="synthese">
+    <div class="items">
+      {
+        veille.synthese.map((e) => (
+          <article>
+            <h3>{e.titre}</h3>
+            <p>{e.texte}</p>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section title="Ce que je vérifie dans mes projets" id="actions">
+    <ul class="checks">
+      {veille.actions.map((a) => <li>{a}</li>)}
+    </ul>
+  </Section>
+
+  <Section title="Ce que ça change pour moi" id="conclusion">
+    <p class="prose text">{veille.conclusion}</p>
+  </Section>
+
+  <Section title="Sources" id="sources">
+    <ul class="sources">
+      {
+        sources.map((s) => (
+          <li>
+            <ExternalLink href={s.url}>{s.label}</ExternalLink>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+</Layout>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .toc {
+    grid-column: 1 / -1;
+    margin-top: var(--space-4);
+
+    ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-5);
+      padding: 0;
+      list-style: none;
+      font-size: var(--text-sm);
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+  }
+
+  .question {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.02em;
+    max-width: 36ch;
+    margin-bottom: var(--space-6);
+  }
+
+  .text {
+    font-size: var(--text-md);
+    line-height: 1.55;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: var(--space-4);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    text-align: left;
+    vertical-align: top;
+    border-top: var(--rule-width) solid var(--rule);
+  }
+
+  thead th {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-muted);
+    border-top: 0;
+  }
+
+  tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    color: var(--ink-muted);
+  }
+
+  .source {
+    margin-top: var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .items {
+    display: grid;
+    gap: var(--space-5);
+
+    article {
+      display: grid;
+      gap: var(--space-2);
+      max-width: var(--measure);
+      padding-top: var(--space-4);
+      border-top: var(--rule-width) solid var(--rule);
+    }
+
+    article:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    h3 {
+      font-size: var(--text-md);
+      letter-spacing: -0.015em;
+    }
+
+    p {
+      color: var(--ink-muted);
+    }
+  }
+
+  // Fil de veille : une fiche par article
+  .fil {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .article {
+    display: grid;
+    gap: var(--space-2);
+    max-width: var(--measure);
+    padding-top: var(--space-4);
+    border-top: var(--rule-width) solid var(--rule);
+  }
+
+  .article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .article__source {
+    padding: 0.1em 0.6em;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .article__title {
+    font-size: var(--text-md);
+    letter-spacing: -0.015em;
+  }
+
+  .article__resume {
+    color: var(--ink-muted);
+  }
+
+  .article__retenu {
+    padding: var(--space-3) var(--space-4);
+    border-left: 2px solid var(--accent);
+    background: var(--paper-sunken);
+    font-size: var(--text-sm);
+  }
+
+  .checks {
+    display: grid;
+    gap: var(--space-3);
+    max-width: var(--measure);
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      padding-left: 1.6em;
+
+      &::before {
+        content: "" / "";
+        position: absolute;
+        left: 0;
+        top: 0.3em;
+        width: 1em;
+        height: 1em;
+        border: 1.5px solid var(--accent);
+        border-radius: 4px;
+      }
+    }
+  }
+
+  .sources {
+    display: grid;
+    gap: var(--space-2);
+    padding-left: 1.1em;
+  }
+</style>

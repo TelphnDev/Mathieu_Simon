@@ -1,0 +1,32 @@
+---
+/**
+ * Liste de technologies.
+ *   <TechList items={["PHP", "MySQL"]} />                 → pastilles
+ *   <TechList items={…} variant="inline" />              → « PHP / MySQL »
+ */
+interface Props {
+  /** Noms des technologies */
+  items: string[];
+  /** Nom de la liste lu par les lecteurs d'écran */
+  label?: string;
+  /** "chips" = pastilles, "inline" = texte « PHP / MySQL » */
+  variant?: "chips" | "inline";
+}
+const { items, label = "Technologies", variant = "chips" } = Astro.props;
+---
+
+{
+  variant === "chips" ? (
+    <ul class="chip-list" aria-label={label}>
+      {items.map((item) => (
+        <li class="chip">{item}</li>
+      ))}
+    </ul>
+  ) : (
+    <ul class="inline-list" aria-label={label}>
+      {items.map((item) => (
+        <li>{item}</li>
+      ))}
+    </ul>
+  )
+}

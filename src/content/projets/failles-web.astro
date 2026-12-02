@@ -1,0 +1,62 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Exploitation de failles web",
+  resume: "Onze challenges Root-Me résolus avec les outils du navigateur (DOM, JavaScript, injection SQL, obfuscation, injection de commande), puis un rapport de CTF.",
+  technologies: ["HTML", "JavaScript", "HTTP", "Injection SQL", "Root-Me", "CTF"],
+  categorie: "Cybersécurité",
+  type: "exercices",
+  contexte: "BTS SIO 1, bloc 3 (B3.3 : identifier les menaces)",
+  annee: 2026,
+  debut: "2026-01-19",
+  date: "2026-01-26",
+  ordre: 2,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Le cours s’appuyait sur des challenges de la plateforme <Terme>Root-Me</Terme>, du plus simple au plus difficile. Pour
+  chacun, il fallait entrer dans la zone protégée, puis écrire la démarche suivie dans un document de réponses (rendu le
+  19 janvier 2026). Un <Terme>CTF</Terme> a suivi, avec son rapport (rendu le 26 janvier).
+</p>
+<p>Je ne publie pas les mots de passe trouvés, seulement les méthodes.</p>
+
+<h2>Ce que j’ai fait</h2>
+<ul>
+  <li>
+    <strong>DOM</strong> : dans les outils de développement (F12), retirer l’attribut <code>disabled</code> de deux champs
+    pour pouvoir les remplir, ou trouver l’information dans le code source ;
+  </li>
+  <li>
+    <strong>authentifications en JavaScript</strong> (trois challenges) : les identifiants étaient écrits dans le script
+    de la page, donc lisibles par tout le monde ;
+  </li>
+  <li>
+    <strong><Terme>injection SQL</Terme></strong> : un champ mot de passe qui accepte <code>' or 1=1 -- -</code> donne
+    accès sans compte ;
+  </li>
+  <li>
+    <strong><Terme>obfuscation</Terme></strong> (deux challenges) : ajouter un bouton dans la page qui appelle
+    <code>unescape()</code> sur le mot de passe encodé et l’affiche ;
+  </li>
+  <li><strong>ingénierie sociale</strong> : un compte laissé avec ses identifiants par défaut ;</li>
+  <li>
+    <strong>serveur HTTP</strong> : modifier le <code>onsubmit</code> du formulaire pour envoyer le score qu’on veut, le
+    serveur ne vérifiant rien ;
+  </li>
+  <li>
+    <strong>injection de commande</strong> : un champ qui lance <code>ping</code> sur le serveur accepte
+    <code>127.0.0.1 | ls -a</code>, puis la lecture d’un fichier caché ;
+  </li>
+  <li><strong>bonus</strong> : trouver une page d’administration non liée.</li>
+</ul>
+
+<h2>Ce que j’en retiens</h2>
+<p>
+  Tout ce qui est envoyé au navigateur peut être lu et modifié. Une vérification qui ne se fait que côté client ne
+  protège rien : c’est le serveur qui doit contrôler. J’ai repris ces failles l’année suivante, cette fois pour les
+  corriger dans ma propre API (voir « API de notes sécurisée »).
+</p>

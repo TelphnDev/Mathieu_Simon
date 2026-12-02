@@ -1,0 +1,314 @@
+---
+// src/components/doc/DocExample.astro
+// Aperçu en direct + code. Tu écris l'exemple UNE seule fois : le code affiché
+// est lu dans le source de la page, entre <DocExample id="…"> et </DocExample>.
+// Donne donc un `id` unique à chaque exemple (ou passe `code` pour l'écrire à la main).
+//
+// Plus loin :
+//   variants  -> onglets de code alternatifs (ex. mode="scroll" / mode="manual")
+//   script    -> un onglet « Script » (le JavaScript qui accompagne l'exemple)
+//   highlight / mark -> surligne des lignes ou des mots du code
+//   trigger   -> bouton qui déclenche des ScrollReveal en mode manual
+import DocCode from "./DocCode.astro";
+import { getPageSource } from "./doc";
+import { extractExample, md, type DocCodeTab } from "./doc";
+import "./doc.css";
+
+interface Props {
+  id?: string;
+  title?: string; // légende de la barre (défaut : "Aperçu")
+  description?: string; // petit texte sous la barre (mini-markdown)
+  code?: string; // remplace le code extrait automatiquement
+  lang?: string; // langage du code (défaut : astro)
+  variants?: DocCodeTab[]; // onglets de code alternatifs
+  script?: string; // onglet « Script »
+  scriptLang?: string; // langage du script (défaut : ts)
+  highlight?: (number | string)[]; // lignes à surligner (numéro ou texte contenu)
+  mark?: string[]; // mots à surligner
+  replay?: boolean; // bouton "Rejouer" (animations ScrollReveal)
+  trigger?: string; // sélecteur CSS des éléments ScrollReveal manual à déclencher
+  triggerLabel?: string; // texte du bouton de déclenchement
+  layout?: "column" | "row" | "center"; // disposition de l'aperçu
+  minHeight?: string; // hauteur minimale de l'aperçu ("240px")
+  open?: boolean; // code déplié au départ (défaut : oui)
+}
+
+const {
+  id,
+  title = "Aperçu",
+  description,
+  code: codeProp,
+  lang = "astro",
+  variants = [],
+  script,
+  scriptLang = "ts",
+  highlight,
+  mark,
+  replay = false,
+  trigger,
+  triggerLabel = "Déclencher",
+  layout = "column",
+  minHeight,
+  open = true,
+} = Astro.props;
+
+let code = codeProp;
+if (!code && id) {
+  const source = await getPageSource(Astro.url.pathname);
+  if (source) code = extractExample(source, id);
+}
+
+// Onglets : le code principal, les variantes, puis le script
+const tabs: DocCodeTab[] = [];
+if (code) tabs.push({ label: "Code", code, lang, highlight, mark });
+tabs.push(...variants);
+if (script) tabs.push({ label: "Script", code: script, lang: scriptLang });
+---
+
+<figure class="doc-example" data-doc-example id={id ? `exemple-${id}` : undefined}>
+  <div class="doc-example__bar">
+    <figcaption>{title}</figcaption>
+    <div class="doc-example__actions">
+      {trigger && <button type="button" class="doc-btn" data-doc-trigger={trigger}>{triggerLabel}</button>}
+      {replay && <button type="button" class="doc-btn" data-doc-replay>Rejouer</button>}
+    </div>
+  </div>
+
+  {description && <p class="doc-example__desc doc-md" set:html={md(description)} />}
+
+  <div class="doc-stage" data-doc-stage data-layout={layout} style={minHeight ? `min-height:${minHeight}` : undefined}>
+    <slot />
+  </div>
+
+  {tabs.length === 1 ? (
+    <details class="doc-example__code" open={open}>
+      <summary>{tabs[0].label}</summary>
+      <DocCode code={tabs[0].code} lang={tabs[0].lang ?? lang} highlight={tabs[0].highlight} mark={tabs[0].mark} copy />
+    </details>
+  ) : tabs.length > 1 ? (
+    <details class="doc-example__code" open={open}>
+      <summary>Code</summary>
+      <div data-doc-tabs>
+        <div class="doc-tabs" role="tablist">
+          {tabs.map((tab, i) => (
+            <button type="button" role="tab" class="doc-tab" data-doc-tab={i} aria-selected={i === 0 ? "true" : "false"}>{tab.label}</button>
+          ))}
+        </div>
+        {tabs.map((tab, i) => (
+          <div role="tabpanel" data-doc-tabpanel={i} hidden={i !== 0}>
+            <DocCode code={tab.code} lang={tab.lang ?? lang} highlight={tab.highlight} mark={tab.mark} title={tab.label} copy />
+          </div>
+        ))}
+      </div>
+    </details>
+  ) : (
+    import.meta.env.DEV && (
+      <p class="doc-example__missing">
+        Code introuvable : ajoute un <code>id</code> unique à ce DocExample, ou passe la prop <code>code</code>.
+      </p>
+    )
+  )}
+</figure>
+
+<script>
+  // Fonctionne avec ScrollReveal : la fonction window.triggerScrollReveal est fournie par le composant.
+  const reveal = (el: Element) => (window as any).triggerScrollReveal?.(el);
+
+  // ── Rejouer : remet les éléments à l'état de départ puis les ré-observe avec leur vrai threshold ──
+  function replay(stage: Element) {
+    const items = [...stage.querySelectorAll<HTMLElement>(".reveal-element")];
+    if (!items.length) return;
+
+    items.forEach((el) => {
+      el.style.transition = "none";
+      el.classList.remove("is-visible");
+    });
+    void (stage as HTMLElement).offsetHeight; // applique l'état de départ
+    items.forEach((el) => el.style.removeProperty("transition"));
+    void (stage as HTMLElement).offsetHeight; // réactive les transitions sans les jouer
+
+    items
+      .filter((el) => el.dataset.mode !== "manual") // les « manual » attendent leur déclencheur
+      .forEach((el) => {
+        const threshold = parseFloat(el.dataset.threshold ?? "0.1");
+        const observer = new IntersectionObserver(
+          (entries) => {
+            // Même règle que ScrollReveal : le ratio doit atteindre le seuil
+            if (entries[0].isIntersecting && entries[0].intersectionRatio >= threshold - 0.01) {
+              reveal(el);
+              observer.disconnect();
+            }
+          },
+          { threshold },
+        );
+        observer.observe(el);
+      });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+
+    // Onglets de code (variants, script)
+    const tab = target.closest<HTMLElement>("[data-doc-tab]");
+    if (tab) {
+      const tabs = tab.closest("[data-doc-tabs]")!;
+      tabs.querySelectorAll<HTMLElement>("[data-doc-tab]").forEach((button) => {
+        button.setAttribute("aria-selected", String(button === tab));
+      });
+      tabs.querySelectorAll<HTMLElement>("[data-doc-tabpanel]").forEach((panel) => {
+        panel.hidden = panel.dataset.docTabpanel !== tab.dataset.docTab;
+      });
+      return;
+    }
+
+    // Bouton « Déclencher » (prop trigger) ou tout élément data-doc-trigger="#id" dans l'aperçu
+    const trigger = target.closest<HTMLElement>("[data-doc-trigger]");
+    if (trigger) {
+      const example = trigger.closest("[data-doc-example]") ?? document;
+      example.querySelectorAll(trigger.dataset.docTrigger ?? "").forEach(reveal);
+      return;
+    }
+
+    // Bouton « Rejouer »
+    if (target.closest("[data-doc-replay]")) {
+      const stage = target.closest("[data-doc-example]")?.querySelector("[data-doc-stage]");
+      if (stage) replay(stage);
+    }
+  });
+</script>
+
+<style>
+  /* Pas de overflow: hidden ici : un parent qui rogne fausse le calcul de visibilité
+     de l'IntersectionObserver de ScrollReveal (threshold) et cache le début des animations. */
+  .doc-example {
+    margin: 0 0 1.5rem;
+    border-radius: var(--doc-radius);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+    scroll-margin-top: var(--doc-header-offset, 88px);
+  }
+  .doc-example__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    padding: 6px 12px 6px 18px;
+    background: var(--doc-faint);
+    border-bottom: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius) var(--doc-radius) 0 0;
+  }
+  .doc-example__bar figcaption {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+  .doc-example__actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .doc-example__desc {
+    margin: 0;
+    padding: 0.9rem 1.25rem 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--doc-muted);
+  }
+
+  /* Zone d'aperçu : points discrets pour la distinguer du texte. */
+  .doc-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem 1.25rem;
+    background-image: radial-gradient(var(--doc-faint) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .doc-stage[data-layout="row"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .doc-stage[data-layout="center"] {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .doc-example__code {
+    border-top: 1px solid var(--doc-border);
+    border-radius: 0 0 var(--doc-radius) var(--doc-radius);
+    overflow: hidden;
+  }
+  .doc-example__code summary {
+    padding: 9px 18px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .doc-example__code summary::-webkit-details-marker {
+    display: none;
+  }
+  .doc-example__code summary::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(-45deg);
+    transition: transform 0.2s ease;
+  }
+  .doc-example__code[open] summary::before {
+    transform: translateY(-3px) rotate(45deg);
+  }
+  .doc-example__code :global(.doc-code) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--doc-border);
+  }
+
+  /* Onglets de code */
+  .doc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0 18px 10px;
+  }
+  .doc-tab {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill, 200px);
+    border: 1px solid var(--doc-border);
+    background: transparent;
+    color: var(--doc-muted);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .doc-tab:hover {
+    color: var(--doc-text);
+  }
+  .doc-tab[aria-selected="true"] {
+    background: var(--doc-accent);
+    color: var(--color-lien-active, #ffffff);
+    border-color: transparent;
+  }
+
+  .doc-example__missing {
+    margin: 0;
+    padding: 0.8rem 1.25rem;
+    border-top: 1px solid var(--doc-border);
+    border-radius: 0 0 var(--doc-radius) var(--doc-radius);
+    font-size: 0.85rem;
+    color: var(--doc-warn);
+    background: var(--doc-warn-bg);
+  }
+</style>

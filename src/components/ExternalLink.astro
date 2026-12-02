@@ -1,0 +1,24 @@
+---
+/**
+ * Lien vers un autre site, ouvert dans un nouvel onglet et annoncé comme tel
+ * aux lecteurs d'écran. À utiliser pour TOUT lien externe :
+ *   <ExternalLink href="https://github.com/…">Code sur GitHub</ExternalLink>
+ *   <ExternalLink href={lien.url} me>GitHub</ExternalLink>          → profil personnel (rel="me")
+ *   <ExternalLink href={url} precision={projet.titre}>Code</ExternalLink> → « Code : Titre (nouvel onglet) » lu à l'écran
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Props = Omit<HTMLAttributes<"a">, "target" | "rel"> & {
+  /** Adresse complète du site visé (https://…) */
+  href: string;
+  /** true = lien vers un de vos profils (GitHub…), ajoute rel="me" */
+  me?: boolean;
+  /** Texte lu seulement par les lecteurs d'écran, pour préciser un lien ambigu */
+  precision?: string;
+};
+
+const { href, me = false, precision, ...rest } = Astro.props;
+const texteCache = precision ? ` : ${precision} (nouvel onglet)` : " (nouvel onglet)";
+---
+
+<a href={href} target="_blank" rel={me ? "me noopener" : "noopener"} {...rest}><slot /><span class="visually-hidden">{texteCache}</span></a>

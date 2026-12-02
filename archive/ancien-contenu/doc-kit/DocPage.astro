@@ -1,0 +1,291 @@
+---
+// src/components/doc/DocPage.astro
+// Coque d'une page de documentation : Layout du site + barre latérale toujours
+// présente + en-tête + fiche du composant + boutons précédent / suivant.
+//
+// Les props en texte simple (title, description, category, status, framework, order)
+// sont aussi lues par la liste et la barre latérale directement dans ce fichier :
+// écris-les avec des guillemets ("…"), pas des expressions {…}.
+import Layout from "../../layouts/Layout.astro";
+import DocCode from "./DocCode.astro";
+import DocSidebar from "./DocSidebar.astro";
+import {
+  DOC_FRAMEWORK_LABELS,
+  DOC_LABEL,
+  DOC_NOINDEX,
+  DOC_STATUS_LABELS,
+  formatDate,
+  getDocPages,
+  md,
+} from "./doc";
+import "./doc.css";
+
+interface Props {
+  title: string; // nom du composant (ou de la page)
+  description?: string; // chapeau : à quoi sert ce composant (mini-markdown)
+  category?: string; // "Animation" ou "Animation, Interaction" : la 1re est la catégorie principale
+  version?: string; // forcer la version affichée (sinon : dernière entrée du devlog)
+  updated?: string; // forcer la date de mise à jour "2026-10-17" (sinon : devlog)
+  status?: "stable" | "beta" | "wip" | "deprecated";
+  framework?: "astro" | "svelte";
+  order?: number; // position dans la liste (défaut 100, plus petit = plus haut)
+  source?: string; // chemin du composant : "src/components/systeme/ScrollReveal.astro"
+  importLine?: string; // ligne d'import à copier
+}
+
+const { title, description, status, framework, source, importLine } =
+  Astro.props;
+
+const pages = await getDocPages();
+const here = Astro.url.pathname.replace(/\/$/, "");
+const index = pages.findIndex((p) => p.url === here);
+const prev = index > 0 ? pages[index - 1] : undefined;
+const next = index >= 0 ? pages[index + 1] : undefined;
+const entry = index >= 0 ? pages[index] : undefined;
+const categories = entry?.categories ?? [];
+const version = Astro.props.version ?? entry?.version;
+const updated = Astro.props.updated ?? entry?.updated;
+---
+
+<Layout title={`${title} | ${DOC_LABEL}`}>
+  <div class="doc-shell" data-noindex={String(DOC_NOINDEX)}>
+    <button type="button" class="doc-nav-toggle doc-btn" data-doc-nav-toggle aria-expanded="false" aria-controls="doc-nav">
+      Pages et sections
+    </button>
+
+    <DocSidebar />
+
+    <article class="doc-main">
+      <div class="doc-hero">
+        <div class="doc-hero__chips">
+          <span class="doc-chip doc-chip--dev">Page secrète, développement</span>
+          {framework && <span class="doc-chip" data-fw={framework}>{DOC_FRAMEWORK_LABELS[framework] ?? framework}</span>}
+          {status && <span class="doc-chip" data-status={status}>{DOC_STATUS_LABELS[status] ?? status}</span>}
+          {version && <span class="doc-chip">v{version}</span>}
+          {categories.map((name, i) => <span class:list={["doc-chip", { "doc-chip--main": i === 0 }]}>{name}</span>)}
+        </div>
+
+        <h1 class="doc-hero__title">{title}</h1>
+        {description && <p class="doc-hero__lead doc-md" set:html={md(description)} />}
+        {updated && <p class="doc-hero__updated">Dernière mise à jour le {formatDate(updated)}{entry && entry.updates > 0 ? `, ${entry.updates} mise${entry.updates > 1 ? "s" : ""} à jour au total` : ""}.</p>}
+
+        {(source || importLine) && (
+          <div class="doc-meta">
+            {source && (
+              <div class="doc-meta__row">
+                <span class="doc-meta__label">Fichier</span>
+                <code class="doc-inline-code">{source}</code>
+              </div>
+            )}
+            {importLine && (
+              <div class="doc-meta__row doc-meta__row--code">
+                <span class="doc-meta__label">Import</span>
+                <DocCode code={importLine} lang="ts" title="import" />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div class="doc-content">
+        <slot />
+      </div>
+
+      {(prev || next) && (
+        <div class="doc-pager" role="navigation" aria-label="Pages voisines">
+          {prev ? (
+            <a class="doc-pager__link" href={prev.url} rel="prev">
+              <span class="doc-pager__dir">Page précédente</span>
+              <span class="doc-pager__name">{prev.title}</span>
+            </a>
+          ) : <span />}
+          {next ? (
+            <a class="doc-pager__link doc-pager__link--next" href={next.url} rel="next">
+              <span class="doc-pager__dir">Page suivante</span>
+              <span class="doc-pager__name">{next.title}</span>
+            </a>
+          ) : <span />}
+        </div>
+      )}
+    </article>
+  </div>
+</Layout>
+
+<script>
+  // ── Menu mobile : ouvre et ferme la barre latérale ──
+  function setNav(open: boolean) {
+    document.getElementById("doc-nav")?.setAttribute("data-open", String(open));
+    document.querySelector("[data-doc-nav-toggle]")?.setAttribute("aria-expanded", String(open));
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    if (target.closest("[data-doc-nav-toggle]")) {
+      setNav(document.getElementById("doc-nav")?.dataset.open !== "true");
+    } else if (target.closest("#doc-nav a")) {
+      setNav(false);
+    }
+  });
+
+  // ── Demande aux moteurs de ne pas indexer la doc (réglage DOC_NOINDEX dans doc.ts) ──
+  function addNoindex() {
+    if (document.querySelector(".doc-shell")?.getAttribute("data-noindex") !== "true") return;
+    if (document.querySelector('meta[name="robots"]')) return;
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.append(meta);
+  }
+
+  addNoindex();
+  document.addEventListener("astro:page-load", addNoindex);
+</script>
+
+<style>
+  .doc-shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 2rem 1rem 6rem;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+  .doc-main {
+    min-width: 0;
+  }
+  .doc-nav-toggle {
+    display: none;
+  }
+
+  /* ── En-tête ── */
+  .doc-hero {
+    margin: 0 0 2.5rem;
+    max-width: 760px;
+  }
+  .doc-hero__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .doc-hero__title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.875rem, 5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--doc-text);
+  }
+  .doc-hero__lead {
+    margin: 0 0 1.5rem;
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--doc-muted);
+  }
+
+  .doc-hero__updated {
+    margin: -0.75rem 0 1.5rem;
+    font-size: 0.85rem;
+    color: var(--doc-muted);
+  }
+
+  /* Fiche : fichier + ligne d'import */
+  .doc-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--doc-radius-md);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+  }
+  .doc-meta__row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .doc-meta__row--code {
+    align-items: flex-start;
+  }
+  .doc-meta__row--code :global(.doc-code) {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  .doc-meta__label {
+    flex: none;
+    width: 3.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+
+  /* ── Précédent / suivant ── */
+  .doc-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--doc-border);
+  }
+  .doc-pager__link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.9rem 1.25rem;
+    border-radius: var(--doc-radius-md);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    text-decoration: none;
+    color: var(--doc-text);
+    transition: border-color 0.2s ease;
+  }
+  .doc-pager__link:hover {
+    border-color: var(--doc-accent);
+  }
+  .doc-pager__link--next {
+    text-align: right;
+    grid-column: 2;
+  }
+  .doc-pager__dir {
+    font-size: 0.78rem;
+    color: var(--doc-muted);
+  }
+  .doc-pager__name {
+    font-weight: 700;
+  }
+
+  /* ── Mobile ── */
+  @media (max-width: 959px) {
+    .doc-shell {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1rem;
+    }
+    .doc-nav-toggle {
+      display: inline-flex;
+      justify-self: start;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+    }
+    .doc-hero {
+      margin-bottom: 2rem;
+    }
+  }
+  @media (max-width: 560px) {
+    .doc-meta__row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+    .doc-pager {
+      grid-template-columns: 1fr;
+    }
+    .doc-pager__link--next {
+      grid-column: 1;
+    }
+  }
+</style>

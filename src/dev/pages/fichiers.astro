@@ -1,0 +1,91 @@
+---
+import {
+  fichiers,
+  dossiers,
+  adressePage,
+  tableChamps,
+  listeFichiers,
+  blocCode,
+  blocHistorique,
+  blocOrigine,
+  type PageDoc,
+  type SousPage,
+} from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Fichiers",
+  menu: "Tous les fichiers",
+  groupe: "Outils",
+  ordre: 2,
+};
+/** Une page par fichier de src/ (hors composants, qui ont la leur) ; ceux de data/ sont aussi dans le menu */
+export const sousPages: SousPage[] = fichiers
+  .filter((f) => f.dossier !== "components")
+  .map((f) => ({
+    slug: f.url.slice("/docs/fichiers/".length, -1),
+    titre: f.court,
+    menu: f.court.replace("data/", ""),
+    groupe: f.dossier === "data" ? "Données" : undefined,
+  }));
+
+interface Props {
+  /** Fichier affiché (vide : la liste) */
+  detail?: string;
+}
+const fichier = Astro.props.detail ? fichiers.find((f) => f.url === `/docs/fichiers/${Astro.props.detail}/`) : undefined;
+---
+
+{!fichier && (
+  <>
+<p class="docs__intro">Chaque fichier de <code>src/</code> (hors contenu et hors documentation), rangé par dossier.</p>
+{dossiers.map((d) => (
+  <section class="dossier-bloc">
+    <h2><code>{d === "src" ? "src/" : `src/${d}/`}</code></h2>
+    <ul class="fichiers">
+      {fichiers.filter((f) => f.dossier === d).map((f) => (
+        <li><a href={f.url}><code>{f.court.split("/").pop()}</code></a> <span class="muted">{f.role}</span></li>
+      ))}
+    </ul>
+  </section>
+))}
+  </>
+)}
+
+{fichier && (
+  <>
+<p class="docs__intro">{fichier.role || <span class="manque">Pas de commentaire en haut du fichier.</span>}</p>
+<p class="petit"><code>{fichier.chemin}</code> · {fichier.lignes} lignes{fichier.dossier.startsWith("pages") && <> · adresse <code>{adressePage(fichier.chemin)}</code></>}</p>
+<Fragment set:html={blocOrigine(fichier.chemin)} />
+{fichier.description.slice(1).map((p) => <p>{p}</p>)}
+{fichier.exemples.length > 0 && <pre class="code"><code>{fichier.exemples.join("\n")}</code></pre>}
+
+{fichier.interfaces.map((i) => (
+  <>
+    <h2>Type <code>{i.nom}</code></h2>
+    {i.description && <p>{i.description}</p>}
+    <Fragment set:html={tableChamps(i.champs)} />
+  </>
+))}
+
+{fichier.exports.length > 0 && (
+  <>
+    <h2>Ce que le fichier exporte</h2>
+    <dl class="exports">
+      {fichier.exports.map((e) => (
+        <div>
+          <dt><code>{e.signature}</code></dt>
+          <dd>{e.description || <span class="muted">Pas de commentaire.</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  </>
+)}
+
+<h2>Utilisé par</h2>
+<Fragment set:html={listeFichiers(fichier.utilisePar)} />
+<h2>Il utilise</h2>
+<Fragment set:html={listeFichiers(fichier.importe)} />
+<Fragment set:html={blocHistorique(fichier.chemin)} />
+<Fragment set:html={blocCode(fichier)} />
+  </>
+)}

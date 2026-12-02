@@ -1,0 +1,31 @@
+---
+import { fichiers, adressePage, nomCourt, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Pages et adresses",
+  groupe: "Site",
+  ordre: 1,
+};
+
+const routes = fichiers.filter((f) => f.dossier.startsWith("pages"));
+---
+
+<p class="docs__intro">Une page = un fichier de <code>src/pages/</code> = une adresse. Les fichiers <code>[slug]</code> créent une page par fichier de contenu.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Adresse</th><th scope="col">Fichier</th><th scope="col">Rôle</th></tr></thead>
+    <tbody>
+      {routes.map((r) => (
+        <tr>
+          <td>{adressePage(r.chemin).includes("<") ? <code>{adressePage(r.chemin)}</code> : <a href={adressePage(r.chemin)}><code>{adressePage(r.chemin)}</code></a>}</td>
+          <td><a href={r.url}>{nomCourt(r.chemin)}</a></td>
+          <td class="petit">{r.role}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<ul class="liste">
+  <li><a href="/une-page-qui-n-existe-pas/">Tester la page 404</a> (en dev, <code>/test</code> sans slash marche aussi)</li>
+  <li><a href="/llms.txt">/llms.txt</a> · <a href="/robots.txt">/robots.txt</a> · <a href="/site.webmanifest">/site.webmanifest</a></li>
+</ul>

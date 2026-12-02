@@ -1,0 +1,28 @@
+---
+import { personne, liens, navigation, seo, cv } from "../../data/site";
+import { lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Identité et réglages",
+  groupe: "Site",
+  ordre: 0,
+};
+---
+
+<p class="docs__intro">Les valeurs actuelles de <a href={lienFichier("src/data/site.ts")}>site.ts</a>, utilisées partout sur le site (en-tête, pied de page, contact, SEO, données structurées).</p>
+<h2>personne</h2>
+<dl class="dossiers">
+  {Object.entries(personne).map(([cle, valeur]) => <div><dt><code>{cle}</code></dt><dd>{String(valeur) || <span class="muted">vide (masqué)</span>}</dd></div>)}
+</dl>
+<h2>liens</h2>
+<dl class="dossiers">{liens.map((l) => <div><dt>{l.label}</dt><dd><a href={l.url}>{l.url}</a></dd></div>)}</dl>
+<h2>navigation (menu)</h2>
+<dl class="dossiers">{navigation.map((n) => <div><dt>{n.label}</dt><dd><a href={n.href}><code>{n.href}</code></a></dd></div>)}</dl>
+<h2>seo</h2>
+<dl class="dossiers">
+  {Object.entries(seo).map(([cle, valeur]) => <div><dt><code>{cle}</code></dt><dd>{typeof valeur === "object" ? JSON.stringify(valeur) : String(valeur)}</dd></div>)}
+</dl>
+<h2>cv</h2>
+<dl class="dossiers">
+  {Object.entries(cv).map(([cle, valeur]) => <div><dt><code>{cle}</code></dt><dd>{typeof valeur === "object" ? JSON.stringify(valeur) : String(valeur)}</dd></div>)}
+</dl>

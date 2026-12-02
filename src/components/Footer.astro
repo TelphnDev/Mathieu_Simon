@@ -1,0 +1,148 @@
+---
+/** Pied de page : appel au contact (ancre #contact), liens et mentions. */
+import { personne, liens, navigation } from "../data/site";
+import ExternalLink from "./ExternalLink.astro";
+import { lienTelephone } from "../utils";
+
+const annee = new Date().getFullYear();
+const surContact = Astro.url.pathname.startsWith("/contact");
+---
+
+<footer class="footer" id="contact">
+  <div class="container">
+    <div class="footer__cta">
+      <h2 class="footer__title">
+        Me <em class="serif">contacter</em>
+      </h2>
+      <p class="footer__lead">
+        Par e-mail, par téléphone ou depuis la page contact.
+      </p>
+      <div class="footer__actions">
+        {!surContact && <a class="button" href="/contact/">Me contacter</a>}
+        {
+          personne.email && (
+            <a class="button button--ghost" href={`mailto:${personne.email}`}>
+              {personne.email}
+            </a>
+          )
+        }
+        {
+          personne.telephone && (
+            <a class="button button--ghost" href={lienTelephone(personne.telephone)}>
+              {personne.telephone}
+            </a>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="footer__columns">
+      <nav aria-label="Plan du site">
+        <p class="eyebrow" aria-hidden="true">Navigation</p>
+        <ul class="footer__links">
+          {navigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+        </ul>
+      </nav>
+      <div>
+        <p class="eyebrow">Ailleurs</p>
+        <ul class="footer__links">
+          {
+            liens.map((lien) => (
+              <li>
+                <ExternalLink href={lien.url} me>{lien.label}</ExternalLink>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__meta">
+      <p>© {annee} {personne.nomComplet}</p>
+      <p>{personne.ville}, {personne.region}</p>
+    </div>
+  </div>
+</footer>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .footer {
+    margin-top: var(--section-gap);
+    border-top: var(--rule-width) solid var(--rule);
+    background: var(--paper-raised);
+  }
+
+  .footer__cta {
+    display: grid;
+    gap: var(--space-5);
+    padding-block: clamp(3.5rem, 2rem + 5vw, 7rem) var(--space-8);
+  }
+
+  .footer__title {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.045em;
+    line-height: 1;
+    max-width: 14ch;
+
+    .serif {
+      color: var(--accent);
+    }
+  }
+
+  .footer__lead {
+    max-width: 46ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    color: var(--ink-muted);
+  }
+
+  .footer__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .footer__columns {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-6);
+    border-top: var(--rule-width) solid var(--rule);
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    margin-top: var(--space-2);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+
+    a {
+      display: inline-flex;
+      min-height: 2.75rem;
+      align-items: center;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .footer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-5);
+    border-top: var(--rule-width) solid var(--rule);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+</style>

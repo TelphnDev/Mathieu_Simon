@@ -1,0 +1,153 @@
+---
+// src/components/doc/DocCode.astro
+// Bloc de code coloré (Shiki) avec barre de titre et bouton "Copier".
+// Astuce : pour un snippet long, déclare-le dans le frontmatter
+// (const snippet = `...`) puis passe code={snippet}.
+//
+// Surlignage (appliqué par le script de ce composant, donc sans dépendance à une version de Shiki) :
+//   highlight={[3, "mode="]}  -> surligne la ligne 3 et chaque ligne qui contient « mode= »
+//   mark={["manual"]}         -> surligne le texte « manual » partout où il apparaît
+import { Code } from "astro:components";
+import "./doc.css";
+
+interface Props {
+  code: string;
+  lang?: string; // astro, svelte, ts, js, scss, css, bash, json…
+  title?: string; // nom de fichier affiché en haut
+  copy?: boolean;
+  highlight?: (number | string)[];
+  mark?: string[];
+}
+
+const { code, lang = "astro", title, copy = true, highlight, mark } = Astro.props;
+---
+
+<figure
+  class="doc-code"
+  data-doc-code
+  data-highlight={highlight?.length ? JSON.stringify(highlight) : undefined}
+  data-mark={mark?.length ? JSON.stringify(mark) : undefined}
+>
+  <div class="doc-code__bar">
+    <span class="doc-code__title">{title ?? lang}</span>
+    {copy && <button type="button" class="doc-code__copy" data-doc-copy data-label="Copier">Copier</button>}
+  </div>
+  <Code code={code} lang={lang as any} theme="github-dark" />
+</figure>
+
+<script>
+  // ── Copier le code ──
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-doc-copy]");
+    if (!button) return;
+    const code = button.closest("[data-doc-code]")?.querySelector("pre")?.textContent ?? "";
+    navigator.clipboard.writeText(code).then(() => {
+      button.textContent = "Copié";
+      button.setAttribute("data-copied", "");
+      setTimeout(() => {
+        button.textContent = button.dataset.label ?? "Copier";
+        button.removeAttribute("data-copied");
+      }, 1500);
+    });
+  });
+
+  // ── Surlignage : data-highlight = lignes, data-mark = mots ──
+  // Les lignes reçoivent la classe .is-hl. Les mots utilisent l'API CSS Custom Highlight
+  // (navigateurs récents) : sans elle, seules les lignes sont surlignées.
+  function highlightCode() {
+    const ranges: Range[] = [];
+
+    document.querySelectorAll<HTMLElement>("[data-doc-code][data-highlight], [data-doc-code][data-mark]").forEach((figure) => {
+      const pre = figure.querySelector("pre");
+      if (!pre) return;
+      const lines: (number | string)[] = JSON.parse(figure.dataset.highlight ?? "[]");
+      const marks: string[] = JSON.parse(figure.dataset.mark ?? "[]");
+
+      // Lignes : un numéro, ou un texte que la ligne doit contenir
+      pre.querySelectorAll<HTMLElement>(".line").forEach((line, i) => {
+        const text = line.textContent ?? "";
+        const hit = lines.some((l) => (typeof l === "number" ? l === i + 1 : text.includes(l)));
+        line.classList.toggle("is-hl", hit);
+      });
+
+      // Mots : on retrouve chaque occurrence dans les nœuds de texte
+      const nodes: Text[] = [];
+      const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text);
+      const full = nodes.map((n) => n.data).join("");
+
+      const locate = (offset: number) => {
+        let passed = 0;
+        for (const node of nodes) {
+          if (offset <= passed + node.data.length) return { node, at: offset - passed };
+          passed += node.data.length;
+        }
+      };
+
+      marks.forEach((word) => {
+        for (let from = full.indexOf(word); word && from !== -1; from = full.indexOf(word, from + word.length)) {
+          const start = locate(from);
+          const end = locate(from + word.length);
+          if (!start || !end) continue;
+          const range = document.createRange();
+          range.setStart(start.node, start.at);
+          range.setEnd(end.node, end.at);
+          ranges.push(range);
+        }
+      });
+    });
+
+    const registry = (CSS as any).highlights;
+    const Highlight = (window as any).Highlight;
+    if (registry && Highlight) {
+      registry.delete("doc-mark");
+      if (ranges.length) registry.set("doc-mark", new Highlight(...ranges));
+    }
+  }
+
+  highlightCode();
+  document.addEventListener("astro:page-load", highlightCode);
+</script>
+
+<style>
+  .doc-code {
+    margin: 0 0 1.25rem;
+    border-radius: var(--doc-radius-md, 14px);
+    overflow: hidden;
+    border: 1px solid var(--doc-border, rgba(128, 128, 128, 0.25));
+    background: var(--doc-code-bg, #0f172a);
+  }
+  .doc-code__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 6px 8px 6px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-family: var(--doc-mono, monospace);
+    font-size: 0.74rem;
+  }
+  .doc-code__copy {
+    font: inherit;
+    font-family: system-ui, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .doc-code__copy:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+  .doc-code__copy[data-copied] {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.4);
+  }
+</style>

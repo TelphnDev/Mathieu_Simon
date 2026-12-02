@@ -1,0 +1,23 @@
+---
+/**
+ * Section éditoriale : intitulé dans la colonne de gauche,
+ * contenu (slot) dans les colonnes de droite. Filet fin au-dessus.
+ */
+interface Props {
+  /** Intitulé affiché dans la colonne de gauche (h2) */
+  title: string;
+  /** id de la section (ancre) ; le titre reçoit `${id}-titre` */
+  id?: string;
+}
+const { title, id } = Astro.props;
+const titleId = id ? `${id}-titre` : undefined;
+---
+
+<section class="section container" id={id} aria-labelledby={titleId}>
+  <div class="grid section__inner">
+    <h2 class="section__title" id={titleId}>{title}</h2>
+    <div class="section__body">
+      <slot />
+    </div>
+  </div>
+</section>

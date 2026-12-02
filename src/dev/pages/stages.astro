@@ -1,0 +1,33 @@
+---
+import { stages, dates, duree } from "../../data/stages";
+import { fichiers, tableChamps, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Stages",
+  groupe: "Contenu",
+  ordre: 2,
+  resume: `${stages.length} stage(s) : champs d’un fichier stage et liste des stages.`,
+};
+---
+
+<p class="docs__intro">Un stage = un fichier <code>.astro</code> dans <code>src/content/stages/</code>, sur le même principe que les projets.</p>
+<p>Les <code>&lt;h3&gt;</code> placés sous le <code>&lt;h2&gt;</code> « Missions… » forment la liste des missions de la page Stages. La période et la durée sont calculées à partir de <code>debut</code> et <code>fin</code>.</p>
+<h2>Champs de <code>infos</code></h2>
+<Fragment set:html={tableChamps(fichiers.find((f) => f.court === "data/stages.ts")!.interfaces.find((i) => i.nom === "StageInfos")!.champs)} />
+<h2>Stages ({stages.length}{import.meta.env.DEV && ", brouillons compris"})</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Entreprise</th><th scope="col">Dates</th><th scope="col">Durée</th><th scope="col">Missions</th><th scope="col">État</th></tr></thead>
+    <tbody>
+      {stages.map((s) => (
+        <tr>
+          <th scope="row"><a href={s.url}>{s.entreprise}</a><span class="muted petit bloc">{s.id}.astro</span></th>
+          <td>{dates(s)}</td>
+          <td>{duree(s)}</td>
+          <td>{s.missions.join(" · ") || "–"}</td>
+          <td>{s.brouillon ? "brouillon (non publié)" : "publié"}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

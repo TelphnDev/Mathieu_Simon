@@ -1,0 +1,1415 @@
+---
+// src/components/doc/DocBlock.astro
+// Un seul composant de documentation, trois modes (prop `mode`) :
+//
+//   mode="code"        Bloc de code coloré (Shiki) avec barre de titre et bouton « Copier ».
+//                      Props : code, lang, title, copy, highlight, mark
+//                      Astuce : pour un snippet long, déclare-le dans le frontmatter
+//                      (const snippet = `...`) puis passe code={snippet}.
+//
+//   mode="example"     Aperçu en direct (le slot) + code. Tu écris l'exemple UNE seule fois : le code
+//                      affiché est lu dans le source de la page, entre la balise ouvrante et la balise
+//                      fermante portant le même `id`. Donne donc un `id` unique à chaque exemple
+//                      (ou passe `code` pour l'écrire à la main).
+//                      Props : id, title, description, code, lang, variants, script, scriptLang,
+//                      highlight, mark, replay, trigger, triggerLabel, layout, minHeight, open
+//
+//   mode="playground"  Terrain de jeu : des contrôles (un par paramètre du composant), un bloc de code
+//                      modifiable et un aperçu en direct. Les trois restent synchronisés.
+//                      Props : kind, component, controls, compose, content, contentSelector, contentMode,
+//                      lang, title, description, replay, minHeight
+//                        kind="usage" (défaut) : le code est l'utilisation de `component`. Le slot est
+//                                                l'aperçu réel ; `apply` / `compose` décrivent comment
+//                                                chaque paramètre le modifie, et `contentSelector` relie
+//                                                le texte tapé entre les balises à l'aperçu.
+//                        kind="code"           : le code est un exemple libre, l'aperçu est un bloc rendu
+//                                                comme le mode code (langage, titre, copie, lignes et
+//                                                mots surlignés).
+//                        kind="live"           : le code est du vrai HTML, avec ses balises style et
+//                                                script, exécuté dans un cadre isolé (iframe), avec les
+//                                                styles du site recopiés.
+//
+// Si `mode` est absent, il est déduit : `kind`, `controls` ou `component` → playground ;
+// sinon un contenu dans le slot → example ; sinon → code.
+//
+// Surlignage (appliqué par le script du composant, sans dépendance à une version de Shiki) :
+//   highlight={[3, "mode="]}  -> surligne la ligne 3 et chaque ligne qui contient « mode= »
+//   mark={["manual"]}         -> surligne le texte « manual » partout où il apparaît
+import { Code } from "astro:components";
+import { getPageSource, extractExample, md, type DocCodeTab, type DocCompose, type DocControl } from "./doc";
+import "./doc.css";
+
+interface Props {
+  mode?: "code" | "example" | "playground";
+
+  // Communs
+  title?: string; // code : nom de fichier (défaut : le langage) · example : légende (« Aperçu ») · playground : titre de la barre
+  description?: string; // petit texte sous la barre (mini-markdown) : example et playground
+  lang?: string; // langage du code (défaut : astro)
+  highlight?: (number | string)[]; // lignes à surligner (numéro ou texte contenu) : code et example
+  mark?: string[]; // mots à surligner : code et example
+  replay?: boolean; // bouton « Rejouer » (animations ScrollReveal) : example et playground
+  minHeight?: string; // hauteur minimale de l'aperçu ("240px") : example et playground
+
+  // code + example
+  code?: string; // code : le code affiché · example : remplace le code extrait automatiquement
+  copy?: boolean; // code : bouton « Copier » (défaut : oui)
+
+  // example
+  id?: string;
+  variants?: DocCodeTab[]; // onglets de code alternatifs (ex. mode="scroll" / mode="manual")
+  script?: string; // onglet « Script » (le JavaScript qui accompagne l'exemple)
+  scriptLang?: string; // langage du script (défaut : ts)
+  trigger?: string; // sélecteur CSS des éléments ScrollReveal manual à déclencher
+  triggerLabel?: string; // texte du bouton de déclenchement
+  layout?: "column" | "row" | "center"; // disposition de l'aperçu
+  open?: boolean; // code déplié au départ (défaut : oui)
+
+  // playground
+  kind?: "usage" | "code" | "live";
+  component?: string; // nom du composant, pour générer le code (usage)
+  controls?: DocControl[]; // facultatif en mode live
+  compose?: DocCompose[];
+  content?: string; // usage : le contenu entre les balises · code : le code d'exemple · live : le HTML complet
+  contentSelector?: string; // usage : élément de l'aperçu qui reçoit le contenu tapé entre les balises
+  contentMode?: "html" | "text"; // le contenu est inséré comme HTML (défaut) ou comme texte brut
+}
+
+const {
+  mode: modeProp,
+  title,
+  description,
+  lang = "astro",
+  highlight,
+  mark,
+  replay = false,
+  minHeight,
+  code: codeProp,
+  copy = true,
+  id,
+  variants = [],
+  script,
+  scriptLang = "ts",
+  trigger,
+  triggerLabel = "Déclencher",
+  layout = "column",
+  open = true,
+  kind: kindProp,
+  component: componentProp,
+  controls = [],
+  compose = [],
+  content = "",
+  contentSelector,
+  contentMode = "html",
+} = Astro.props;
+
+const mode = modeProp ?? (kindProp || controls.length > 0 || componentProp ? "playground" : Astro.slots.has("default") ? "example" : "code");
+const heading = title ?? (mode === "example" ? "Aperçu" : mode === "playground" ? "Essaie les paramètres" : lang);
+
+// ── Exemple : le code vient du source de la page, sauf si `code` est passé ──
+let code = codeProp;
+if (mode === "example" && !code && id) {
+  const source = await getPageSource(Astro.url.pathname);
+  if (source) code = extractExample(source, id);
+}
+
+// Onglets : le code principal, les variantes, puis le script
+const tabs: DocCodeTab[] = [];
+if (mode === "example") {
+  if (code) tabs.push({ label: "Code", code, lang, highlight, mark });
+  tabs.push(...variants);
+  if (script) tabs.push({ label: "Script", code: script, lang: scriptLang });
+}
+
+// ── Terrain de jeu ──
+const kind = kindProp ?? "usage";
+const component = componentProp ?? "Composant";
+const config = { kind, component, content, contentSelector, contentMode, lang, controls, compose };
+
+const optionOf = (o: string | { value: string; label?: string }) =>
+  typeof o === "string" ? { value: o, label: o } : { value: o.value, label: o.label ?? o.value };
+---
+
+{mode === "code" ? (
+  <figure
+    class="doc-code"
+    data-doc-code
+    data-highlight={highlight?.length ? JSON.stringify(highlight) : undefined}
+    data-mark={mark?.length ? JSON.stringify(mark) : undefined}
+  >
+    <div class="doc-code__bar">
+      <span class="doc-code__title">{heading}</span>
+      {copy && <button type="button" class="doc-code__copy" data-doc-copy data-label="Copier">Copier</button>}
+    </div>
+    <Code code={codeProp ?? ""} lang={lang as any} theme="github-dark" />
+  </figure>
+) : mode === "example" ? (
+  <figure class="doc-example" data-doc-example id={id ? `exemple-${id}` : undefined}>
+    <div class="doc-example__bar">
+      <figcaption>{heading}</figcaption>
+      <div class="doc-example__actions">
+        {trigger && <button type="button" class="doc-btn" data-doc-trigger={trigger}>{triggerLabel}</button>}
+        {replay && <button type="button" class="doc-btn" data-doc-replay>Rejouer</button>}
+      </div>
+    </div>
+
+    {description && <p class="doc-example__desc doc-md" set:html={md(description)} />}
+
+    <div class="doc-stage" data-doc-stage data-layout={layout} style={minHeight ? `min-height:${minHeight}` : undefined}>
+      <slot />
+    </div>
+
+    {tabs.length === 1 ? (
+      <details class="doc-example__code" open={open}>
+        <summary>{tabs[0].label}</summary>
+        <Astro.self mode="code" code={tabs[0].code} lang={tabs[0].lang ?? lang} highlight={tabs[0].highlight} mark={tabs[0].mark} copy />
+      </details>
+    ) : tabs.length > 1 ? (
+      <details class="doc-example__code" open={open}>
+        <summary>Code</summary>
+        <div data-doc-tabs>
+          <div class="doc-tabs" role="tablist">
+            {tabs.map((tab, i) => (
+              <button type="button" role="tab" class="doc-tab" data-doc-tab={i} aria-selected={i === 0 ? "true" : "false"}>{tab.label}</button>
+            ))}
+          </div>
+          {tabs.map((tab, i) => (
+            <div role="tabpanel" data-doc-tabpanel={i} hidden={i !== 0}>
+              <Astro.self mode="code" code={tab.code} lang={tab.lang ?? lang} highlight={tab.highlight} mark={tab.mark} title={tab.label} copy />
+            </div>
+          ))}
+        </div>
+      </details>
+    ) : (
+      import.meta.env.DEV && (
+        <p class="doc-example__missing">
+          Code introuvable : ajoute un <code>id</code> unique à ce DocBlock, ou passe la prop <code>code</code>.
+        </p>
+      )
+    )}
+  </figure>
+) : (
+  <section class="doc-pg" data-doc-pg={JSON.stringify(config)} data-kind={kind}>
+    <div class="doc-pg__bar">
+      <span class="doc-pg__title">{heading}</span>
+      <div class="doc-pg__actions">
+        {replay && <button type="button" class="doc-btn" data-pg-replay>Rejouer</button>}
+        {kind === "live" && <button type="button" class="doc-btn" data-pg-run>Relancer</button>}
+        <button type="button" class="doc-btn" data-pg-reset>Réinitialiser</button>
+      </div>
+    </div>
+    {description && <p class="doc-pg__desc doc-md" set:html={md(description)} />}
+
+    <div class:list={["doc-pg__body", { "doc-pg__body--solo": controls.length === 0 }]}>
+      {controls.length > 0 && (
+      <div class="doc-pg__controls">
+        <p class="doc-pg__controls-title">Paramètres</p>
+        {controls.map((c) => (
+          <div class="doc-pg__field" data-type={c.type}>
+            <div class="doc-pg__label">
+              <code>{c.name}</code>
+              {c.label && <span>{c.label}</span>}
+              {c.type === "number" && c.min !== undefined && c.max !== undefined && <output class="doc-pg__out" data-pg-out={c.name}></output>}
+            </div>
+
+            {c.type === "select" ? (
+              <select class="doc-select" data-pg-control={c.name} aria-label={c.label ?? c.name}>
+                {(c.options ?? []).map((o) => {
+                  const opt = optionOf(o);
+                  return <option value={opt.value}>{opt.label}</option>;
+                })}
+              </select>
+            ) : c.type === "boolean" ? (
+              <label class="doc-pg__check">
+                <input type="checkbox" data-pg-control={c.name} />
+                <span>activé</span>
+              </label>
+            ) : c.type === "number" && c.min !== undefined && c.max !== undefined ? (
+              <input type="range" class="doc-pg__range" data-pg-control={c.name} min={c.min} max={c.max} step={c.step ?? 1} aria-label={c.label ?? c.name} />
+            ) : (
+              <input
+                type={c.type === "number" ? "number" : "text"}
+                class="doc-input doc-pg__input"
+                data-pg-control={c.name}
+                step={c.type === "number" ? (c.step ?? 1) : undefined}
+                aria-label={c.label ?? c.name}
+                spellcheck="false"
+              />
+            )}
+
+            {c.suggestions && c.suggestions.length > 0 && (
+              <div class="doc-pg__chips">
+                {c.suggestions.map((s) => <button type="button" class="doc-pg__chip" data-pg-chip data-for={c.name} data-value={s}>{s}</button>)}
+              </div>
+            )}
+            {c.description && <p class="doc-pg__help doc-md" set:html={md(c.description)} />}
+          </div>
+        ))}
+      </div>
+      )}
+
+      <div class="doc-pg__main">
+        {kind === "usage" ? (
+          <div class="doc-pg__preview" data-pg-preview style={minHeight ? `min-height:${minHeight}` : undefined}>
+            <div data-pg-root class="doc-pg__root"><slot /></div>
+          </div>
+        ) : kind === "live" ? (
+          <div class="doc-pg__preview doc-pg__preview--live" style={minHeight ? `min-height:${minHeight}` : undefined}>
+            <iframe class="doc-pg__frame" data-pg-frame title="Aperçu en direct" sandbox="allow-scripts allow-modals"></iframe>
+            <p class="doc-pg__error" data-pg-error hidden></p>
+          </div>
+        ) : (
+          <figure class="doc-code doc-pg__figure" data-pg-figure>
+            <div class="doc-pg__figbar">
+              <span data-pg-figure-title></span>
+              <button type="button" class="doc-pg__figcopy" data-pg-figure-copy>Copier</button>
+            </div>
+            <pre class="astro-code"><code data-pg-figure-code></code></pre>
+          </figure>
+        )}
+
+        <div class="doc-pg__editor-wrap">
+          <p class="doc-pg__editor-title">{kind === "usage" ? "Code, modifiable" : kind === "live" ? "HTML, CSS et JavaScript, modifiables" : "Code d'exemple, modifiable"}</p>
+          <div class="doc-pg__editor">
+            <pre class="doc-pg__layer" aria-hidden="true"><code data-pg-layer></code></pre>
+            <textarea class="doc-pg__textarea" data-pg-textarea spellcheck="false" aria-label="Code modifiable" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+        </div>
+
+        {kind === "code" && (
+          <div class="doc-pg__editor-wrap">
+            <p class="doc-pg__editor-title">Code à copier dans ta page</p>
+            <figure class="doc-code doc-pg__out-block">
+              <button type="button" class="doc-pg__figcopy doc-pg__out-copy" data-pg-output-copy>Copier</button>
+              <pre class="astro-code"><code data-pg-output></code></pre>
+            </figure>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  // Tout le JavaScript de DocBlock : outils communs, bloc de code, exemple, terrain de jeu.
+  import type { DocApply, DocCompose, DocControl } from "./doc";
+
+  // ════════════════════════════════════════════════════════════════
+  //  Outils communs
+  // ════════════════════════════════════════════════════════════════
+
+  // ScrollReveal : window.triggerScrollReveal est fourni par le composant ScrollReveal
+  const reveal = (el: Element) => (window as any).triggerScrollReveal?.(el);
+
+  // Rejouer : remet les éléments à l'état de départ puis les ré-observe avec leur vrai threshold.
+  // Les éléments « manual » attendent leur déclencheur (sauf `manualNow`, utilisé par le terrain de jeu).
+  function replayReveal(stage: Element, manualNow = false) {
+    const items = [...stage.querySelectorAll<HTMLElement>(".reveal-element")];
+    if (!items.length) return;
+
+    items.forEach((el) => {
+      el.style.transition = "none";
+      el.classList.remove("is-visible");
+    });
+    void (stage as HTMLElement).offsetHeight; // applique l'état de départ
+    items.forEach((el) => el.style.removeProperty("transition"));
+    void (stage as HTMLElement).offsetHeight; // réactive les transitions sans les jouer
+
+    items.forEach((el) => {
+      if (el.dataset.mode === "manual") {
+        if (manualNow) reveal(el); // dans le terrain de jeu, un élément manual est déclenché tout de suite
+        return;
+      }
+      const threshold = parseFloat(el.dataset.threshold ?? "0.1");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          // Même règle que ScrollReveal : le ratio doit atteindre le seuil
+          if (entries[0].isIntersecting && entries[0].intersectionRatio >= threshold - 0.01) {
+            reveal(el);
+            observer.disconnect();
+          }
+        },
+        { threshold },
+      );
+      observer.observe(el);
+    });
+  }
+
+  // Surlignage : les lignes reçoivent la classe .is-hl (un numéro, ou un texte que la ligne doit contenir)
+  function markLines(root: Element, lines: (number | string)[]) {
+    root.querySelectorAll<HTMLElement>(".line").forEach((line, i) => {
+      const text = line.textContent ?? "";
+      line.classList.toggle("is-hl", lines.some((l) => (typeof l === "number" ? l === i + 1 : text.includes(l))));
+    });
+  }
+
+  // Surlignage : chaque occurrence d'un mot est retrouvée dans les nœuds de texte (API CSS Custom Highlight)
+  function findRanges(root: Element, marks: string[]): Range[] {
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text);
+    const full = nodes.map((n) => n.data).join("");
+
+    const locate = (offset: number) => {
+      let passed = 0;
+      for (const node of nodes) {
+        if (offset <= passed + node.data.length) return { node, at: offset - passed };
+        passed += node.data.length;
+      }
+    };
+
+    const ranges: Range[] = [];
+    marks.forEach((word) => {
+      for (let from = full.indexOf(word); word && from !== -1; from = full.indexOf(word, from + word.length)) {
+        const start = locate(from);
+        const end = locate(from + word.length);
+        if (!start || !end) continue;
+        const range = document.createRange();
+        range.setStart(start.node, start.at);
+        range.setEnd(end.node, end.at);
+        ranges.push(range);
+      }
+    });
+    return ranges;
+  }
+
+  // Sans l'API CSS Custom Highlight (navigateurs anciens), seules les lignes sont surlignées
+  function setHighlight(name: string, ranges: Range[]) {
+    const registry = (CSS as any).highlights;
+    const Highlight = (window as any).Highlight;
+    if (!registry || !Highlight) return;
+    registry.delete(name);
+    if (ranges.length) registry.set(name, new Highlight(...ranges));
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  //  Mode code : surlignage de tous les blocs de la page (data-highlight = lignes, data-mark = mots)
+  // ════════════════════════════════════════════════════════════════
+  function paintCodeBlocks() {
+    const ranges: Range[] = [];
+
+    document.querySelectorAll<HTMLElement>("[data-doc-code][data-highlight], [data-doc-code][data-mark]").forEach((figure) => {
+      const pre = figure.querySelector("pre");
+      if (!pre) return;
+      markLines(pre, JSON.parse(figure.dataset.highlight ?? "[]"));
+      ranges.push(...findRanges(pre, JSON.parse(figure.dataset.mark ?? "[]")));
+    });
+
+    setHighlight("doc-mark", ranges);
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  //  Clics de la page : copier (code), onglets, déclencheur et rejouer (example)
+  // ════════════════════════════════════════════════════════════════
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+
+    // Copier le code
+    const copyButton = target.closest<HTMLElement>("[data-doc-copy]");
+    if (copyButton) {
+      const code = copyButton.closest("[data-doc-code]")?.querySelector("pre")?.textContent ?? "";
+      navigator.clipboard.writeText(code).then(() => {
+        copyButton.textContent = "Copié";
+        copyButton.setAttribute("data-copied", "");
+        setTimeout(() => {
+          copyButton.textContent = copyButton.dataset.label ?? "Copier";
+          copyButton.removeAttribute("data-copied");
+        }, 1500);
+      });
+      return;
+    }
+
+    // Onglets de code (variants, script)
+    const tab = target.closest<HTMLElement>("[data-doc-tab]");
+    if (tab) {
+      const tabs = tab.closest("[data-doc-tabs]")!;
+      tabs.querySelectorAll<HTMLElement>("[data-doc-tab]").forEach((button) => {
+        button.setAttribute("aria-selected", String(button === tab));
+      });
+      tabs.querySelectorAll<HTMLElement>("[data-doc-tabpanel]").forEach((panel) => {
+        panel.hidden = panel.dataset.docTabpanel !== tab.dataset.docTab;
+      });
+      return;
+    }
+
+    // Bouton « Déclencher » (prop trigger) ou tout élément data-doc-trigger="#id" dans l'aperçu
+    const trigger = target.closest<HTMLElement>("[data-doc-trigger]");
+    if (trigger) {
+      const example = trigger.closest("[data-doc-example]") ?? document;
+      example.querySelectorAll(trigger.dataset.docTrigger ?? "").forEach(reveal);
+      return;
+    }
+
+    // Bouton « Rejouer »
+    if (target.closest("[data-doc-replay]")) {
+      const stage = target.closest("[data-doc-example]")?.querySelector("[data-doc-stage]");
+      if (stage) replayReveal(stage);
+    }
+  });
+
+  // ════════════════════════════════════════════════════════════════
+  //  Mode playground
+  // ════════════════════════════════════════════════════════════════
+
+  // ── Coloration du code (simple : balises, attributs, chaînes, nombres, mots-clés) ──
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  type Rule = [RegExp, string];
+
+  const KEYWORDS =
+    "const|let|var|function|return|if|else|for|while|import|export|from|default|new|async|await|class|extends|type|interface|true|false|null|undefined|this";
+
+  const RULES: Record<string, Rule[]> = {
+    markup: [
+      [/<!--[\s\S]*?-->/y, "tk-c"],
+      [/<\/?[A-Za-z][\w.:-]*/y, "tk-t"],
+      [/\/?>/y, "tk-p"],
+      [/"[^"]*"|'[^']*'/y, "tk-s"],
+      [/[A-Za-z_:@][\w:.-]*(?==)/y, "tk-a"],
+      [/-?\d+(\.\d+)?/y, "tk-n"],
+    ],
+    script: [
+      [/\/\/[^\n]*|\/\*[\s\S]*?\*\//y, "tk-c"],
+      [/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/y, "tk-s"],
+      [new RegExp(`\\b(?:${KEYWORDS})\\b`, "y"), "tk-k"],
+      [/-?\b\d+(\.\d+)?\b/y, "tk-n"],
+      [/[A-Za-z_$][\w$]*(?=\()/y, "tk-f"],
+    ],
+    css: [
+      [/\/\*[\s\S]*?\*\//y, "tk-c"],
+      [/"[^"]*"|'[^']*'/y, "tk-s"],
+      [/-?\d*\.?\d+(px|rem|em|%|vh|vw|ms|s|deg)?/y, "tk-n"],
+      [/--?[A-Za-z][\w-]*(?=\s*:)|[a-z-]+(?=\s*:)/y, "tk-a"],
+      [/[.#][A-Za-z_][\w-]*/y, "tk-t"],
+    ],
+    json: [
+      [/"(?:\\.|[^"\\])*"(?=\s*:)/y, "tk-a"],
+      [/"(?:\\.|[^"\\])*"/y, "tk-s"],
+      [/-?\d+(\.\d+)?/y, "tk-n"],
+      [/\b(?:true|false|null)\b/y, "tk-k"],
+    ],
+  };
+
+  const FAMILY: Record<string, string> = {
+    astro: "markup", html: "markup", svelte: "markup", vue: "markup", xml: "markup",
+    ts: "script", js: "script", tsx: "script", jsx: "script", typescript: "script", javascript: "script",
+    css: "css", scss: "css",
+    json: "json",
+  };
+
+  /** Renvoie le HTML coloré d'une ligne (sans retour à la ligne). */
+  function highlightLine(line: string, rules: Rule[]): string {
+    let out = "";
+    let i = 0;
+    while (i < line.length) {
+      let matched = false;
+      for (const [re, cls] of rules) {
+        re.lastIndex = i;
+        const m = re.exec(line);
+        if (m && m.index === i && m[0].length > 0) {
+          out += `<span class="${cls}">${esc(m[0])}</span>`;
+          i += m[0].length;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        out += esc(line[i]);
+        i++;
+      }
+    }
+    return out;
+  }
+
+  /** Une `<span class="line">` par ligne, comme la sortie de Shiki (le surlignage s'y appuie). */
+  function highlightCode(code: string, lang: string): string {
+    const family = FAMILY[lang] ?? "";
+    let block = ""; // "style" ou "script" tant qu'on est entre ces balises
+
+    return code
+      .split("\n")
+      .map((line) => {
+        let rules = RULES[family];
+
+        if (family === "markup") {
+          // Entre les balises style on colore comme du CSS, entre les balises script comme du JavaScript
+          if (block && !/^\s*<\/(style|script)/.test(line)) rules = RULES[block === "style" ? "css" : "script"];
+          const opened = /<(style|script)[\s>]/.exec(line);
+          const closed = /<\/(style|script)>/.test(line);
+          if (opened && !closed) block = opened[1];
+          else if (closed) block = "";
+        }
+
+        return `<span class="line">${rules ? highlightLine(line, rules) : esc(line)}</span>`;
+      })
+      .join("\n");
+  }
+
+  // ── Le terrain de jeu ──
+  type Value = string | number | boolean;
+
+  interface Config {
+    kind: "usage" | "code" | "live";
+    component: string;
+    content: string;
+    lang: string;
+    contentSelector?: string;
+    contentMode?: "html" | "text";
+    controls: DocControl[];
+    compose: DocCompose[];
+  }
+
+  const optionValue = (o: string | { value: string }) => (typeof o === "string" ? o : o.value);
+
+  function defaultOf(c: DocControl): Value {
+    if (c.default !== undefined) return c.default;
+    if (c.type === "boolean") return false;
+    if (c.type === "number") return c.min ?? 0;
+    if (c.type === "select") return optionValue((c.options ?? [""])[0]);
+    return "";
+  }
+
+  // Les mots surlignés de chaque terrain « code » : tous partagent la même entrée du registre
+  const pgRanges = new Map<HTMLElement, Range[]>();
+
+  function initPlayground(root: HTMLElement) {
+    if (root.dataset.pgReady) return;
+    root.dataset.pgReady = "1";
+
+    const config = JSON.parse(root.dataset.docPg ?? "{}") as Config;
+    const { controls, compose } = config;
+    const kind = config.kind;
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
+
+    const textarea = q<HTMLTextAreaElement>("[data-pg-textarea]")!;
+    const layer = q<HTMLElement>("[data-pg-layer]")!;
+    const preview = q<HTMLElement>("[data-pg-preview]");
+    const output = q<HTMLElement>("[data-pg-output]");
+    const figure = q<HTMLElement>("[data-pg-figure]");
+    const figureCode = q<HTMLElement>("[data-pg-figure-code]");
+    const figureTitle = q<HTMLElement>("[data-pg-figure-title]");
+    const figureCopy = q<HTMLElement>("[data-pg-figure-copy]");
+    const frame = q<HTMLIFrameElement>("[data-pg-frame]");
+    const errorBox = q<HTMLElement>("[data-pg-error]");
+
+    const values: Record<string, Value> = {};
+    const reset = () => controls.forEach((c) => (values[c.name] = defaultOf(c)));
+    reset();
+
+    const isDefault = (c: DocControl) => String(values[c.name]) === String(defaultOf(c));
+    const lang = () => (kind === "code" ? String(values.lang ?? config.lang) : kind === "live" ? "html" : "astro");
+
+    // ── Texte du bloc modifiable ───────────────────────────────────────
+    const paint = () => {
+      const text = textarea.value;
+      layer.innerHTML = highlightCode(text.endsWith("\n") ? `${text} ` : text, lang());
+    };
+
+    // ── Génération du code (usage) ─────────────────────────────────────
+    const attrText = (c: DocControl) => {
+      const v = values[c.name];
+      if (c.type === "boolean") return String(c.name);
+      if (c.type === "number") return `${c.name}={${v}}`;
+      return `${c.name}="${v}"`;
+    };
+
+    // Le contenu écrit entre les balises (modifiable dans le code, et visible dans l'aperçu)
+    let contentValue = config.content;
+    let contentApplied = config.content;
+
+    const generateUsage = () => {
+      const attrs = controls.filter((c) => !isDefault(c) && values[c.name] !== "").map(attrText);
+      const body = contentValue ? contentValue.split("\n").map((l) => `  ${l}`).join("\n") : "";
+      const open =
+        attrs.length > 3
+          ? `<${config.component}\n${attrs.map((a) => `  ${a}`).join("\n")}\n>`
+          : `<${config.component}${attrs.length ? ` ${attrs.join(" ")}` : ""}>`;
+      return `${open}\n${body}\n</${config.component}>`;
+    };
+
+    // ── Lecture du code tapé (usage) ───────────────────────────────────
+    const parseUsage = (text: string) => {
+      const tag = new RegExp(`<${config.component}\\b([\\s\\S]*?)>`).exec(text);
+      const found = new Map<string, string | true>();
+      if (tag) {
+        const re = /([A-Za-z][\w-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\}))?/g;
+        for (const m of tag[1].matchAll(re)) found.set(m[1], m[2] ?? m[3] ?? m[4] ?? true);
+      }
+      controls.forEach((c) => {
+        const raw = found.get(c.name);
+        if (raw === undefined) values[c.name] = defaultOf(c);
+        else if (c.type === "boolean") values[c.name] = raw === true || String(raw).trim() !== "false";
+        else if (c.type === "number") {
+          const n = parseFloat(String(raw));
+          values[c.name] = Number.isFinite(n) ? n : defaultOf(c);
+        } else values[c.name] = raw === true ? "" : String(raw).replace(/^["'`](.*)["'`]$/s, "$1");
+      });
+    };
+
+    // Contenu tapé entre la balise ouvrante et la balise fermante
+    const parseContent = (text: string) => {
+      const m = new RegExp(`<${config.component}\\b[^>]*>([\\s\\S]*)</${config.component}>`).exec(text);
+      if (!m) return; // balise fermante en cours de frappe : on garde la dernière valeur
+      const body = m[1].replace(/^\r?\n/, "").replace(/\r?\n[ \t]*$/, "");
+      contentValue = body
+        .split("\n")
+        .map((l) => l.replace(/^ {1,2}/, ""))
+        .join("\n");
+    };
+
+    // ── Contrôles <-> état ─────────────────────────────────────────────
+    const field = (name: string) =>
+      root.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-pg-control="${name}"]`);
+
+    const syncControls = () => {
+      controls.forEach((c) => {
+        const el = field(c.name);
+        if (!el) return;
+        if (c.type === "boolean") (el as HTMLInputElement).checked = Boolean(values[c.name]);
+        else el.value = String(values[c.name]);
+        const out = q(`[data-pg-out="${c.name}"]`);
+        if (out) out.textContent = String(values[c.name]);
+      });
+    };
+
+    const readControl = (c: DocControl, el: HTMLInputElement | HTMLSelectElement) => {
+      if (c.type === "boolean") values[c.name] = (el as HTMLInputElement).checked;
+      else if (c.type === "number") {
+        const n = parseFloat(el.value);
+        values[c.name] = Number.isFinite(n) ? n : defaultOf(c);
+      } else values[c.name] = el.value;
+    };
+
+    // ── Aperçu en direct (usage) ───────────────────────────────────────
+    const format = (template: string | undefined, v: Value) =>
+      template ? template.replace(/\{value\}/g, String(v)) : String(v);
+
+    const writeTarget = (
+      el: HTMLElement,
+      rule: { attr?: string; cssVar?: string; style?: string },
+      text: string | undefined,
+    ) => {
+      if (rule.attr) {
+        if (text === undefined) el.removeAttribute(rule.attr);
+        else el.setAttribute(rule.attr, text);
+      }
+      if (rule.cssVar) {
+        if (text === undefined) el.style.removeProperty(rule.cssVar);
+        else el.style.setProperty(rule.cssVar, text);
+      }
+      if (rule.style) {
+        if (text === undefined) el.style.removeProperty(rule.style);
+        else el.style.setProperty(rule.style, text);
+      }
+    };
+
+    const targets = (selector?: string) =>
+      preview ? [...preview.querySelectorAll<HTMLElement>(selector ?? "[data-pg-root] > *")] : [];
+
+    const applyOne = (c: DocControl, rule: DocApply) => {
+      const v = values[c.name];
+      targets(rule.selector).forEach((el) => {
+        if (rule.attr && typeof v === "boolean") {
+          el.toggleAttribute(rule.attr, v);
+          return;
+        }
+        if (rule.class) {
+          const key = `pg_${c.name}`;
+          const previous = el.dataset[key];
+          if (previous) el.classList.remove(previous);
+          const next = v === "" ? "" : format(rule.class, v);
+          if (next) el.classList.add(next);
+          el.dataset[key] = next;
+        }
+        if (rule.text !== undefined) {
+          const next = typeof rule.text === "string" ? (v === "" ? undefined : format(rule.text, v)) : rule.text[String(v)];
+          if (next !== undefined) el.textContent = next;
+        }
+        if (rule.attr || rule.cssVar || rule.style)
+          writeTarget(el, rule, v === "" ? undefined : format(rule.template, v));
+      });
+    };
+
+    const applyCompose = (rule: DocCompose) => {
+      let empty = false;
+      const text = rule.template.replace(/\{(\w+)\}/g, (_, name) => {
+        const v = values[name];
+        if (v === "" || v === undefined) empty = true;
+        return String(v);
+      });
+      const result = empty ? rule.fallback : text;
+      targets(rule.selector).forEach((el) => writeTarget(el, rule, result));
+    };
+
+    // innerHTML n'exécute pas les balises script : on les recrée pour qu'ils tournent vraiment
+    const runScripts = (parent: Element) => {
+      parent.querySelectorAll("script").forEach((old) => {
+        const fresh = document.createElement("script");
+        for (const attribute of old.attributes) fresh.setAttribute(attribute.name, attribute.value);
+        fresh.textContent = old.textContent;
+        old.replaceWith(fresh);
+      });
+    };
+
+    const applyContent = () => {
+      if (!preview || !config.contentSelector || contentApplied === contentValue) return;
+      contentApplied = contentValue;
+      targets(config.contentSelector).forEach((el) => {
+        if (config.contentMode === "text") {
+          el.textContent = contentValue;
+        } else {
+          el.innerHTML = contentValue;
+          runScripts(el);
+        }
+      });
+    };
+
+    let timer: number | undefined;
+    const applyPreview = () => {
+      if (!preview) return;
+      applyContent();
+      controls.forEach((c) => c.apply?.forEach((rule) => applyOne(c, rule)));
+      compose.forEach(applyCompose);
+      if (preview.querySelector(".reveal-element")) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => replayReveal(preview, true), 220);
+      }
+    };
+
+    // ── Aperçu et sortie (code) ────────────────────────────────────────
+    const list = (raw: Value) =>
+      String(raw)
+        .split(",")
+        .map((s) => s.trim().replace(/^["'](.*)["']$/, "$1"))
+        .filter(Boolean);
+
+    const renderCode = () => {
+      if (!figure || !figureCode) return;
+      const l = lang();
+      const lines = list(values.highlight ?? "").map((s) => (/^\d+$/.test(s) ? Number(s) : s));
+      const marks = list(values.mark ?? "");
+      const title = String(values.title ?? "");
+
+      figureCode.innerHTML = highlightCode(textarea.value, l);
+      if (figureTitle) figureTitle.textContent = title || l;
+      if (figureCopy) figureCopy.hidden = values.copy === false;
+
+      markLines(figureCode, lines);
+      pgRanges.set(root, findRanges(figureCode, marks));
+      setHighlight("doc-mark-pg", [...pgRanges.values()].flat());
+
+      if (output) {
+        const props = [`code={code}`];
+        if (l !== "astro") props.push(`lang="${l}"`);
+        if (title) props.push(`title="${title}"`);
+        if (values.copy === false) props.push(`copy={false}`);
+        if (lines.length) props.push(`highlight={${JSON.stringify(lines)}}`);
+        if (marks.length) props.push(`mark={${JSON.stringify(marks)}}`);
+        const snippet = props.length > 3 ? `<DocBlock\n${props.map((p) => `  ${p}`).join("\n")}\n/>` : `<DocBlock ${props.join(" ")} />`;
+        output.innerHTML = highlightCode(snippet, "astro");
+      }
+    };
+
+    // ── Rendu réel (kind="live") : le code tapé est exécuté dans un cadre isolé ──
+    // Les balises de script sont écrites en deux morceaux pour ne pas fermer le bloc script de ce composant.
+    const SCRIPT_OPEN = "<" + "script>";
+    const SCRIPT_CLOSE = "<" + "/script>";
+
+    const runLive = () => {
+      if (!frame || !errorBox) return;
+      errorBox.hidden = true;
+
+      // Les feuilles de style du site sont recopiées : l'aperçu a le même design que la doc
+      const styles = [...document.querySelectorAll<HTMLElement>('link[rel="stylesheet"], style')]
+        .map((node) => (node instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${node.href}">` : node.outerHTML))
+        .join("\n");
+      const theme = document.documentElement.getAttribute("data-theme");
+
+      // Petit script ajouté à l'aperçu : il renvoie sa hauteur et ses erreurs à la page
+      const helper =
+        SCRIPT_OPEN +
+        "addEventListener('error',function(e){parent.postMessage({pg:'error',message:e.message,line:e.lineno},'*')});" +
+        "new ResizeObserver(function(){parent.postMessage({pg:'height',value:document.documentElement.scrollHeight},'*')}).observe(document.body);" +
+        SCRIPT_CLOSE;
+
+      frame.srcdoc =
+        `<!doctype html><html${theme ? ` data-theme="${theme}"` : ""}><head><meta charset="utf-8">${styles}` +
+        `<style>body{margin:0;padding:16px}</style></head><body>${textarea.value}${helper}</body></html>`;
+    };
+
+    let liveTimer: number | undefined;
+    const scheduleLive = () => {
+      window.clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(runLive, 350); // attend la fin de la frappe
+    };
+
+    window.addEventListener("message", (event) => {
+      if (!frame || !errorBox || event.source !== frame.contentWindow) return;
+      const data = event.data ?? {};
+      if (data.pg === "height") frame.style.height = `${Math.min(Math.max(data.value, 80), 700)}px`;
+      if (data.pg === "error") {
+        errorBox.textContent = `Erreur : ${data.message} (ligne ${data.line})`;
+        errorBox.hidden = false;
+      }
+    });
+
+    // ── Boucle de rendu ────────────────────────────────────────────────
+    const refresh = (fromTyping: boolean) => {
+      if (kind === "usage") {
+        if (!fromTyping) textarea.value = generateUsage();
+        paint();
+        applyPreview();
+      } else if (kind === "live") {
+        paint();
+        scheduleLive();
+      } else {
+        paint();
+        renderCode();
+      }
+    };
+
+    // Valeurs de départ
+    if (kind === "usage") textarea.value = generateUsage();
+    else textarea.value = config.content;
+    syncControls();
+    refresh(true);
+    if (kind === "live") {
+      window.clearTimeout(liveTimer);
+      runLive();
+    }
+
+    textarea.addEventListener("input", () => {
+      if (kind === "usage") {
+        parseUsage(textarea.value);
+        parseContent(textarea.value);
+        syncControls();
+      }
+      refresh(true);
+    });
+
+    const onControl = (event: Event) => {
+      const el = (event.target as Element).closest<HTMLInputElement | HTMLSelectElement>("[data-pg-control]");
+      if (!el) return;
+      const c = controls.find((x) => x.name === el.dataset.pgControl);
+      if (!c) return;
+      readControl(c, el);
+      const out = q(`[data-pg-out="${c.name}"]`);
+      if (out) out.textContent = String(values[c.name]);
+      refresh(false);
+    };
+    root.addEventListener("input", onControl);
+    root.addEventListener("change", onControl);
+
+    root.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      if (target.closest("[data-pg-run]")) {
+        runLive();
+        return;
+      }
+
+      const chip = target.closest<HTMLElement>("[data-pg-chip]");
+      if (chip) {
+        const c = controls.find((x) => x.name === chip.dataset.for);
+        if (!c) return;
+        values[c.name] = c.type === "number" ? parseFloat(chip.dataset.value ?? "0") : (chip.dataset.value ?? "");
+        syncControls();
+        refresh(false);
+        return;
+      }
+      if (target.closest("[data-pg-reset]")) {
+        reset();
+        contentValue = config.content;
+        if (kind !== "usage") textarea.value = config.content;
+        syncControls();
+        refresh(false);
+        return;
+      }
+      if (target.closest("[data-pg-replay]") && preview) replayReveal(preview, true);
+
+      const copy = target.closest<HTMLElement>("[data-pg-figure-copy], [data-pg-output-copy]");
+      if (copy) {
+        const code = copy.closest("figure")?.querySelector("pre")?.textContent ?? "";
+        navigator.clipboard.writeText(code).then(() => {
+          copy.textContent = "Copié";
+          setTimeout(() => (copy.textContent = "Copier"), 1500);
+        });
+      }
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  //  Démarrage
+  // ════════════════════════════════════════════════════════════════
+  function boot() {
+    paintCodeBlocks();
+    document.querySelectorAll<HTMLElement>("[data-doc-pg]").forEach(initPlayground);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  document.addEventListener("astro:page-load", boot);
+</script>
+
+<style>
+  /* ═══════════════ Mode code ═══════════════ */
+  .doc-code {
+    margin: 0 0 1.25rem;
+    border-radius: var(--doc-radius-md, 14px);
+    overflow: hidden;
+    border: 1px solid var(--doc-border, rgba(128, 128, 128, 0.25));
+    background: var(--doc-code-bg, #0f172a);
+  }
+  .doc-code__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 6px 8px 6px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-family: var(--doc-mono, monospace);
+    font-size: 0.74rem;
+  }
+  .doc-code__copy {
+    font: inherit;
+    font-family: system-ui, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .doc-code__copy:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+  .doc-code__copy[data-copied] {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.4);
+  }
+
+  /* ═══════════════ Mode example ═══════════════ */
+  /* Pas de overflow: hidden ici : un parent qui rogne fausse le calcul de visibilité
+     de l'IntersectionObserver de ScrollReveal (threshold) et cache le début des animations. */
+  .doc-example {
+    margin: 0 0 1.5rem;
+    border-radius: var(--doc-radius);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+    scroll-margin-top: var(--doc-header-offset, 88px);
+  }
+  .doc-example__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    padding: 6px 12px 6px 18px;
+    background: var(--doc-faint);
+    border-bottom: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius) var(--doc-radius) 0 0;
+  }
+  .doc-example__bar figcaption {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+  .doc-example__actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .doc-example__desc {
+    margin: 0;
+    padding: 0.9rem 1.25rem 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--doc-muted);
+  }
+
+  /* Zone d'aperçu : points discrets pour la distinguer du texte. */
+  .doc-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem 1.25rem;
+    background-image: radial-gradient(var(--doc-faint) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .doc-stage[data-layout="row"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .doc-stage[data-layout="center"] {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .doc-example__code {
+    border-top: 1px solid var(--doc-border);
+    border-radius: 0 0 var(--doc-radius) var(--doc-radius);
+    overflow: hidden;
+  }
+  .doc-example__code summary {
+    padding: 9px 18px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .doc-example__code summary::-webkit-details-marker {
+    display: none;
+  }
+  .doc-example__code summary::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(-45deg);
+    transition: transform 0.2s ease;
+  }
+  .doc-example__code[open] summary::before {
+    transform: translateY(-3px) rotate(45deg);
+  }
+  .doc-example__code :global(.doc-code) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--doc-border);
+  }
+
+  /* Onglets de code */
+  .doc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0 18px 10px;
+  }
+  .doc-tab {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill, 200px);
+    border: 1px solid var(--doc-border);
+    background: transparent;
+    color: var(--doc-muted);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .doc-tab:hover {
+    color: var(--doc-text);
+  }
+  .doc-tab[aria-selected="true"] {
+    background: var(--doc-accent);
+    color: var(--color-lien-active, #ffffff);
+    border-color: transparent;
+  }
+
+  .doc-example__missing {
+    margin: 0;
+    padding: 0.8rem 1.25rem;
+    border-top: 1px solid var(--doc-border);
+    border-radius: 0 0 var(--doc-radius) var(--doc-radius);
+    font-size: 0.85rem;
+    color: var(--doc-warn);
+    background: var(--doc-warn-bg);
+  }
+
+  /* ═══════════════ Mode playground ═══════════════ */
+  /* Les figures du terrain de jeu portent aussi la classe .doc-code (le surlignage s'y appuie) :
+     leurs règles viennent après celles du mode code pour garder la main sur marges et bordures. */
+  .doc-pg {
+    margin: 0 0 1.75rem;
+    border-radius: var(--doc-radius);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+  }
+  .doc-pg__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 46px;
+    padding: 6px 12px 6px 18px;
+    background: var(--doc-faint);
+    border-bottom: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius) var(--doc-radius) 0 0;
+  }
+  .doc-pg__title {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .doc-pg__actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .doc-pg__desc {
+    margin: 0;
+    padding: 0.9rem 1.25rem 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--doc-muted);
+  }
+
+  .doc-pg__body {
+    display: grid;
+    grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+    gap: 0;
+  }
+  .doc-pg__controls {
+    padding: 1rem 1.1rem 1.1rem;
+    border-right: 1px solid var(--doc-border);
+    max-height: 560px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+  .doc-pg__controls-title {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--doc-muted);
+  }
+  .doc-pg__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .doc-pg__label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+  .doc-pg__label code {
+    font-family: var(--doc-mono);
+    font-weight: 700;
+    color: var(--doc-text);
+  }
+  .doc-pg__label span {
+    color: var(--doc-muted);
+  }
+  .doc-pg__out {
+    margin-left: auto;
+    font-family: var(--doc-mono);
+    font-size: 0.78rem;
+    color: var(--doc-accent-text);
+  }
+  .doc-pg__input {
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    font-family: var(--doc-mono);
+  }
+  .doc-pg__range {
+    width: 100%;
+    accent-color: var(--doc-accent);
+  }
+  .doc-pg__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .doc-pg__check input {
+    accent-color: var(--doc-accent);
+    width: 16px;
+    height: 16px;
+  }
+  .doc-pg__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .doc-pg__chip {
+    font-family: var(--doc-mono);
+    font-size: 0.72rem;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--doc-border);
+    background: transparent;
+    color: var(--doc-muted);
+    cursor: pointer;
+  }
+  .doc-pg__chip:hover {
+    border-color: var(--doc-accent);
+    color: var(--doc-text);
+  }
+  .doc-pg__help {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--doc-muted);
+  }
+
+  .doc-pg__body--solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-pg__preview--live {
+    padding: 0;
+    background: none;
+  }
+  .doc-pg__frame {
+    display: block;
+    width: 100%;
+    height: 120px;
+    border: 0;
+    background: transparent;
+  }
+  .doc-pg__error {
+    margin: 0;
+    padding: 0.6rem 1.25rem;
+    font-family: var(--doc-mono);
+    font-size: 0.8rem;
+    color: var(--doc-danger);
+    background: var(--doc-danger-bg);
+  }
+  .doc-pg__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .doc-pg__preview {
+    padding: 1.5rem 1.25rem;
+    background-image: radial-gradient(var(--doc-faint) 1px, transparent 1px);
+    background-size: 16px 16px;
+    border-bottom: 1px solid var(--doc-border);
+  }
+  .doc-pg__root {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .doc-pg__figure {
+    margin: 1rem 1.25rem;
+    border-radius: var(--doc-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--doc-border);
+    background: var(--doc-code-bg);
+  }
+  .doc-pg__figbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-family: var(--doc-mono);
+    font-size: 0.74rem;
+  }
+  .doc-pg__figcopy {
+    font: inherit;
+    font-family: system-ui, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .doc-pg__figcopy[data-copied] {
+    color: #4ade80;
+  }
+
+  .doc-pg__editor-wrap {
+    padding: 0 1.25rem 1.1rem;
+  }
+  .doc-pg__editor-title {
+    margin: 0.9rem 0 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--doc-muted);
+  }
+  .doc-pg__out-copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+  }
+  .doc-pg__out-block {
+    position: relative;
+    margin: 0;
+    border-radius: var(--doc-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--doc-border);
+    background: var(--doc-code-bg);
+  }
+
+  /* Éditeur : une zone de texte transparente posée sur la même mise en forme colorée */
+  .doc-pg__editor {
+    position: relative;
+    border-radius: var(--doc-radius-md);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-code-bg);
+    overflow: hidden;
+  }
+  .doc-pg__editor:focus-within {
+    border-color: var(--doc-accent);
+  }
+  .doc-pg__layer,
+  .doc-pg__textarea {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 0;
+    font-family: var(--doc-mono);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+  }
+  .doc-pg__layer {
+    min-height: 3.5rem;
+    color: #e6edf3;
+    pointer-events: none;
+  }
+  .doc-pg__layer code {
+    font: inherit;
+  }
+  .doc-pg__textarea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    resize: none;
+    overflow: hidden;
+    background: transparent;
+    color: transparent;
+    caret-color: #ffffff;
+    outline: none;
+  }
+  .doc-pg__textarea::selection {
+    background: rgba(88, 166, 255, 0.35);
+    color: transparent;
+  }
+
+  @media (max-width: 860px) {
+    .doc-pg__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .doc-pg__controls {
+      border-right: 0;
+      border-bottom: 1px solid var(--doc-border);
+      max-height: none;
+    }
+  }
+</style>

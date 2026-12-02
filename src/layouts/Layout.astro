@@ -1,0 +1,64 @@
+---
+/**
+ * Gabarit commun à toutes les pages : <head>, en-tête, contenu, pied de page.
+ * Une page l'utilise ainsi :
+ *   <Layout title="Projets" description="…"> … </Layout>
+ */
+import { Font } from "astro:assets";
+import Seo, { type Props as SeoProps } from "../components/Seo.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { seo } from "../data/site";
+import "../styles/global.scss";
+
+type Props = SeoProps;
+const props = Astro.props;
+---
+
+<!doctype html>
+<html lang={seo.langue}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo {...props} />
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101211" media="(prefers-color-scheme: dark)" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <Font cssVariable="--font-sans" preload />
+    <Font cssVariable="--font-serif" />
+    <slot name="head" />
+
+    <!-- Thème choisi par le visiteur, appliqué avant l'affichage (pas de flash) -->
+    <script is:inline>
+      // Thème choisi (clair / sombre) appliqué avant l'affichage, et classe .js pour les styles qui en dépendent
+      document.documentElement.classList.add("js");
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <div class="progression" aria-hidden="true"></div>
+    <Header />
+    <main id="contenu" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+
+    <!-- Préchargement des fichiers (PDF, images…) au survol des liens -->
+    <script>
+      import "../scripts/prefetch-fichiers";
+    </script>
+  </body>
+</html>

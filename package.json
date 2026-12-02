@@ -1,0 +1,37 @@
+{
+  "name": "portfolio-mathieu-simon",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=26.13.1"
+  },
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "preview": "astro preview --host",
+    "check": "astro check",
+    "verify": "node scripts/verify-dist.mjs",
+    "test": "node tests/e2e.mjs",
+    "validate": "npm run check && npm run build && npm run verify && npm test",
+    "exporter": "node scripts/partage.mjs exporter",
+    "importer": "node scripts/partage.mjs importer",
+    "astro": "astro",
+    "audit": "astro build && node scripts/audit-build.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.1.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.4",
+    "axe-core": "^4.14.1",
+    "cheerio": "^1.2.0",
+    "lightningcss": "^1.33.0",
+    "playwright-core": "^1.65.1",
+    "postcss": "^8.5.32",
+    "rollup-plugin-visualizer": "^7.1.2",
+    "sass": "^1.107.1",
+    "typescript": "^5.9.3"
+  }
+}

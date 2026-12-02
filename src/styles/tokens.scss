@@ -1,0 +1,106 @@
+// DESIGN TOKENS
+// Toutes les couleurs, tailles et durées du site sont ici.
+// Changer une valeur la change partout.
+
+// Thème sombre, partagé par le choix explicite et la préférence système
+@mixin theme-sombre {
+  --paper: #101211;
+  --paper-raised: #171a19;
+  --paper-sunken: #0b0d0c;
+  --ink: #ecebe6;
+  --ink-muted: #a2a8a4; //    contraste 7,9:1 sur --paper
+  --rule: #252a28;
+  --rule-strong: #3a403d;
+  --accent: #74cba3;
+  --accent-ink: #0d1d16;
+  --accent-soft: #15302a;
+  --selection: #234536;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+:root {
+  // Couleurs — thème clair
+  --paper: #f6f5f1; //        fond : papier blanc cassé chaud
+  --paper-raised: #ffffff; // cartes et surfaces détachées
+  --paper-sunken: #eceae4; // zones en creux (lecteur PDF, visuels)
+  --ink: #151716; //          texte principal
+  --ink-muted: #5c605d; //    texte secondaire (contraste 6:1)
+  --rule: #e1dfd8; //         filets de séparation
+  --rule-strong: #c7c4bb;
+  --accent: #1e6a4e; //       vert « circuit imprimé », utilisé avec parcimonie
+  --accent-ink: #ffffff; //   texte posé sur l'accent
+  --accent-soft: #e2eee7; //  fond teinté (pastilles, survols)
+  --selection: #d6e8de;
+  --shadow-sm: 0 1px 2px rgb(20 23 22 / 0.06);
+  --shadow-md: 0 1px 2px rgb(20 23 22 / 0.05), 0 12px 32px -12px rgb(20 23 22 / 0.18);
+
+  // Typographie
+  --font-body: var(--font-sans), system-ui, sans-serif;
+  //            Serif d'accent, réservée aux grands titres
+  --font-display: var(--font-serif), "Iowan Old Style", Georgia, serif;
+  --text-xs: 0.8125rem; //  13px
+  --text-sm: 0.9375rem; //  15px
+  --text-base: 1.0625rem; // 17px
+  --text-md: 1.25rem; //    20px
+  --text-lg: 1.5625rem; //  25px
+  --text-xl: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  --text-2xl: clamp(2.5rem, 1.7rem + 3.4vw, 4.25rem);
+  --text-display: clamp(3.5rem, 1.2rem + 10vw, 9.5rem);
+  --leading-tight: 1.05;
+  --leading-snug: 1.35;
+  --leading-body: 1.65;
+  --measure: 66ch; // longueur de ligne maximale du texte courant
+
+  // Espacements (échelle de 4px)
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --section-gap: clamp(4.5rem, 3rem + 6vw, 9rem);
+
+  // Grille
+  --container: 78rem;
+  --gutter: clamp(1rem, 0.4rem + 2.8vw, 3rem);
+  --columns: 12;
+  --column-gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  --header-height: 4rem;
+  --header-offset: var(--header-height); // ce qui est caché sous l'en-tête collant (sommaires, barre du lecteur PDF)
+
+  // Formes
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --rule-width: 1px;
+
+  // Plans (z-index)
+  --z-header: 40;
+  --z-skip: 100;
+
+  // Mouvement
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration: 240ms;
+  --duration-slow: 600ms;
+
+  color-scheme: light;
+}
+
+// Thème sombre : choix explicite de l'utilisateur…
+:root[data-theme="dark"] {
+  @include theme-sombre;
+}
+
+// …ou préférence système si aucun choix n'a été fait
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include theme-sombre;
+  }
+}

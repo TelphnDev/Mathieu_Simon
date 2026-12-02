@@ -1,0 +1,25 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "PHP orienté objet",
+  resume: "Évaluation de programmation orientée objet en PHP : classes, objets et méthodes, rendue le 5 octobre 2026.",
+  technologies: ["PHP", "POO"],
+  categorie: "Développement web",
+  contexte: "BTS SIO 2, évaluation",
+  annee: 2026,
+  date: "2026-10-05",
+  ordre: 4,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  En première année, mes applications <Terme>PHP</Terme> (Conduite Auto, Transcité) étaient écrites avec des fonctions.
+  Ce cours de deuxième année reprend PHP avec des classes (<Terme>POO</Terme>), comme en JavaScript et en Java l’année
+  précédente.
+</p>
+<p>
+  Il s’est terminé par une évaluation : j’ai rendu l’archive de mes fichiers le jour même, le 5 octobre 2026.
+</p>

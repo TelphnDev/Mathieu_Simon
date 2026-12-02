@@ -1,0 +1,360 @@
+---
+// src/components/doc/DocProps.astro
+// Tableau de paramètres : nom, type, valeur par défaut, description.
+// Marche pour des props Astro/Svelte, des événements, des slots, des variables CSS…
+// Dans une description : `code`, **gras** et [[nomDeProp]] (lien vers cette ligne).
+//
+// Colonnes : par défaut Nom, Type, Par défaut, Description. Avec `columns` tu choisis
+// lesquelles afficher, dans quel ordre et sous quel titre, y compris des champs à toi :
+//   columns={["name", { key: "type", label: "Valeur" }, "since"]}   (since = un champ de tes DocProp)
+//
+// Valeurs proposées : un champ `options` sur une ligne affiche des boutons cliquables
+// qui montrent une explication et un exemple de code.
+import DocCode from "./DocCode.astro";
+import { anchor, md, type DocColumn, type DocProp } from "./doc";
+import "./doc.css";
+
+interface Props {
+  items: DocProp[];
+  /** Préfixe des ancres (#p-nom). À changer si une page a plusieurs tableaux avec des noms identiques. */
+  idPrefix?: string;
+  /** Champ de filtre au-dessus du tableau (par défaut : au-delà de 8 lignes). */
+  filter?: boolean;
+  /** Intitulé de la colonne « name » ("Nom", "Événement", "Variable"…). */
+  nameLabel?: string;
+  /** Colonnes affichées, dans l'ordre. */
+  columns?: DocColumn[];
+}
+
+const { items, idPrefix = "p-", nameLabel = "Nom" } = Astro.props;
+const filter = Astro.props.filter ?? items.length > 8;
+
+const defaultLabels: Record<string, string> = {
+  name: nameLabel,
+  type: "Type",
+  default: "Par défaut",
+  description: "Description",
+};
+const columns = (Astro.props.columns ?? ["name", "type", "default", "description"]).map(
+  (c) => {
+    const key = typeof c === "string" ? c : c.key;
+    const label = (typeof c === "string" ? undefined : c.label) ?? defaultLabels[key] ?? key;
+    return { key, label };
+  },
+);
+
+// Regroupe par `group` en gardant l'ordre d'écriture
+const groups = new Map<string, DocProp[]>();
+for (const item of items) {
+  const key = item.group ?? "";
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key)!.push(item);
+}
+---
+
+<div class="doc-props">
+  {filter && (
+    <input
+      class="doc-input doc-props__filter"
+      type="search"
+      placeholder={`Filtrer les ${items.length} entrées…`}
+      aria-label="Filtrer le tableau"
+      data-props-filter
+    />
+  )}
+
+  <table class="doc-table">
+    <thead>
+      <tr>
+        {columns.map((col) => <th data-col={col.key}>{col.label}</th>)}
+      </tr>
+    </thead>
+
+    {[...groups].map(([group, rows]) => (
+      <tbody>
+        {group && (
+          <tr class="doc-table__group">
+            <th colspan={columns.length} scope="colgroup">{group}</th>
+          </tr>
+        )}
+        {rows.map((p) => (
+          <tr id={`${idPrefix}${anchor(p.name)}`} data-text={`${p.name} ${p.type ?? ""} ${p.description ?? ""}`.toLowerCase()}>
+            {columns.map((col, ci) => (
+              <td data-label={col.label} data-col={col.key}>
+                {col.key === "name" ? (
+                  <>
+                    <code class="doc-table__name">{p.name}</code>
+                    {p.required && <span class="doc-table__req">requis</span>}
+                  </>
+                ) : col.key === "type" ? (
+                  <code class="doc-table__type">{p.type ?? ""}</code>
+                ) : col.key === "default" ? (
+                  p.default ? <code class="doc-table__default">{p.default}</code> : <span class="doc-table__none">aucun</span>
+                ) : col.key === "description" ? (
+                  <>
+                    <div class="doc-md" set:html={md(p.description ?? "", idPrefix)} />
+                    {p.example && <code class="doc-table__example">{p.example}</code>}
+                  </>
+                ) : p[col.key] != null && p[col.key] !== "" ? (
+                  <div class="doc-md" set:html={md(String(p[col.key]), idPrefix)} />
+                ) : (
+                  <span class="doc-table__none">non renseigné</span>
+                )}
+
+                {ci === columns.length - 1 && p.options && p.options.length > 0 && (
+                  <div class="doc-opts" data-doc-opts>
+                    <span class="doc-opts__label">Valeurs à essayer</span>
+                    {p.options.map((o, i) => (
+                      <button type="button" class="doc-opt" data-doc-opt={i} aria-pressed="false">{o.value}</button>
+                    ))}
+                    {p.options.map((o, i) => (
+                      <div class="doc-opts__panel" data-doc-opt-panel={i} hidden>
+                        {o.description && <div class="doc-md" set:html={md(o.description, idPrefix)} />}
+                        {o.code && <DocCode code={o.code} lang={o.lang ?? "astro"} title={o.value} highlight={o.highlight} mark={o.mark} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    ))}
+  </table>
+
+  <p class="doc-props__empty" data-props-empty hidden>Aucune entrée ne correspond.</p>
+</div>
+
+<script>
+  // ── Valeurs cliquables (options) : un clic ouvre l'exemple, un second le referme ──
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-doc-opt]");
+    if (!button) return;
+    const group = button.closest("[data-doc-opts]")!;
+    const wasOpen = button.getAttribute("aria-pressed") === "true";
+
+    group.querySelectorAll("[data-doc-opt]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    group.querySelectorAll<HTMLElement>("[data-doc-opt-panel]").forEach((panel) => (panel.hidden = true));
+
+    if (!wasOpen) {
+      button.setAttribute("aria-pressed", "true");
+      group.querySelector<HTMLElement>(`[data-doc-opt-panel="${button.dataset.docOpt}"]`)!.hidden = false;
+    }
+  });
+
+  // ── Filtre du tableau : cache les lignes (et les groupes vides) qui ne correspondent pas ──
+  document.addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (!input.matches("[data-props-filter]")) return;
+
+    const table = input.closest(".doc-props")!;
+    const query = input.value.trim().toLowerCase();
+    let visible = 0;
+
+    table.querySelectorAll<HTMLElement>("tr[data-text]").forEach((row) => {
+      row.hidden = !row.dataset.text!.includes(query);
+      if (!row.hidden) visible++;
+    });
+    table.querySelectorAll<HTMLElement>("tbody").forEach((body) => {
+      body.hidden = !body.querySelector("tr[data-text]:not([hidden])");
+    });
+    table.querySelector<HTMLElement>("[data-props-empty]")!.hidden = visible > 0;
+  });
+</script>
+
+<style>
+  .doc-props {
+    margin: 0 0 1.5rem;
+  }
+  .doc-props__filter {
+    max-width: 360px;
+    margin-bottom: 0.9rem;
+  }
+  .doc-props__empty {
+    margin: 1rem 0 0;
+    color: var(--doc-muted);
+  }
+
+  .doc-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--doc-surface);
+    border: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius-md);
+    box-shadow: var(--doc-shadow);
+    overflow: hidden;
+    font-size: 0.88rem;
+  }
+  .doc-table thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+    background: var(--doc-faint);
+    border-bottom: 1px solid var(--doc-border);
+  }
+  .doc-table__group th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--doc-accent-text);
+    background: var(--doc-accent-soft);
+    border-top: 1px solid var(--doc-border);
+    border-bottom: 1px solid var(--doc-border);
+  }
+  tbody:first-of-type .doc-table__group th {
+    border-top: 0;
+  }
+  .doc-table td {
+    padding: 12px 16px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--doc-border);
+    line-height: 1.55;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .doc-table tr[id] {
+    scroll-margin-top: var(--doc-header-offset, 88px);
+  }
+  .doc-table tr[id]:target td {
+    background: var(--doc-accent-soft);
+  }
+  .doc-table td[data-col="name"] {
+    width: 17%;
+    white-space: nowrap;
+  }
+  .doc-table td[data-col="type"] {
+    width: 18%;
+  }
+  .doc-table td[data-col="default"] {
+    width: 15%;
+  }
+
+  .doc-table code {
+    font-family: var(--doc-mono);
+    font-size: 0.82em;
+    overflow-wrap: anywhere;
+  }
+  .doc-table__name {
+    font-weight: 700;
+    color: var(--doc-text);
+  }
+  .doc-table__type {
+    color: var(--doc-accent-text);
+  }
+  .doc-table__default {
+    padding: 0.1em 0.4em;
+    border-radius: 6px;
+    background: var(--doc-faint);
+  }
+  .doc-table__none {
+    color: var(--doc-muted);
+    font-size: 0.82rem;
+  }
+  .doc-table__req {
+    margin-left: 0.5rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--doc-danger);
+    background: var(--doc-danger-bg);
+  }
+  .doc-table__example {
+    display: block;
+    margin-top: 0.5rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--doc-radius-sm);
+    background: var(--doc-faint);
+    color: var(--doc-muted);
+    white-space: pre-wrap;
+  }
+
+  /* Valeurs proposées : boutons + panneau d'exemple */
+  .doc-opts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+  .doc-opts__label {
+    margin-right: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+  .doc-opt {
+    font-family: var(--doc-mono);
+    font-size: 0.78rem;
+    padding: 3px 12px;
+    border-radius: var(--radius-pill, 200px);
+    border: 1px solid var(--doc-border);
+    background: transparent;
+    color: var(--doc-text);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .doc-opt:hover {
+    border-color: var(--doc-accent);
+  }
+  .doc-opt[aria-pressed="true"] {
+    background: var(--doc-accent);
+    color: var(--color-lien-active, #ffffff);
+    border-color: transparent;
+  }
+  .doc-opts__panel {
+    flex-basis: 100%;
+    margin-top: 0.3rem;
+  }
+  .doc-opts__panel :global(.doc-md) {
+    margin-bottom: 0.6rem;
+  }
+  .doc-opts__panel :global(.doc-code) {
+    margin-bottom: 0;
+  }
+
+  /* Mobile : chaque ligne devient une petite fiche */
+  @media (max-width: 760px) {
+    .doc-table thead {
+      display: none;
+    }
+    .doc-table,
+    .doc-table tbody {
+      display: block;
+    }
+    .doc-table tr[id] {
+      display: grid;
+      gap: 0.35rem;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--doc-border);
+    }
+    .doc-table td {
+      display: block;
+      width: auto !important;
+      padding: 0;
+      border: 0;
+      white-space: normal !important;
+    }
+    .doc-table td[data-label]:not(:first-child)::before {
+      content: attr(data-label) " : ";
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--doc-muted);
+    }
+    .doc-table td[data-col="description"]::before {
+      display: none;
+    }
+    .doc-table tr[id]:target {
+      background: var(--doc-accent-soft);
+    }
+    .doc-table tr[id]:target td {
+      background: none;
+    }
+  }
+</style>

@@ -1,0 +1,6 @@
+// Points de rupture partagés.
+// Dans un composant : <style lang="scss"> @use "../styles/breakpoints" as *; </style>
+// Ce fichier ne produit aucun CSS : il ne contient que des variables.
+$bp-sm: 40rem; //  640px
+$bp-md: 56rem; //  896px
+$bp-lg: 72rem; // 1152px

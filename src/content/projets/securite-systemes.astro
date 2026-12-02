@@ -1,0 +1,35 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Droits sudo et chiffrement",
+  resume: "TP de sécurité des systèmes : délégation des droits sudo sous Linux (rendu en mars 2026), chiffrement des données, challenges du FCSC et cours Cisco.",
+  technologies: ["Linux", "sudo", "Chiffrement", "CTF"],
+  categorie: "Cybersécurité",
+  type: "exercices",
+  contexte: "BTS SIO 1, travaux pratiques du bloc 3",
+  annee: 2026,
+  date: "2026-03-16",
+  ordre: 3,
+};
+---
+
+<h2>Présentation</h2>
+<p>Les travaux pratiques du bloc 3 (cybersécurité) en fin de première année.</p>
+
+<h2>Délégation des droits sudo</h2>
+<p>
+  Sur une machine Linux, décider qui peut lancer quelle commande avec les droits d’administrateur grâce à <Terme
+    >sudo</Terme
+  >, au lieu de donner le mot de passe root à tout le monde. J’ai rendu mon compte rendu le 16 mars 2026.
+</p>
+
+<h2>Autres activités du cours</h2>
+<ul>
+  <li>un TP sur le <Terme>chiffrement</Terme> des données ;</li>
+  <li>des épreuves du France Cybersecurity Challenge (FCSC), un <Terme>CTF</Terme> national ;</li>
+  <li>le cours « Introduction to Cybersecurity » de Cisco Networking Academy ;</li>
+  <li>un débat sur l’intelligence artificielle.</li>
+</ul>
+<p>Seul le TP sudo a un rendu déposé sur Moodle ; les autres activités se faisaient en cours.</p>

@@ -1,0 +1,131 @@
+---
+import Apercu from "../apercus.astro";
+import {
+  composants,
+  usagesReels,
+  lienFichier,
+  nomCourt,
+  tableChamps,
+  listeFichiers,
+  adressePage,
+  blocCode,
+  blocDesign,
+  blocHistorique,
+  blocOrigine,
+  type PageDoc,
+  type SousPage,
+} from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Composants",
+  menu: "Vue d’ensemble",
+  groupe: "Composants",
+  ordre: 0,
+};
+/** Une page par composant : /docs/composants/<Nom>/ (aussi dans le menu) */
+export const sousPages: SousPage[] = composants.map((c) => ({ slug: c.nom, titre: c.nom, groupe: "Composants" }));
+
+interface Props {
+  /** Nom du composant affiché (vide : la liste) */
+  detail?: string;
+}
+const composant = composants.find((c) => c.nom === Astro.props.detail);
+const exemplesReels = composant ? usagesReels(composant.nom) : [];
+---
+
+{!composant && (
+  <>
+<p class="docs__intro">Les briques d’affichage de <code>src/components/</code>. Un composant ajouté dans ce dossier apparaît ici tout seul.</p>
+<div class="cartes">
+  {composants.map((c) => (
+    <a class="carte" href={c.url}>
+      <strong>{c.nom}</strong>
+      <span>{c.role || "Pas encore de description."}</span>
+      <span class="carte__meta">{c.props.length} paramètre(s) · utilisé dans {c.utilisePar.length} fichier(s)</span>
+    </a>
+  ))}
+</div>
+<h2>Documenter un nouveau composant</h2>
+<ol class="etapes">
+  <li>Créez le fichier dans <code>src/components/</code>.</li>
+  <li>En haut du frontmatter, un commentaire <code>/** … */</code> qui dit à quoi il sert ; la première phrase devient son résumé.</li>
+  <li>Dans ce commentaire, une ligne d’exemple qui commence par <code>&lt;</code>.</li>
+  <li>Un <code>interface Props</code> avec un commentaire <code>/** … */</code> au-dessus de chaque paramètre.</li>
+  <li>Les styles avec les variables de <code>tokens.scss</code> (<code>var(--accent)</code>…), jamais de couleur en dur : la partie « Design » de sa page le vérifie.</li>
+  <li>Les valeurs par défaut dans <code>const &#123; a = 1 &#125; = Astro.props</code>.</li>
+  <li>Facultatif : un aperçu en direct, dans <code>src/dev/apercus.astro</code>.</li>
+</ol>
+<pre class="code"><code>{`---
+/**
+ * Encadré d'information.
+ *   <Note type="attention">Texte</Note>
+ */
+interface Props {
+  /** "info" ou "attention" */
+  type?: "info" | "attention";
+}
+const { type = "info" } = Astro.props;
+---`}</code></pre>
+  </>
+)}
+
+{composant && (
+  <>
+<p class="docs__intro">{composant.role || <span class="manque">Pas encore de commentaire /** … */ en haut du fichier.</span>}</p>
+<p class="petit"><code>{composant.chemin}</code> · {composant.lignes} lignes</p>
+<Fragment set:html={blocOrigine(composant.chemin)} />
+{composant.description.slice(1).map((p) => <p>{p}</p>)}
+
+{composant.exemples.length > 0 && (
+  <>
+    <h2>Utilisation</h2>
+    <pre class="code"><code>{`---\nimport ${composant.nom} from "../components/${composant.nom}.astro";\n---\n\n${composant.exemples.join("\n")}`}</code></pre>
+  </>
+)}
+
+{exemplesReels.length > 0 && (
+  <>
+    <h2>Exemples réels dans le site</h2>
+    <p class="petit muted">Tel qu’il est écrit dans les fichiers qui l’utilisent ({exemplesReels.length}{exemplesReels.length > 6 && ", les 6 premiers"}).</p>
+    {exemplesReels.slice(0, 6).map((e) => (
+      <figure class="exemple">
+        <figcaption><a href={lienFichier(e.fichier)}><code>{nomCourt(e.fichier)}</code></a></figcaption>
+        <pre class="code"><code>{e.extrait}</code></pre>
+      </figure>
+    ))}
+  </>
+)}
+
+<h2>Paramètres</h2>
+{composant.props.length > 0 ? <Fragment set:html={tableChamps(composant.props, true)} /> : <p class="muted">Aucun paramètre.</p>}
+
+<h2>Slots</h2>
+{composant.slots.length > 0 ? (
+  <ul class="liste">{composant.slots.map((s) => <li><code>{s === "défaut" ? "<slot />" : `<slot name="${s}" />`}</code>{s === "défaut" ? " : le contenu placé entre les balises" : ` : contenu avec slot="${s}"`}</li>)}</ul>
+) : <p class="muted">Aucun slot : le composant n’affiche que ses paramètres.</p>}
+
+<h2>Aperçu</h2>
+<div class="apercu"><Apercu nom={composant.nom} /></div>
+
+<h2>Où il est utilisé</h2>
+<Fragment set:html={listeFichiers(composant.utilisePar)} />
+{composant.pages.length > 0 && (
+  <p class="petit muted">
+    Pages publiques concernées :{" "}
+    {composant.pages.map((p, i) => {
+      const adresse = p.startsWith("src/content/") ? lienFichier(p) : adressePage(p);
+      return <>{i > 0 && ", "}{adresse.includes("<") ? <code>{adresse}</code> : <a href={adresse}><code>{adresse}</code></a>}</>;
+    })}
+  </p>
+)}
+
+<h2>Il utilise</h2>
+<Fragment set:html={listeFichiers(composant.importe)} />
+
+<Fragment set:html={blocDesign(composant.code)} />
+
+<Fragment set:html={blocHistorique(composant.chemin)} />
+
+<Fragment set:html={blocCode(composant)} />
+  </>
+)}

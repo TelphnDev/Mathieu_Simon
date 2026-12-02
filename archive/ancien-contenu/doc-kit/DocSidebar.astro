@@ -1,0 +1,343 @@
+---
+// src/components/doc/DocSidebar.astro
+// Navigation de la doc, toujours visible dans les sous-pages :
+//   - lien de retour vers la liste
+//   - recherche d'une page + liste déroulante de catégorie
+//   - les catégories (titres bien visibles) et leurs pages
+// Une page rangée dans plusieurs catégories apparaît dans chacune (« aussi ici » dans les secondaires).
+// Sous la page courante, le sommaire de ses sections est ajouté par le script de ce fichier.
+import { base, getDocPages, groupForSidebar } from "./doc";
+import { DOC_LABEL, DOC_LIST_PATH, DOC_STATUS_LABELS } from "./doc";
+import "./doc.css";
+
+const groups = groupForSidebar(await getDocPages());
+const here = Astro.url.pathname.replace(/\/$/, "");
+---
+
+<aside class="doc-nav" id="doc-nav" data-doc-nav aria-label={`Pages de ${DOC_LABEL.toLowerCase()}`}>
+  <a class="doc-nav__home" href={`${base}${DOC_LIST_PATH}`}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+    {DOC_LABEL}
+  </a>
+
+  <div class="doc-nav__tools">
+    <input class="doc-input doc-nav__search" type="search" placeholder="Chercher une page…" aria-label="Chercher une page" data-nav-search />
+    <select class="doc-select doc-nav__cat-select" data-nav-cat aria-label="Afficher une seule catégorie">
+      <option value="">Toutes les catégories</option>
+      {groups.map((group) => <option value={group.name}>{group.name}</option>)}
+    </select>
+  </div>
+
+  {groups.map((group) => (
+    <section class="doc-nav__group" data-nav-group={group.name}>
+      <h2 class="doc-nav__heading">
+        <span class="doc-nav__dot" aria-hidden="true"></span>
+        <span class="doc-nav__title">{group.name}</span>
+        <span class="doc-nav__count">{group.items.length}</span>
+      </h2>
+      <ul class="doc-nav__list">
+        {group.items.map(({ page, secondary }) => {
+          const current = page.url === here;
+          return (
+            <li data-text={`${page.title} ${group.name}`.toLowerCase()}>
+              <a
+                class:list={["doc-nav__link", { "is-current": current }]}
+                href={page.url}
+                aria-current={current ? "page" : undefined}
+              >
+                <span class="doc-nav__name">{page.title}</span>
+                {secondary && <span class="doc-nav__also">aussi ici</span>}
+                {page.status && page.status !== "stable" && (
+                  <span class="doc-nav__status" data-status={page.status}>{DOC_STATUS_LABELS[page.status] ?? page.status}</span>
+                )}
+              </a>
+              {current && !secondary && <ul class="doc-toc" data-doc-toc hidden></ul>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+
+  <p class="doc-nav__empty" data-nav-empty hidden>Aucune page ne correspond.</p>
+</aside>
+
+<script>
+  const getNav = () => document.getElementById("doc-nav")!;
+
+  // ── Recherche : cache les pages qui ne correspondent pas, puis les catégories vides ──
+  document.addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement;
+    if (!input.matches("[data-nav-search]")) return;
+
+    const nav = getNav();
+    const query = input.value.trim().toLowerCase();
+    let visible = 0;
+
+    nav.querySelectorAll<HTMLElement>("li[data-text]").forEach((li) => {
+      li.hidden = !li.dataset.text!.includes(query);
+      if (!li.hidden) visible++;
+    });
+    nav.querySelectorAll<HTMLElement>("[data-nav-group]").forEach((group) => {
+      group.hidden = !group.querySelector("li[data-text]:not([hidden])");
+    });
+    nav.querySelector<HTMLElement>("[data-nav-empty]")!.hidden = visible > 0;
+  });
+
+  // ── Liste de catégories : n'afficher qu'une catégorie ──
+  document.addEventListener("change", (event) => {
+    const select = event.target as HTMLSelectElement;
+    if (!select.matches("[data-nav-cat]")) return;
+
+    getNav().querySelectorAll<HTMLElement>("[data-nav-group]").forEach((group) => {
+      group.toggleAttribute("data-cat-off", !!select.value && group.dataset.navGroup !== select.value);
+    });
+  });
+
+  // ── Sommaire de la page courante : une entrée par DocSection ──
+  function buildToc() {
+    const list = document.querySelector<HTMLElement>("[data-doc-toc]");
+    if (!list) return;
+
+    list.replaceChildren();
+    const sections = document.querySelectorAll<HTMLElement>("[data-doc-section]");
+    sections.forEach((section) => {
+      const item = document.createElement("li");
+      item.dataset.level = section.dataset.level ?? "2";
+      item.innerHTML = `<a href="#${section.id}">${section.dataset.title ?? section.id}</a>`;
+      list.append(item);
+    });
+    list.hidden = sections.length === 0;
+    markCurrentSection();
+  }
+
+  // La section qui passe sous le header est mise en avant dans le sommaire
+  function markCurrentSection() {
+    const sections = [...document.querySelectorAll<HTMLElement>("[data-doc-section]")];
+    let current = sections[0]?.id;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > 140) break;
+      current = section.id;
+    }
+    document.querySelectorAll<HTMLAnchorElement>("[data-doc-toc] a").forEach((link) => {
+      link.classList.toggle("is-active", link.hash === `#${current}`);
+    });
+  }
+
+  let waiting = false;
+  window.addEventListener("scroll", () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      markCurrentSection();
+      waiting = false;
+    });
+  }, { passive: true });
+
+  buildToc();
+  document.addEventListener("astro:page-load", buildToc);
+</script>
+
+<style>
+  .doc-nav {
+    position: sticky;
+    top: var(--doc-header-offset, 88px);
+    max-height: calc(100vh - var(--doc-header-offset, 88px) - 1rem);
+    overflow-y: auto;
+    padding: 0 1rem 1rem 0;
+    border-right: 1px solid var(--doc-border);
+    scrollbar-width: thin;
+  }
+
+  .doc-nav__home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--doc-muted);
+  }
+  .doc-nav__home svg {
+    width: 16px;
+    height: 16px;
+  }
+  .doc-nav__home:hover {
+    color: var(--doc-accent-text);
+  }
+
+  .doc-nav__tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.4rem;
+  }
+  .doc-nav__search {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+  .doc-nav__cat-select {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+
+  /* Catégories : titre net, avec marqueur et compteur */
+  .doc-nav__group {
+    margin: 0 0 1.5rem;
+  }
+  .doc-nav__group[data-cat-off] {
+    display: none;
+  }
+  .doc-nav__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.5rem;
+    padding: 0 0 0.45rem;
+    border-bottom: 2px solid var(--doc-accent);
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--doc-text);
+  }
+  .doc-nav__dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    background: var(--doc-accent);
+  }
+  .doc-nav__title {
+    flex: 1;
+    min-width: 0;
+  }
+  .doc-nav__count {
+    min-width: 22px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--doc-accent-soft);
+    color: var(--doc-accent-text);
+  }
+
+  .doc-nav__list,
+  .doc-toc {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .doc-nav__list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .doc-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 7px 10px 7px 12px;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--doc-radius-sm) var(--doc-radius-sm) 0;
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    color: var(--doc-text);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .doc-nav__name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .doc-nav__link:hover {
+    background: var(--doc-faint);
+  }
+  .doc-nav__link.is-current {
+    background: var(--doc-accent-soft);
+    border-left-color: var(--doc-accent);
+    color: var(--doc-accent-text);
+    font-weight: 700;
+  }
+  .doc-nav__also {
+    flex: none;
+    font-size: 0.68rem;
+    font-style: italic;
+    color: var(--doc-muted);
+  }
+  .doc-nav__status {
+    flex: none;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: var(--doc-faint);
+    color: var(--doc-muted);
+  }
+  .doc-nav__status[data-status="wip"] {
+    color: var(--doc-warn);
+    background: var(--doc-warn-bg);
+  }
+  .doc-nav__status[data-status="deprecated"] {
+    color: var(--doc-danger);
+    background: var(--doc-danger-bg);
+  }
+  .doc-nav__empty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--doc-muted);
+  }
+
+  /* Sommaire de la page courante (rempli par le script de ce fichier) */
+  .doc-toc {
+    margin: 2px 0 6px 15px;
+    padding-left: 10px;
+    border-left: 1px solid var(--doc-border);
+  }
+  .doc-toc :global(li[data-level="3"]) {
+    padding-left: 12px;
+  }
+  .doc-toc :global(a) {
+    display: block;
+    padding: 3px 8px;
+    border-radius: var(--doc-radius-sm);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-decoration: none;
+    color: var(--doc-muted);
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+  .doc-toc :global(a:hover) {
+    color: var(--doc-text);
+  }
+  .doc-toc :global(a.is-active) {
+    color: var(--doc-accent-text);
+    background: var(--doc-accent-soft);
+    font-weight: 600;
+  }
+
+  /* Mobile : fermé par défaut, ouvert par le bouton de DocPage */
+  @media (max-width: 959px) {
+    .doc-nav {
+      display: none;
+      position: static;
+      max-height: none;
+      padding: 1rem;
+      border: 1px solid var(--doc-border);
+      border-radius: var(--doc-radius);
+      background: var(--doc-surface);
+    }
+    .doc-nav[data-open="true"] {
+      display: block;
+    }
+  }
+</style>

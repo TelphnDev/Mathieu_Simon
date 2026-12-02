@@ -1,0 +1,130 @@
+---
+/** Page À propos : présentation (src/data/site.ts) et chronologie du parcours (src/data/parcours.ts). */
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import { personne, presentation } from "../data/site";
+import { parcours } from "../data/parcours";
+import { idPersonne } from "../utils";
+
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+
+// Indique aux moteurs et aux agents IA que cette page présente une personne
+const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.site) }, inLanguage: "fr" }];
+---
+
+<Layout
+  title="À propos : parcours et formation"
+  description="Mathieu SIMON, à Colmar : un bac pro Systèmes Numériques, un BTS SIO, un stage chez Alsace Up’ Intérim et des projets web en PHP et MySQL."
+  breadcrumb={[{ name: "À propos", path: "/a_propos/" }]}
+  schema={schema}
+>
+  <PageHeader
+    eyebrow="Présentation"
+    title="À propos"
+    accent="de moi"
+    intro={`Je vis à ${personne.ville} (${personne.region}) et j’ai un ${personne.diplome.replace(/^Bac/, "bac")}.`}
+  />
+
+  <Section title="Présentation" id="presentation">
+    <div class="prose story">
+      {presentation.paragraphes.map((p) => <p>{p}</p>)}
+    </div>
+  </Section>
+
+  <Section title="Chronologie" id="chronologie">
+    <ol class="timeline">
+      {
+        parcours.map((etape) => (
+          <li class="timeline__item">
+            <p class="timeline__period">{etape.periode}</p>
+            <div class="timeline__content">
+              <h3>{etape.titre}</h3>
+              {etape.lieu && <p class="timeline__place">{etape.lieu}</p>}
+              <p class="timeline__text">{etape.description}</p>
+              {etape.lien && (
+                <p class="timeline__link">
+                  <a
+                    href={etape.lien.href}
+                    {...(isExternal(etape.lien.href) ? { target: "_blank", rel: "noopener" } : {})}
+                  >
+                    {etape.lien.label}
+                  </a>
+                </p>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+</Layout>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .story {
+    font-size: var(--text-md);
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+
+    p:first-child {
+      color: var(--ink);
+    }
+
+    p + p {
+      color: var(--ink-muted);
+    }
+  }
+
+  .timeline {
+    padding: 0;
+    list-style: none;
+  }
+
+  .timeline__item {
+    display: grid;
+    gap: var(--space-2) var(--column-gap);
+    padding-block: var(--space-5);
+    border-bottom: var(--rule-width) solid var(--rule);
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+  }
+
+  .timeline__period {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline__content {
+    display: grid;
+    gap: var(--space-2);
+    max-width: var(--measure);
+
+    h3 {
+      font-size: var(--text-md);
+      letter-spacing: -0.015em;
+    }
+  }
+
+  .timeline__place {
+    font-size: var(--text-sm);
+    color: var(--accent);
+  }
+
+  .timeline__text {
+    color: var(--ink-muted);
+  }
+
+  .timeline__link {
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+</style>

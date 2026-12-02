@@ -1,0 +1,51 @@
+/**
+ * /llms.txt : résumé du site en texte simple pour les agents et assistants IA
+ * (format proposé sur llmstxt.org). Généré au build depuis src/data/ et src/content/ :
+ * il se met à jour tout seul quand un projet ou un stage est ajouté.
+ */
+import type { APIRoute } from "astro";
+import { personne, presentation, navigation, liens, cv } from "../data/site";
+import { projets, dateProjet } from "../data/projets";
+import { stages, periode } from "../data/stages";
+import { veille } from "../data/veille";
+import { competences } from "../data/competences";
+import { cvGenere } from "../data/cv";
+
+export const GET: APIRoute = ({ site }) => {
+  const url = (chemin: string) => new URL(chemin, site).href;
+  const lignes = [
+    `# ${personne.nomComplet}`,
+    "",
+    `> ${presentation.accroche}`,
+    "",
+    `${personne.profil}. ${personne.ville}, ${personne.region}, ${personne.pays}. Site en français.`,
+    "",
+    "## Pages",
+    ...navigation.map((n) => `- [${n.label}](${url(n.href)})`),
+    ...(cvGenere ? [] : [`- [CV en PDF](${url(cv.fichier)})`]),
+    "",
+    "## Projets",
+    ...projets.map(
+      (p) =>
+        `- [${p.titre}](${url(p.url)}) : ${p.resume} Technologies : ${p.technologies.join(", ")}. ${p.cadre === "personnel" ? "Projet personnel" : p.contexte}, ${dateProjet(p)}.` +
+        (p.depot ? ` Code : ${p.depot}` : ""),
+    ),
+    "",
+    "## Stages",
+    ...stages.map((s) => `- [Stage chez ${s.entreprise}](${url(s.url)}) (${s.ville}, ${periode(s).toLowerCase()}) : ${s.resume}`),
+    "",
+    "## Compétences",
+    ...competences.map((g) => `- ${g.titre} : ${g.elements.map((e) => e.nom).join(", ")}`),
+    "",
+    "## Veille technologique",
+    `- [${veille.titre}](${url("/veille/")}) : ${veille.problematique}`,
+    "",
+    "## Contact",
+    ...(personne.email ? [`- E-mail : ${personne.email}`] : []),
+    ...(personne.telephone ? [`- Téléphone : ${personne.telephone}${personne.noteTelephone ? ` (${personne.noteTelephone})` : ""}`] : []),
+    ...liens.map((l) => `- ${l.label} : ${l.url}`),
+    `- [Page contact](${url("/contact/")}) : le formulaire prépare un e-mail dans la messagerie du visiteur (outil WebMCP « preparer_email »).`,
+    "",
+  ];
+  return new Response(lignes.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+};

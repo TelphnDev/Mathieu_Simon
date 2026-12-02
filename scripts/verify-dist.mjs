@@ -1,0 +1,120 @@
+/**
+ * Contrôles du build (dist/) avant déploiement sur GitHub Pages.
+ * Aucune dépendance. Usage : npm run build && npm run verify
+ *
+ * Vérifie : 404.html, CNAME, robots.txt, sitemap, absence des pages de dev,
+ * métadonnées de chaque page (title, description, canonical, h1 unique),
+ * liens internes et ressources (src/href) qui pointent vers un fichier existant,
+ * attribut alt sur chaque image, un seul <Terme> par mot et par page.
+ */
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const DIST = join(process.cwd(), "dist");
+const SITE = "https://mathieu-simon.fr";
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+if (!existsSync(DIST)) {
+  console.error("dist/ introuvable : lancez d'abord npm run build");
+  process.exit(1);
+}
+
+const walk = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+const files = walk(DIST).map((f) => relative(DIST, f).replace(/\\/g, "/"));
+const htmlFiles = files.filter((f) => f.endsWith(".html"));
+
+// Fichiers attendus
+for (const f of ["404.html", "CNAME", "robots.txt", "llms.txt", "sitemap-index.xml", "favicon.svg", "og.png", "site.webmanifest"]) {
+  if (!files.includes(f)) fail(`Fichier manquant : ${f}`);
+}
+if (files.includes("CNAME") && readFileSync(join(DIST, "CNAME"), "utf8").trim() !== new URL(SITE).host) {
+  fail("CNAME ne contient pas le bon domaine");
+}
+if (files.includes("robots.txt") && !readFileSync(join(DIST, "robots.txt"), "utf8").includes(`${SITE}/sitemap-index.xml`)) {
+  fail("robots.txt ne référence pas le sitemap");
+}
+
+// Pages de développement absentes
+for (const dev of ["docs", "list", "components"]) {
+  if (files.some((f) => f === `${dev}.html` || f.startsWith(`${dev}/`))) fail(`Page de développement présente en production : /${dev}`);
+}
+// … ni aucun morceau de la doc (src/dev/) dans le HTML, le JS ou le CSS publiés
+for (const f of files.filter((f) => /\.(html|js|css)$/.test(f))) {
+  const texte = readFileSync(join(DIST, f), "utf8");
+  if (/\(doc dev\)|docs__aside|src\/dev\/|EntreeDevlog|imports-github/.test(texte)) fail(`${f} contient du code de la documentation de développement`);
+}
+
+// Sitemap
+const sitemap = files.filter((f) => f.startsWith("sitemap-") && f !== "sitemap-index.xml").map((f) => readFileSync(join(DIST, f), "utf8")).join("");
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+if (sitemapUrls.some((u) => u.includes("/404"))) fail("La 404 ne doit pas être dans le sitemap");
+for (const u of sitemapUrls) {
+  const path = new URL(u).pathname;
+  if (!files.includes(`${path.replace(/^\//, "")}index.html`)) fail(`Sitemap : ${u} ne correspond à aucune page`);
+}
+
+// Pages HTML
+const titles = new Map();
+const descriptions = new Map();
+const exists = (path) => {
+  const clean = path.replace(/^\//, "");
+  return files.includes(clean) || files.includes(`${clean}index.html`) || files.includes(`${clean}/index.html`);
+};
+
+for (const file of htmlFiles) {
+  const html = readFileSync(join(DIST, file), "utf8");
+  const isRedirect = /http-equiv="refresh"/.test(html);
+  if (isRedirect) continue;
+
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+  const noindex = /<meta name="robots" content="noindex/.test(html);
+
+  if (!title) fail(`${file} : <title> manquant`);
+  if (!description) fail(`${file} : meta description manquante`);
+  if (!/<html lang="fr"/.test(html)) fail(`${file} : attribut lang manquant`);
+  if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${file} : il doit y avoir exactement un <h1>`);
+  if (!noindex && !/<link rel="canonical" href="https:\/\/mathieu-simon\.fr\//.test(html)) fail(`${file} : canonical manquant`);
+  if (!/<meta property="og:image" content="https:/.test(html)) fail(`${file} : og:image absolue manquante`);
+  if (file === "404.html" && !noindex) fail("404.html doit être en noindex");
+
+  if (title) titles.set(title, [...(titles.get(title) ?? []), file]);
+  if (description) descriptions.set(description, [...(descriptions.get(description) ?? []), file]);
+
+  for (const img of html.match(/<img\b[^>]*>/g) ?? []) {
+    // alt="" (image décorative) est minifié en « alt » seul : les deux sont valides
+    if (!/\balt(="|[\s/>])/.test(img)) fail(`${file} : image sans attribut alt`);
+  }
+
+  // <Terme> : seulement à la première apparition du mot dans la page
+  const termes = [...html.matchAll(/class="terme__def"[^>]*><strong>([^<]+)<\/strong>/g)].map((m) => m[1].toLowerCase());
+  for (const t of new Set(termes.filter((t, i) => termes.indexOf(t) !== i))) fail(`${file} : <Terme>${t}</Terme> utilisé plusieurs fois`);
+
+  // Liens et ressources internes
+  for (const [, attr] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    if (/^(https?:|mailto:|tel:|#|data:)/.test(attr)) continue;
+    const path = attr.split("#")[0].split("?")[0];
+    if (!path) continue;
+    if (!path.startsWith("/")) {
+      fail(`${file} : lien relatif "${attr}" (utiliser un chemin absolu)`);
+      continue;
+    }
+    if (!exists(path)) fail(`${file} : lien cassé ${attr}`);
+    else if (!path.includes(".") && !path.endsWith("/")) fail(`${file} : lien sans slash final ${attr}`);
+  }
+}
+
+for (const [t, list] of titles) if (list.length > 1) fail(`Titre dupliqué "${t}" : ${list.join(", ")}`);
+for (const [d, list] of descriptions) if (list.length > 1) fail(`Description dupliquée : ${list.join(", ")}`);
+
+// Résultat
+if (errors.length) {
+  console.error(`✗ ${errors.length} problème(s) dans dist/ :\n- ${errors.join("\n- ")}`);
+  process.exit(1);
+}
+console.log(`✓ dist/ vérifié : ${htmlFiles.length} fichiers HTML, ${sitemapUrls.length} URL dans le sitemap, aucun problème.`);

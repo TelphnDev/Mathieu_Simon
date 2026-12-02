@@ -1,0 +1,40 @@
+---
+import { projets, projetsEnAvant } from "../../data/projets";
+import { lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Score des projets",
+  menu: "Score",
+  groupe: "Contenu",
+  ordre: 1,
+  resume: "La formule et le détail du calcul pour chaque projet.",
+};
+---
+
+<p class="docs__intro">Le score range les projets de l’accueil. Il est calculé au build, à partir du lien <code>depot</code> de chaque projet.</p>
+<pre class="code"><code>score = (commits + 3 × étoiles + 5 × forks + 2 × abonnés ÷ projets du même dépôt) × multiplicateur + bonus</code></pre>
+<ul class="liste">
+  <li><strong>commits</strong> : ceux du dossier indiqué dans le lien (ou du dépôt entier), seulement ceux du compte <code>auteur</code> pour un dépôt d’équipe ;</li>
+  <li><strong>étoiles, forks, abonnés</strong> : l’influence du dépôt, partagée entre les projets qui pointent vers le même dépôt ;</li>
+  <li><strong>multiplicateur</strong> et <strong>bonus</strong> : réglés à la main dans le fichier du projet ;</li>
+  <li><code>accueil: "toujours"</code> épingle un projet sur l’accueil, <code>accueil: "jamais"</code> l’en exclut, quel que soit le score.</li>
+</ul>
+<p class="petit muted">Sans réseau, le dernier résultat connu est réutilisé (cache dans <code>node_modules/.cache/scores-github.json</code>, une heure en dev). Code : <a href={lienFichier("src/data/score.ts")}>score.ts</a>.</p>
+<h2>Détail par projet</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Projet</th><th scope="col">Commits</th><th scope="col">★ / forks / abonnés</th><th scope="col">× / bonus</th><th scope="col">Score</th><th scope="col">Accueil</th></tr></thead>
+    <tbody>
+      {[...projets].sort((a, b) => b.score - a.score).map((p) => (
+        <tr>
+          <th scope="row"><a href={p.url}>{p.titre}</a></th>
+          <td>{p.stats?.commits ?? <span class="muted">pas de dépôt</span>}</td>
+          <td>{p.stats ? `${p.stats.etoiles} / ${p.stats.forks} / ${p.stats.abonnes}` : "–"}</td>
+          <td>× {p.multiplicateur}{p.bonus ? ` / ${p.bonus > 0 ? "+" : ""}${p.bonus}` : ""}</td>
+          <td><strong>{p.score}</strong></td>
+          <td>{projetsEnAvant.includes(p) ? "oui" : p.accueil === "jamais" ? "exclu" : "–"}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

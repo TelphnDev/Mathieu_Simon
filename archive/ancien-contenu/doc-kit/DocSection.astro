@@ -1,0 +1,69 @@
+---
+// src/components/doc/DocSection.astro
+// Section de page avec ancre. Chaque section apparaît automatiquement
+// dans le sommaire de la barre latérale (level 3 = sous-section indentée).
+import { md } from "./doc";
+import "./doc.css";
+
+interface Props {
+  id: string; // ancre + entrée du sommaire
+  title: string;
+  description?: string; // chapeau (mini-markdown : `code`, **gras**, [[prop]])
+  level?: 2 | 3;
+}
+
+const { id, title, description, level = 2 } = Astro.props;
+const Heading = `h${level}` as "h2" | "h3";
+---
+
+<section class="doc-section" id={id} data-doc-section data-title={title} data-level={level}>
+  <Heading class="doc-section__title">
+    {title}
+    <a class="doc-section__anchor" href={`#${id}`} aria-label={`Lien vers « ${title} »`}>#</a>
+  </Heading>
+  {description && <p class="doc-section__lead doc-md" set:html={md(description)} />}
+  <slot />
+</section>
+
+<style>
+  .doc-section {
+    margin: 0 0 3rem;
+    scroll-margin-top: var(--doc-header-offset, 88px);
+  }
+  .doc-section[data-level="3"] {
+    margin-bottom: 2.25rem;
+  }
+  .doc-section__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 0 0.75rem;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    color: var(--doc-text);
+  }
+  .doc-section[data-level="3"] > .doc-section__title {
+    font-size: 1.1rem;
+    letter-spacing: 0;
+  }
+  .doc-section__anchor {
+    font-size: 0.9em;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--doc-accent-text);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .doc-section__title:hover .doc-section__anchor,
+  .doc-section__anchor:focus-visible {
+    opacity: 0.8;
+  }
+  .doc-section__lead {
+    margin: 0 0 1.25rem;
+    max-width: 72ch;
+    line-height: 1.7;
+    color: var(--doc-muted);
+  }
+</style>

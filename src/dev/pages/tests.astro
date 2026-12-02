@@ -1,0 +1,28 @@
+---
+import { lireTests, lireDeploiement, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Tests et déploiement",
+  groupe: "Outils",
+  ordre: 1,
+  resume: "Ce que vérifient les tests et le déploiement.",
+};
+
+const tests = lireTests();
+const deploiement = lireDeploiement();
+---
+
+<p class="docs__intro"><code>npm run validate</code> enchaîne le contrôle des types, le build, la vérification de <code>dist/</code> et ces tests dans un vrai navigateur.</p>
+<h2>Vérification du build (<code>npm run verify</code>)</h2>
+<p>{tests.controles}</p>
+<h2>Tests navigateur (<code>npm test</code>)</h2>
+<p class="petit muted">Lus dans <code>tests/e2e.mjs</code>. « chaque page » = toutes les pages du site, une par une.</p>
+{tests.parties.map((p) => (
+  <>
+    <h3 class="sous-titre">{p.titre} ({p.tests.length})</h3>
+    <ul class="liste">{p.tests.map((x) => <li>{x}</li>)}</ul>
+  </>
+))}
+<h2>Déploiement</h2>
+<p>Fichier <code>.github/workflows/deploy.yml</code>. Déclencheur : <code>{deploiement.declencheur}</code>.</p>
+<ol class="etapes">{deploiement.etapes.map((e) => <li>{e}</li>)}</ol>

@@ -1,0 +1,20 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Festival du livre de Colmar 2026</ion-title>
+    <ion-buttons slot="end">
+      <!-- Logo du lycée en haut à droite -->
+      <img class="logo-lycee" src="assets/logo-lycee-camille-see.png" alt="Lycée Camille Sée Colmar">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>    
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">accueil</ion-title>
+    </ion-toolbar>
+  </ion-header>
+  <app-annonces></app-annonces>
+  <img src="assets/afficheFdlc2026.jpg" alt="Affiche du festival du livre de Colmar 2026" loading="lazy">
+</ion-content>

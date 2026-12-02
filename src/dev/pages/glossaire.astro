@@ -1,0 +1,32 @@
+---
+import { glossaire } from "../../data/glossaire";
+import { usagesTermes, lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Glossaire",
+  groupe: "Contenu",
+  ordre: 4,
+  resume: `${Object.keys(glossaire).length} termes : définitions des infobulles et fiches qui les utilisent.`,
+};
+
+const usages = usagesTermes();
+---
+
+<p class="docs__intro">Les définitions des infobulles, dans <a href={lienFichier("src/data/glossaire.ts")}>glossaire.ts</a>. Composant : <a href="/docs/composants/Terme/">Terme</a>.</p>
+<pre class="code"><code>{`<Terme>MCD</Terme>
+<Terme mot="requête préparée">requêtes préparées</Terme>  ← texte différent de la clé`}</code></pre>
+<p class="petit muted">Un mot absent du glossaire bloque le build avec un message clair. Règle : seulement à la première apparition du mot dans une fiche.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Mot</th><th scope="col">Définition</th><th scope="col">Utilisé dans</th></tr></thead>
+    <tbody>
+      {Object.entries(glossaire).map(([mot, def]) => (
+        <tr>
+          <th scope="row">{mot}</th>
+          <td>{def}</td>
+          <td class="petit">{(usages.get(mot.toLowerCase()) ?? []).join(", ") || <span class="muted">pas encore utilisé</span>}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

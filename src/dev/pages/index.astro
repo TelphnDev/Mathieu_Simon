@@ -1,0 +1,75 @@
+---
+import pkg from "../../../package.json";
+import type { PageDoc, ResumePage } from "../docs-lecture";
+
+export const page: PageDoc = { titre: "Documentation", menu: "Accueil", groupe: "Démarrer", ordre: 0 };
+
+interface Props {
+  /** Toutes les sous-pages (pour les cartes) */
+  pages: ResumePage[];
+}
+const cartes = Astro.props.pages.filter((p) => p.page.resume);
+
+const commandes: Record<string, string> = {
+  dev: "Lance le site en local avec rechargement automatique (et cette documentation).",
+  build: "Construit le site statique dans dist/ (sans /docs).",
+  preview: "Sert dist/ en local pour vérifier le build.",
+  check: "Vérifie les types TypeScript et les fichiers .astro.",
+  verify: "Contrôle les fichiers de dist/ (liens, balises, poids, absence de /docs).",
+  test: "Tests dans un vrai navigateur (Chrome installé).",
+  validate: "Tout à la suite : check, build, verify, test. À lancer avant de publier.",
+  audit: "Build puis audit (accessibilité, SEO, performances).",
+  exporter: "Donne des composants à quelqu’un : affiche les lignes à lui envoyer, ou les copie dans un dossier (--dossier).",
+  importer: "Récupère des composants d’un autre dépôt GitHub, ou met à jour ceux déjà importés, sans écraser vos retouches.",
+};
+---
+
+<p class="docs__intro">
+  Cette documentation se construit toute seule à partir du code. Elle n’existe qu’en développement : elle n’est pas dans
+  <code>dist/</code> et n’est pas publiée.
+</p>
+<h2>Y accéder</h2>
+<ol class="etapes">
+  <li>Ouvrez un terminal dans le dossier du projet.</li>
+  <li>Lancez <code>npm run dev</code>.</li>
+  <li>
+    Ouvrez <a href="/docs/">http://localhost:4321/docs/</a>. Depuis un téléphone sur le même Wi-Fi : l’adresse « Network »
+    affichée par le terminal, suivie de <code>/docs/</code>.
+  </li>
+</ol>
+<p class="petit muted">
+  La page est ajoutée par l’intégration <code>dev-pages</code> de <code>astro.config.mjs</code>, seulement quand la commande
+  est <code>dev</code>. <code>npm run verify</code> et les tests échouent si <code>/docs</code> se retrouve dans le build.
+</p>
+
+<h2>Rubriques</h2>
+<div class="cartes">
+  {cartes.map((p) => <a class="carte" href={p.url}><strong>{p.page.menu ?? p.page.titre}</strong><span>{p.page.resume}</span></a>)}
+</div>
+
+<h2>Modifier cette doc</h2>
+<p>
+  Une sous-page = un fichier de <code>src/dev/pages/</code>, du même nom que l’adresse : <code>/docs/score/</code> est
+  <code>src/dev/pages/score.astro</code>, cette page est <code>index.astro</code>. Pour en ajouter une, copiez
+  <code>_modele.astro</code> : elle entre seule dans le menu (<a href="/docs/recettes/#r-doc">recette</a>).
+</p>
+
+<h2>Commandes</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Commande</th><th scope="col">Rôle</th><th scope="col">Exécute</th></tr></thead>
+    <tbody>
+      {
+        Object.entries(pkg.scripts)
+          .filter(([n]) => n !== "astro")
+          .map(([nom, cmd]) => (
+            <tr>
+              <th scope="row"><code>npm run {nom}</code></th>
+              <td>{commandes[nom] ?? "–"}</td>
+              <td class="muted"><code>{cmd}</code></td>
+            </tr>
+          ))
+      }
+    </tbody>
+  </table>
+</div>

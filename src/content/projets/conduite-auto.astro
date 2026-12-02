@@ -1,0 +1,43 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+import liste from "../../assets/projets/resultat_conduiteAuto.png";
+import eleve from "../../assets/projets/conduiteAuto_eleve.png";
+import ajout from "../../assets/projets/conduiteAuto_ajout.png";
+
+export const infos: ProjetInfos = {
+  titre: "Conduite Auto",
+  resume: "Application web de gestion des élèves et des leçons d’une auto-école.",
+  technologies: ["PHP", "MySQL", "SQL", "Sessions PHP", "Bootstrap 5", "HTML"],
+  categorie: "Développement web",
+  contexte: "BTS SIO 1, travaux pratiques",
+  annee: 2026,
+  date: "2026-04-08",
+  ordre: 2,
+  depot: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/conduiteAutoVersionEleve2026",
+  images: [
+    { src: liste, alt: "Page « Liste des élèves » de Conduite Auto, six fiches élèves avec âge, adresse et lien vers leurs leçons" },
+    { src: eleve, alt: "Fiche d’un élève de Conduite Auto avec la liste de ses leçons" },
+    { src: ajout, alt: "Formulaire d’ajout d’un élève dans Conduite Auto" },
+  ],
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Version « élève » d’un sujet de travaux pratiques : une base <Terme>MySQL</Terme> (tables élève et leçon) et des pages
+  <Terme>PHP</Terme> qui la consultent et la modifient. L’en-tête, la navigation et l’accès à la base sont factorisés
+  dans des fichiers d’inclusion.
+</p>
+<p>
+  La suppression d’une leçon passe par une page de confirmation qui garde la sélection en <Terme>session</Terme> avant
+  d’agir. Publié le 8 avril 2026 dans mon dépôt de corrections, puis repris en application Windows en C#.
+</p>
+
+<h2>Fonctionnalités</h2>
+<ul>
+  <li>liste des élèves, du plus récent au plus ancien inscrit, avec leur nombre ;</li>
+  <li>formulaire d’inscription d’un élève (identité, adresse, heures prévues) ;</li>
+  <li>fiche d’un élève avec l’historique de ses leçons ;</li>
+  <li>suppression d’une leçon avec confirmation.</li>
+</ul>

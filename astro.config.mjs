@@ -1,0 +1,156 @@
+// @ts-check
+import { defineConfig, fontProviders } from "astro/config";
+import sitemap from "@astrojs/sitemap";
+import { writeFile } from "node:fs/promises";
+import { networkInterfaces } from "node:os";
+
+/**
+ * URL de production. C'est la seule valeur à changer si le domaine change :
+ * canonical, Open Graph, sitemap, robots.txt et JSON-LD en dépendent.
+ * Domaine personnalisé servi à la racine → pas de `base`.
+ */
+const SITE = "https://mathieu-simon.fr";
+
+/**
+ * Pages réservées au développement : /docs (documentation des composants, tokens, pages)
+ * et /cv/editeur (éditeur du CV généré).
+ * Elles sont injectées UNIQUEMENT par `astro dev` : elles n'existent pas
+ * dans le build de production (aucun fichier généré dans dist/).
+ * @type {import("astro").AstroIntegration}
+ */
+const devPages = {
+  name: "dev-pages",
+  hooks: {
+    "astro:config:setup": ({ command, injectRoute }) => {
+      if (command !== "dev") return;
+      injectRoute({ pattern: "/docs/[...page]", entrypoint: "./src/dev/docs.astro" });
+      injectRoute({ pattern: "/cv/editeur", entrypoint: "./src/dev/cv-editeur.astro" });
+    },
+    // Enregistrement de l'éditeur du CV : POST /__cv écrit src/data/cv.json,
+    // POST /__cv/pdf remplace public/cv.pdf. Accepté seulement depuis cet ordinateur.
+    "astro:server:setup": ({ server }) => {
+      server.middlewares.use("/__cv", async (req, res) => {
+        // Adresses de cet ordinateur (127.0.0.1, mais aussi 192.168.x.x ou 172.x.x.x avec --host)
+        const ici = Object.values(networkInterfaces()).flat().map((i) => i?.address);
+        const local = ici.includes((req.socket.remoteAddress ?? "").replace(/^::ffff:/, ""));
+        if (req.method !== "POST" || !local) {
+          res.statusCode = req.method !== "POST" ? 405 : 403;
+          return res.end(req.method !== "POST" ? "Envoyer en POST" : "Enregistrement possible seulement depuis l'ordinateur qui lance npm run dev");
+        }
+        const morceaux = [];
+        for await (const m of req) morceaux.push(m);
+        const corps = Buffer.concat(morceaux);
+        try {
+          if (req.url === "/pdf") {
+            if (corps.subarray(0, 5).toString() !== "%PDF-" || corps.length > 10e6) throw new Error("ce fichier n'est pas un PDF (10 Mo maximum)");
+            await writeFile(new URL("./public/cv.pdf", import.meta.url), corps);
+          } else {
+            const { choix, contenu = null, empreinte = null } = JSON.parse(corps.toString("utf8"));
+            if (choix !== "genere" && choix !== "pdf") throw new Error(`choix inconnu : ${choix}`);
+            if (contenu !== null && !Array.isArray(contenu.sections)) throw new Error("contenu du CV mal formé");
+            await writeFile(new URL("./src/data/cv.json", import.meta.url), JSON.stringify({ choix, contenu, empreinte }, null, 2) + "\n");
+          }
+          res.end("ok");
+        } catch (e) {
+          res.statusCode = 400;
+          res.end(e instanceof Error ? e.message : String(e));
+        }
+      });
+    },
+  },
+};
+
+/** `astro dev` (et non build / preview) */
+const enDev = process.argv.includes("dev");
+
+/** Analyse du poids des bundles : `ANALYZE=true npm run build` → stats.html */
+const plugins = [];
+if (process.env.ANALYZE === "true") {
+  const { visualizer } = await import("rollup-plugin-visualizer");
+  plugins.push(visualizer({ filename: "stats.html", gzipSize: true, brotliSize: true }));
+}
+
+/** Anciennes adresses du site → nouvelles pages (pages de redirection statiques) */
+const redirects = {
+  "/projet": "/projets/",
+  "/competence": "/competences/",
+  "/parcours": "/a_propos/",
+  "/projets/casMomi": "/projets/cas-momi/",
+  "/projets/conduiteAuto": "/projets/conduite-auto/",
+  "/projets/csharp_conduiteAuto": "/projets/conduite-auto-csharp/",
+  "/stages/fujimine-it_1": "/stage/",
+  "/stages/fujimine-it": "/stage/",
+  "/projets/par-date": "/projets/",
+  "/projets/par-score": "/projets/",
+};
+const redirectsFrom = new Set(Object.keys(redirects).map((p) => `${p}/`));
+
+export default defineConfig({
+  // Adresse du site en ligne (voir SITE plus haut)
+  site: SITE,
+  // Site 100 % statique : des fichiers HTML, aucun serveur
+  output: "static",
+  // GitHub Pages sert chaque page depuis un dossier (page/index.html) et redirige
+  // /page vers /page/ : liens, canonical et sitemap utilisent donc le slash final.
+  // En dev, "always" afficherait un message d'Astro sur /test au lieu de la page 404 :
+  // on accepte les deux formes, comme GitHub Pages qui redirige /page vers /page/.
+  trailingSlash: enDev ? "ignore" : "always",
+  // Une page = un dossier avec index.html ; le petit CSS est mis directement dans la page
+  build: { format: "directory", inlineStylesheets: "auto" },
+  // HTML sans espaces inutiles (pages plus légères)
+  compressHTML: true,
+
+  // Préchargement des pages au survol / focus des liens internes
+  // Les fichiers (PDF, images, CSS…) sont préchargés par src/scripts/prefetch-fichiers.ts.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+  // Fonctions encore expérimentales d'Astro (voir le commentaire dedans)
+  experimental: {
+    // Chrome / Edge : la page survolée est pré-rendue en entier (HTML, CSS, polices,
+    // images) via les Speculation Rules ; les autres navigateurs gardent le prefetch.
+    clientPrerender: true,
+  },
+
+  redirects,
+
+  // Police auto-hébergée (téléchargée au build, servie depuis /_astro)
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: "Geist",
+      cssVariable: "--font-sans",
+      weights: ["400 700"],
+      styles: ["normal"],
+      subsets: ["latin"],
+      fallbacks: ["system-ui", "sans-serif"],
+    },
+    {
+      // Serif d'accent, réservée aux grands titres (mots en italique)
+      provider: fontProviders.fontsource(),
+      name: "Instrument Serif",
+      cssVariable: "--font-serif",
+      weights: [400],
+      styles: ["normal", "italic"],
+      subsets: ["latin"],
+      fallbacks: ["Georgia", "serif"],
+    },
+  ],
+
+  // dev-pages : la documentation /docs (dev seulement) ; sitemap : plan du site pour les moteurs
+  integrations: [
+    devPages,
+    sitemap({
+      // Page 404 et redirections exclues du sitemap
+      filter: (page) => {
+        const path = new URL(page).pathname;
+        return path !== "/404/" && !redirectsFrom.has(path);
+      },
+    }),
+  ],
+
+  // Outil de build : CSS traité et compressé par Lightning CSS
+  vite: {
+    plugins,
+    css: { transformer: "lightningcss" },
+    build: { cssMinify: "lightningcss" },
+  },
+});

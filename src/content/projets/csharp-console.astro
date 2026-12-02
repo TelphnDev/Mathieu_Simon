@@ -1,0 +1,53 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Programmes C# en console",
+  resume: "Deux programmes C# écrits en atelier : comparer les prix de quatre fournisseurs selon la quantité commandée, et calculer réseau, plage et broadcast d’une adresse IP.",
+  technologies: ["C#", ".NET", "Console", "Adressage IP"],
+  categorie: "Programmation",
+  type: "exercices",
+  contexte: "BTS SIO 1, ateliers de professionnalisation",
+  annee: 2025,
+  debut: "2025-10-01",
+  date: "2025-11-05",
+  ordre: 2,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Mes premiers programmes en C#, écrits pendant les ateliers de professionnalisation de l’automne 2025. Ce sont des
+  applications en console : on tape des valeurs, le programme affiche le résultat. J’ai déposé le code source sur Moodle.
+</p>
+
+<h2>Comparateur de fournisseurs (UTMB)</h2>
+<p>
+  Le sujet de l’atelier « UTMB » : le programme demande la quantité voulue et calcule le prix total chez chaque
+  fournisseur. Chacun a ses règles : lots de 250 avec des frais de transport par tranche de 500, lots de 500, 1 000 ou
+  2 000 à combiner, ou un prix au lot plus un prix à l’unité.
+</p>
+<ul>
+  <li>la saisie est redemandée tant que le nombre n’est pas positif, avec un message en couleur ;</li>
+  <li>pour le fournisseur 2, le programme choisit à chaque tour le lot le plus proche de ce qui reste à commander ;</li>
+  <li>un quatrième fournisseur a été ajouté dans un second temps (rendu le 8 octobre 2025).</li>
+</ul>
+
+<h2>Calculateur d’adresses IP</h2>
+<p>
+  Rendu le 5 novembre 2025, en lien avec les TP réseau. Le programme lit les quatre octets d’une <Terme
+    >adresse IP</Terme
+  > et sa classe (A, B ou C), puis affiche :
+</p>
+<ul>
+  <li>le <Terme>masque</Terme> et sa notation <Terme>CIDR</Terme> (/8, /16, /24) ;</li>
+  <li>l’adresse du réseau ;</li>
+  <li>la première et la dernière adresse utilisables ;</li>
+  <li>l’adresse de broadcast.</li>
+</ul>
+<p>
+  La saisie d’un octet passe par une fonction à part, appelée pour chacun des quatre octets plutôt que de répéter le
+  code ; la classe a la sienne. Le programme ne gère que les masques de classe : les sous-réseaux (/26, /21…) se calculaient à la main dans le
+  TP d’adressage.
+</p>

@@ -1,0 +1,105 @@
+---
+/**
+ * /docs : DOCUMENTATION DU SITE, visible seulement avec `npm run dev`.
+ *
+ * Ce fichier n'est que le cadre : menu, fil d'Ariane, titre. Chaque sous-page est un fichier
+ * de src/dev/pages/, du même nom que son adresse (score.astro → /docs/score/, index.astro → /docs/).
+ * Ajouter une page : copier src/dev/pages/_modele.astro. Elle entre seule dans le menu.
+ * Tout le reste est lu dans le code par src/dev/docs-lecture.ts.
+ */
+import Layout from "../layouts/Layout.astro";
+import { menuDoc, urlDoc, type ModuleDoc, type ResumePage, type SousPage } from "./docs-lecture";
+import "./docs.scss";
+
+// Deuxième sécurité : la route n'est injectée qu'en dev (astro.config.mjs), mais si elle l'était au build, il échoue.
+if (!import.meta.env.DEV) throw new Error("/docs est réservée au développement : lancez npm run dev");
+
+export function getStaticPaths() {
+  const modules = import.meta.glob<ModuleDoc>("./pages/[^_]*.astro", { eager: true });
+  const pages = Object.entries(modules).map(([fichier, m]) => ({
+    slug: fichier.match(/([^/]+)\.astro$/)![1].replace(/^index$/, ""),
+    page: m.page,
+    sousPages: m.sousPages ?? [],
+    Contenu: m.default,
+  }));
+  const menu = menuDoc(pages);
+  const resumes: ResumePage[] = pages.map((p) => ({ slug: p.slug, url: urlDoc(p.slug), page: p.page }));
+  return pages.flatMap((p) => [
+    { params: { page: p.slug || undefined }, props: { p, menu, resumes } },
+    ...p.sousPages.map((sous: SousPage) => ({ params: { page: `${p.slug}/${sous.slug}` }, props: { p, sous, menu, resumes } })),
+  ]);
+}
+
+type Props = ReturnType<typeof getStaticPaths>[number]["props"] & { sous?: SousPage };
+const { p, sous, menu, resumes } = Astro.props;
+const { Contenu } = p;
+const titre = sous?.titre ?? p.page.titre;
+const ici = urlDoc(sous ? `${p.slug}/${sous.slug}` : p.slug);
+---
+
+<Layout title={`${titre} (doc dev)`} description="Documentation du site, visible seulement en développement." noindex>
+  <div class="container docs">
+    <aside class="docs__aside">
+      <details class="docs__menu" open>
+        <summary>Sommaire de la documentation</summary>
+        <label class="docs__recherche">
+          <span class="visually-hidden">Filtrer le sommaire</span>
+          <input type="search" placeholder="Filtrer (ex. score, Terme)" data-filtre autocomplete="off" />
+        </label>
+        <nav aria-label="Documentation">
+          {
+            menu.map((g) => (
+              <div class="docs__groupe">
+                <p class="docs__groupe-titre">{g.titre}</p>
+                <ul>
+                  {g.liens.map((l) => (
+                    <li>
+                      <a href={l.href} aria-current={l.href === ici ? "page" : undefined}>
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+      </details>
+    </aside>
+
+    <div class="docs__main" id="doc">
+      <nav class="docs__ariane" aria-label="Fil d’Ariane">
+        <a href="/docs/">Documentation</a>
+        {p.slug && <span aria-hidden="true">/</span>}
+        {sous && <a href={urlDoc(p.slug)}>{p.page.titre}</a>}
+        {sous && <span aria-hidden="true">/</span>}
+        {p.slug && <span>{titre}</span>}
+      </nav>
+      <p class="eyebrow">Mode développement · <code>src/dev/pages/{p.slug || "index"}.astro</code></p>
+      <h1 class="docs__titre">{titre}</h1>
+      <Contenu detail={sous?.slug} pages={resumes} />
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // Petit écran : le sommaire de la doc est replié par défaut
+  const menu = document.querySelector<HTMLDetailsElement>(".docs__menu");
+  if (menu && matchMedia("(max-width: 56rem)").matches) menu.open = false;
+
+  // Filtre du sommaire : ne garde que les liens qui contiennent le texte tapé
+  const filtre = document.querySelector<HTMLInputElement>("[data-filtre]");
+  const sansAccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  filtre?.addEventListener("input", () => {
+    const q = sansAccent(filtre.value.trim());
+    document.querySelectorAll<HTMLElement>(".docs__groupe").forEach((g) => {
+      let visibles = 0;
+      g.querySelectorAll<HTMLElement>("li").forEach((li) => {
+        const ok = !q || sansAccent(li.textContent ?? "").includes(q);
+        li.hidden = !ok;
+        if (ok) visibles++;
+      });
+      g.hidden = visibles === 0;
+    });
+  });
+</script>

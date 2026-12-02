@@ -1,0 +1,200 @@
+---
+import slugProjetRaw from "../../pages/projets/[slug].astro?raw";
+import projetsRaw from "../../data/projets.ts?raw";
+import { lienFichier, nomCourt, extrait, erreursBuild, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Comprendre le code",
+  groupe: "Démarrer",
+  ordre: 2,
+  resume: "Fichier .astro, pages [slug], chemin d’une fiche, styles, SEO, erreurs : de quoi reprendre le site seul.",
+};
+
+const erreurs = erreursBuild();
+---
+
+<p class="docs__intro">
+  Tout ce qu’il faut savoir pour reprendre le site seul : comment Astro fonctionne, comment une adresse devient une
+  page, d’où vient chaque morceau d’une fiche, où sont les styles. Les extraits marqués « lu dans le code » sont
+  recopiés automatiquement depuis les vrais fichiers.
+</p>
+<nav class="sommaire-local" aria-label="Chapitres">
+  <ol>
+    <li><a href="#c-astro">Un fichier .astro</a></li>
+    <li><a href="#c-build">Build ou navigateur ?</a></li>
+    <li><a href="#c-routes">Adresses et pages</a></li>
+    <li><a href="#c-slug">Les pages [slug].astro</a></li>
+    <li><a href="#c-fiche">D’où vient chaque morceau d’une fiche</a></li>
+    <li><a href="#c-nouvelle-fiche">Créer une fiche projet ou stage</a></li>
+    <li><a href="#c-styles">Les fichiers de style</a></li>
+    <li><a href="#c-donnees">Les données et leurs liens</a></li>
+    <li><a href="#c-seo">SEO : ce qui est généré</a></li>
+    <li><a href="#c-erreurs">Messages d’erreur du build</a></li>
+    <li><a href="#c-reprendre">Reprendre le projet</a></li>
+  </ol>
+</nav>
+
+<h2 id="c-astro">Un fichier .astro</h2>
+<p>Un fichier <code>.astro</code> a jusqu’à quatre parties, toujours dans cet ordre :</p>
+<pre class="code"><code>{`---
+// 1. Le « frontmatter » : du TypeScript exécuté au BUILD (jamais chez le visiteur).
+import Layout from "../layouts/Layout.astro";
+const titre = "Bonjour";
+---
+
+<!-- 2. Le HTML, avec des {expressions} et des composants -->
+<Layout title={titre} description="…">
+  <h1>{titre}</h1>
+</Layout>
+
+<style lang="scss">
+  /* 3. Le style : il ne touche QUE le HTML de ce fichier (styles « scoped ») */
+  h1 { color: var(--accent); }
+</style>
+
+<script>
+  // 4. Facultatif : du JavaScript envoyé au navigateur (regroupé et minifié par Astro)
+</script>`}</code></pre>
+<ul class="liste">
+  <li><strong>Composant</strong> : un fichier de <code>src/components/</code> utilisé comme une balise (<code>&lt;TechList items=&#123;…&#125; /&gt;</code>). Ses paramètres arrivent dans <code>Astro.props</code>.</li>
+  <li><strong>Slot</strong> : le contenu placé entre les balises d’un composant (<code>&lt;Section&gt;ici&lt;/Section&gt;</code>) s’affiche à l’endroit de son <code>&lt;slot /&gt;</code>. Slot nommé : <code>slot="actions"</code> côté page, <code>&lt;slot name="actions" /&gt;</code> côté composant.</li>
+  <li><strong>Fichier de contenu</strong> (<code>src/content/…</code>) : c’est aussi un composant. Son frontmatter exporte <code>infos</code>, son HTML est le texte de la fiche.</li>
+</ul>
+
+<h2 id="c-build">Build ou navigateur ?</h2>
+<p>La question à se poser avant de modifier quoi que ce soit.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Au build (une fois, sur votre PC ou sur GitHub)</th><th scope="col">Chez le visiteur</th></tr></thead>
+    <tbody>
+      <tr><td>Frontmatter des .astro, tout <code>src/data/</code>, <code>src/utils.ts</code></td><td>Les balises <code>&lt;script&gt;</code> des composants</td></tr>
+      <tr><td>Lecture des fichiers projet, calcul des dates et du score (API GitHub)</td><td><code>src/scripts/prefetch-fichiers.ts</code>, menu mobile, thème, infobulles, lecteur PDF</td></tr>
+      <tr><td>Conversion des images en WebP, téléchargement des polices</td><td>Rien d’autre : le site marche sans JavaScript</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="petit muted">Conséquence : une donnée calculée au build (le score, par exemple) ne change en ligne qu’au déploiement suivant.</p>
+
+<h2 id="c-routes">Adresses et pages</h2>
+<p>Chaque fichier de <code>src/pages/</code> devient une adresse (liste complète : <a href="/docs/pages/">Pages et adresses</a>) :</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Fichier</th><th scope="col">Adresse</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/pages/index.astro</code></td><td><code>/</code></td></tr>
+      <tr><td><code>src/pages/veille.astro</code></td><td><code>/veille/</code></td></tr>
+      <tr><td><code>src/pages/projets/index.astro</code></td><td><code>/projets/</code></td></tr>
+      <tr><td><code>src/pages/projets/[slug].astro</code></td><td><code>/projets/transcite/</code>, <code>/projets/cas-momi/</code>… (une par projet)</td></tr>
+      <tr><td><code>src/pages/robots.txt.ts</code></td><td><code>/robots.txt</code> (fichier produit par du code)</td></tr>
+    </tbody>
+  </table>
+</div>
+<ul class="liste">
+  <li>Le build écrit <code>dist/veille/index.html</code> (réglage <code>build.format: "directory"</code>), d’où le <code>/</code> final dans tous les liens internes.</li>
+  <li>Une ancienne adresse se redirige dans <code>redirects</code> de <code>astro.config.mjs</code>. Attention : une redirection passe avant une vraie page de même adresse.</li>
+  <li>Une adresse inconnue affiche <code>src/pages/404.astro</code>.</li>
+</ul>
+
+<h2 id="c-slug">Les pages [slug].astro</h2>
+<p>
+  Les crochets veulent dire « cette partie de l’adresse varie ». Astro ne sait pas d’avance quelles valeurs existent :
+  la page les lui donne avec la fonction <code>getStaticPaths()</code>, qui renvoie une entrée par page à créer.
+</p>
+<p class="petit muted">Lu dans le code : <a href={lienFichier("src/pages/projets/[slug].astro")}>src/pages/projets/[slug].astro</a></p>
+<pre class="code"><code>{extrait(slugProjetRaw, /export function getStaticPaths[\s\S]*?\n\}\n\nconst \{ projet \}[^\n]*/)}</code></pre>
+<ol class="etapes">
+  <li><code>projets</code> est la liste construite par <a href={lienFichier("src/data/projets.ts")}>projets.ts</a> : un élément par fichier de <code>src/content/projets/</code>, sans les brouillons en ligne.</li>
+  <li>Pour chacun, <code>params: &#123; slug: projet.id &#125;</code> donne l’adresse : <code>id</code> est le nom du fichier sans <code>.astro</code>.</li>
+  <li><code>props: &#123; projet &#125;</code> passe l’objet complet à la page, qui le récupère dans <code>Astro.props</code>.</li>
+  <li>Le reste du fichier est un gabarit commun : <strong>modifier [slug].astro modifie toutes les fiches projet d’un coup</strong>. Pour une seule fiche, on modifie son fichier dans <code>src/content/projets/</code>.</li>
+</ol>
+<p><a href={lienFichier("src/pages/stages/[slug].astro")}>src/pages/stages/[slug].astro</a> fonctionne pareil avec <code>stages</code>. Cette doc aussi : <code>src/dev/docs.astro</code> avec <code>[...page]</code> (les trois points acceptent des <code>/</code> dans la partie variable) affiche le fichier de <code>src/dev/pages/</code> qui porte le même nom.</p>
+
+<h2 id="c-fiche">D’où vient chaque morceau d’une fiche</h2>
+<p>Exemple avec <a href="/projets/gestion-de-parc/">/projets/gestion-de-parc/</a> :</p>
+<ol class="flux">
+  <li><code>src/content/projets/gestion-de-parc.astro</code><span><code>infos</code> (titre, résumé, dates, technologies…) et le texte en HTML.</span></li>
+  <li><a href={lienFichier("src/data/projets.ts")}><code>projets.ts</code></a><span>Les trouve tous avec <code>import.meta.glob</code>, vérifie les champs (erreur claire sinon), ajoute <code>id</code>, <code>url</code>, dates et score, puis trie.</span></li>
+  <li><a href={lienFichier("src/pages/projets/[slug].astro")}><code>projets/[slug].astro</code></a><span>Crée une page par projet ; prépare titre, description, JSON-LD, captures, PDF et liens précédent / suivant.</span></li>
+  <li><a href="/docs/composants/Fiche/"><code>Fiche.astro</code></a><span>Mise en page : fil d’Ariane, h1, chiffres clés, sommaire (construit à partir des <code>&lt;h2&gt;</code> du texte par <code>ajouterIds</code> de <code>utils.ts</code>), texte.</span></li>
+  <li><a href={lienFichier("src/layouts/Layout.astro")}><code>Layout.astro</code></a><span>Le <code>&lt;head&gt;</code> (via <a href="/docs/composants/Seo/">Seo.astro</a>), l’en-tête, le pied de page, les polices et le JavaScript commun.</span></li>
+</ol>
+<p class="petit muted">Lu dans le code : la lecture des fichiers dans <a href={lienFichier("src/data/projets.ts")}>projets.ts</a></p>
+<pre class="code"><code>{extrait(projetsRaw, /const fichiers = import\.meta\.glob[\s\S]*?\);/)}</code></pre>
+<p>
+  Le motif <code>[^_]*.astro</code> ignore les fichiers qui commencent par <code>_</code> (les modèles). Avec
+  <code>eager: true</code>, tous les fichiers sont chargés d’un coup ; chaque fichier fournit <code>infos</code> et
+  <code>default</code>, son texte, affiché par <code>&lt;projet.Contenu slot="texte" /&gt;</code>.
+</p>
+
+<h2 id="c-nouvelle-fiche">Créer une fiche projet ou stage</h2>
+<ol class="etapes">
+  <li>Copiez le modèle : <code>src/content/projets/_modele.astro</code> ou <code>src/content/stages/_modele.astro</code>. Le nom de la copie donne l’adresse (minuscules, tirets, sans accent).</li>
+  <li>Remplissez <code>infos</code>. Le type (<code>ProjetInfos</code> ou <code>StageInfos</code>) fait souligner par l’éditeur un champ manquant ou mal écrit ; la liste des champs est sur <a href="/docs/projets/">Projets</a> et <a href="/docs/stages/">Stages</a>.</li>
+  <li>Écrivez le texte en HTML sous le second <code>---</code>. Un <code>&lt;h2&gt;</code> = une entrée du sommaire. Pour un stage, les <code>&lt;h3&gt;</code> sous « Missions… » forment la liste de missions de la page Stages.</li>
+  <li>Mots techniques : <code>import Terme from "../../components/Terme.astro";</code> puis <code>&lt;Terme&gt;GLPI&lt;/Terme&gt;</code> à la première apparition (le mot doit exister dans <code>glossaire.ts</code>).</li>
+  <li>Tableau : <code>&lt;div class="table-wrap"&gt;&lt;table&gt;…&lt;/table&gt;&lt;/div&gt;</code> (stylé par <code>.prose</code>, défile sur mobile). Code : <code>&lt;pre&gt;&lt;code&gt;…&lt;/code&gt;&lt;/pre&gt;</code>, en écrivant <code>&amp;lt;</code> à la place de <code>&lt;</code>.</li>
+  <li><code>npm run dev</code>, ouvrez la fiche, puis <code>npm run validate</code> avant de publier.</li>
+</ol>
+<p class="petit muted">Rien d’autre à toucher : la fiche, la carte de la page Projets, le lien depuis les compétences, le sitemap et <code>llms.txt</code> se mettent à jour seuls.</p>
+
+<h2 id="c-styles">Les fichiers de style</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Fichier</th><th scope="col">Contient</th><th scope="col">Quand le modifier</th></tr></thead>
+    <tbody>
+      <tr><td><a href={lienFichier("src/styles/tokens.scss")}><code>styles/tokens.scss</code></a></td><td>Les variables CSS (<code>--accent</code>, <code>--space-4</code>, <code>--text-lg</code>…) : thème clair dans <code>:root</code>, thème sombre dans le mixin <code>theme-sombre</code>.</td><td>Changer une couleur, une taille, un espacement partout.</td></tr>
+      <tr><td><a href={lienFichier("src/styles/_breakpoints.scss")}><code>styles/_breakpoints.scss</code></a></td><td>Les largeurs d’écran <code>$bp-sm</code>, <code>$bp-md</code>, <code>$bp-lg</code> (variables SCSS, aucun CSS produit).</td><td>Rarement. Dans un composant : <code>@use "../styles/breakpoints" as *;</code></td></tr>
+      <tr><td><a href={lienFichier("src/styles/global.scss")}><code>styles/global.scss</code></a></td><td>Base (police, liens, sélection), classes communes (<code>.container</code>, <code>.section</code>, <code>.prose</code>, <code>.button</code>, <code>.chip</code>, <code>.eyebrow</code>, <code>.visually-hidden</code>…), barre de défilement, animations.</td><td>Un style utilisé sur plusieurs pages, ou le texte des fiches (<code>.prose</code>).</td></tr>
+      <tr><td><code>&lt;style&gt;</code> d’un composant</td><td>Le style de ce seul composant : Astro ajoute un attribut unique, rien ne déborde ailleurs.</td><td>Changer l’apparence d’un seul composant ou d’une seule page.</td></tr>
+    </tbody>
+  </table>
+</div>
+<ul class="liste">
+  <li>Le texte d’une fiche est inséré avec <code>set:html</code> : les styles scoped de <code>Fiche.astro</code> ne l’atteignent pas. Il est stylé par <code>.prose</code> dans <code>global.scss</code>, ou par <code>:global(h3)</code> dans un composant.</li>
+  <li>Le SCSS est compilé au build, puis Lightning CSS compresse le CSS et ajoute les préfixes navigateur.</li>
+  <li>Les polices (Geist, Instrument Serif) sont déclarées dans <code>fonts</code> de <code>astro.config.mjs</code> et servies par le site lui-même, sans Google Fonts.</li>
+  <li>Aperçu de tous les tokens : <a href="/docs/tokens/">Design tokens</a>.</li>
+</ul>
+
+<h2 id="c-donnees">Les données et leurs liens</h2>
+<ul class="liste">
+  <li><a href={lienFichier("src/data/site.ts")}><code>site.ts</code></a> : identité, liens, menu, SEO par défaut, CV. Lu par le Layout, Seo, Header, Footer et la page contact.</li>
+  <li><a href={lienFichier("src/data/competences.ts")}><code>competences.ts</code></a> : une compétence est reliée aux projets dont la liste <code>technologies</code> contient son nom (ou <code>techno</code>).</li>
+  <li><a href={lienFichier("src/data/score.ts")}><code>score.ts</code></a> : interroge l’API GitHub au build (cache dans <code>node_modules/.cache</code>).</li>
+  <li><a href={lienFichier("src/data/glossaire.ts")}><code>glossaire.ts</code></a> : définitions des infobulles <code>&lt;Terme&gt;</code>.</li>
+  <li><code>veille.ts</code>, <code>parcours.ts</code> : textes des pages Veille et À propos.</li>
+</ul>
+
+<h2 id="c-seo">SEO : ce qui est généré</h2>
+<ul class="liste">
+  <li><a href="/docs/composants/Seo/">Seo.astro</a> écrit dans chaque page : <code>&lt;title&gt;</code>, description, canonical, Open Graph, Twitter et un JSON-LD (Person, WebSite, fil d’Ariane, plus le <code>schema</code> propre à la page).</li>
+  <li>Chaque page passe <code>title</code>, <code>description</code> et <code>breadcrumb</code> au <code>Layout</code>. Titres et descriptions doivent être uniques : <code>npm run verify</code> le contrôle.</li>
+  <li>Produits au build : <code>sitemap-index.xml</code> (sans la 404 ni les redirections), <code>robots.txt</code>, <code>llms.txt</code> (résumé du site pour les IA), <code>site.webmanifest</code>.</li>
+  <li>Le domaine n’est écrit qu’une fois : <code>SITE</code> dans <code>astro.config.mjs</code>.</li>
+</ul>
+
+<h2 id="c-erreurs">Messages d’erreur du build</h2>
+<p class="petit muted">Les contrôles écrits dans le code, lus automatiquement :</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Fichier</th><th scope="col">Message</th></tr></thead>
+    <tbody>
+      {erreurs.map((e) => <tr><td><a href={lienFichier(e.fichier)}><code>{nomCourt(e.fichier)}</code></a></td><td><code>{e.message}</code></td></tr>)}
+    </tbody>
+  </table>
+</div>
+<ul class="liste">
+  <li>« … n’est pas dans src/data/glossaire.ts » : ajoutez le mot au glossaire ou utilisez <code>mot="…"</code>.</li>
+  <li><code>npm run verify</code> échoue : le message nomme la page et le problème (lien cassé, titre en double, <code>&lt;Terme&gt;</code> répété…).</li>
+  <li><code>npm test</code> a besoin de Google Chrome installé.</li>
+</ul>
+
+<h2 id="c-reprendre">Reprendre le projet</h2>
+<ol class="etapes">
+  <li>Installer Node (version dans <code>.nvmrc</code>), puis <code>npm install</code>.</li>
+  <li><code>npm run dev</code>, ouvrir le site et cette doc.</li>
+  <li>Lire <a href="#c-fiche">le chemin d’une fiche</a> puis <a href="/docs/architecture/">Architecture</a>.</li>
+  <li>Pour une tâche précise, partir des <a href="/docs/recettes/">Recettes</a>.</li>
+  <li>Avant de publier : <code>npm run validate</code>, puis push sur <code>main</code> (<a href="/docs/tests/">Tests et déploiement</a>).</li>
+</ol>

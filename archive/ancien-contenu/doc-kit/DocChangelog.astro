@@ -1,0 +1,20 @@
+---
+// src/components/doc/DocChangelog.astro
+// Devlog d'un composant, écrit dans la page de doc elle-même avec DocVersion et DocChange.
+// Place-le dans <DocSection id="devlog">, en dernier : le kit lit les DocVersion situés après cet id
+// pour afficher la version en haut de la page,
+// la date de dernière mise à jour et le nombre de mises à jour sur la liste.
+//
+//   <DocChangelog>
+//     <DocVersion v="1.1.0" date="2026-10-17" title="Titre facultatif">
+//       <DocChange type="added">Nouvelle prop <code>size</code>.</DocChange>
+//       <DocChange type="fixed">Le survol ne clignote plus.</DocChange>
+//     </DocVersion>
+//     <DocVersion v="1.0.0" date="2026-09-01">
+//       <DocChange type="added">Première version.</DocChange>
+//     </DocVersion>
+//   </DocChangelog>
+import "./doc.css";
+---
+
+<ol class="doc-log"><slot /></ol>

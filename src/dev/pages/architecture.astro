@@ -1,0 +1,59 @@
+---
+import { fichiers, dossiers, lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Architecture",
+  groupe: "Démarrer",
+  ordre: 3,
+  resume: "Comment les fichiers s’enchaînent, du contenu à la page publiée.",
+};
+---
+
+<p class="docs__intro">
+  Le site est statique : tout est calculé une fois, au moment du build. Aucun serveur, aucune base de données.
+</p>
+<h2>Le chemin d’une fiche projet</h2>
+<ol class="flux">
+  <li><code>src/content/projets/*.astro</code><span>Les infos du projet (<code>export const infos</code>) et le texte de la fiche en HTML.</span></li>
+  <li><a href={lienFichier("src/data/projets.ts")}><code>src/data/projets.ts</code></a><span>Lit tous les fichiers avec <code>import.meta.glob</code>, vérifie les champs, calcule dates et score (<a href={lienFichier("src/data/score.ts")}>score.ts</a>, API GitHub), trie.</span></li>
+  <li><code>src/pages/…</code><span>Accueil, <code>/projets/</code>, <code>/projets/&lt;nom&gt;/</code>, compétences, 404 et llms.txt lisent la liste <code>projets</code>.</span></li>
+  <li><a href="/docs/composants/"><code>src/components/…</code></a><span>ProjectCard, Fiche, TechList, Terme… mis en page par <a href={lienFichier("src/layouts/Layout.astro")}>Layout.astro</a>.</span></li>
+  <li><code>dist/</code><span>Les fichiers HTML publiés sur GitHub Pages.</span></li>
+</ol>
+<p class="petit muted">Les stages suivent le même chemin avec <code>src/content/stages/</code> et <a href={lienFichier("src/data/stages.ts")}>stages.ts</a>. Le reste du contenu est dans <code>src/data/</code>.</p>
+
+<h2>Les dossiers</h2>
+<dl class="dossiers">
+  <div><dt><code>src/content/</code></dt><dd>Un fichier par projet et par stage. C’est là qu’on écrit.</dd></div>
+  <div><dt><code>src/data/</code></dt><dd>Le reste du contenu (identité, compétences, parcours, veille, glossaire) et la lecture des fiches.</dd></div>
+  <div><dt><code>src/components/</code></dt><dd>Les briques d’affichage, réutilisées par plusieurs pages.</dd></div>
+  <div><dt><code>src/pages/</code></dt><dd>Une page = un fichier = une adresse.</dd></div>
+  <div><dt><code>src/layouts/</code></dt><dd>Le gabarit commun (head, en-tête, pied de page).</dd></div>
+  <div><dt><code>src/styles/</code></dt><dd>Tokens, points de rupture et styles communs.</dd></div>
+  <div><dt><code>src/scripts/</code></dt><dd>Le JavaScript partagé (préchargement).</dd></div>
+  <div><dt><code>src/dev/</code></dt><dd>Cette documentation (jamais publiée).</dd></div>
+  <div><dt><code>public/</code></dt><dd>Fichiers copiés tels quels : PDF, favicon, image de partage.</dd></div>
+  <div><dt><code>tests/</code>, <code>scripts/</code></dt><dd>Tests dans un navigateur, vérification du build, serveur de test.</dd></div>
+</dl>
+
+<h2>Qui utilise quoi</h2>
+<p class="petit muted">Chaque ligne vient des <code>import</code> du code. Cliquez un fichier pour sa page détaillée.</p>
+{dossiers.map((d) => (
+  <details class="dossier" open={d === "data" || d === "components"}>
+    <summary><code>{d === "src" ? "src/" : `src/${d}/`}</code> <span class="muted">({fichiers.filter((f) => f.dossier === d).length})</span></summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Fichier</th><th scope="col">Rôle</th><th scope="col">Utilisé par</th></tr></thead>
+        <tbody>
+          {fichiers.filter((f) => f.dossier === d).map((f) => (
+            <tr>
+              <th scope="row"><a href={f.url}><code>{f.court.split("/").pop()}</code></a></th>
+              <td>{f.role || <span class="manque">pas de commentaire en haut du fichier</span>}</td>
+              <td class="muted">{f.utilisePar.length}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+))}

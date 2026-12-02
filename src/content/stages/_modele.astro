@@ -1,0 +1,36 @@
+---
+/*
+  MODÈLE DE STAGE (ignoré : son nom commence par « _ »).
+  Copiez-le dans le même dossier : nom-entreprise.astro → /stages/nom-entreprise/
+  Chaque <h3> placé sous le <h2> « Missions réalisées » apparaît dans la liste
+  des missions de la page Stages.
+*/
+import type { StageInfos } from "../../data/stages";
+
+export const infos: StageInfos = {
+  entreprise: "NOM DE L’ENTREPRISE",
+  ville: "Colmar",
+  cadre: "Période de formation en milieu professionnel (PFMP)",
+  debut: "2026-01-05", // AAAA-MM-JJ
+  fin: "2026-02-06",
+  resume: "Une ou deux phrases qui résument le stage.",
+  technologies: ["Réseau", "Windows"], // facultatif
+  site: "https://exemple.fr", // facultatif : site de l'entreprise
+  brouillon: true, // facultatif : true = visible seulement avec npm run dev
+  // documents: [{ label: "Rapport de stage", href: "/rapport.pdf" }], // facultatif : PDF dans public/
+};
+---
+
+<h2>L’entreprise</h2>
+<p>Présentation de l’entreprise et du service.</p>
+
+<h2>Missions réalisées</h2>
+
+<h3>Première mission</h3>
+<p>Ce que j’ai fait.</p>
+
+<h3>Deuxième mission</h3>
+<ul>
+  <li>un point ;</li>
+  <li>un autre point.</li>
+</ul>

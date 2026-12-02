@@ -1,0 +1,52 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Modélisation et requêtes SQL",
+  resume: "Cours de bases de données : MCD, passage au MLD, rétroconception (étude de cas Kamino) et requêtes SQL avec regroupements.",
+  technologies: ["SQL", "MySQL", "MCD", "MLD", "Looping"],
+  categorie: "Bases de données",
+  type: "exercices",
+  contexte: "BTS SIO 1, bloc 2 (SLAM)",
+  annee: 2026,
+  debut: "2025-12",
+  date: "2026-05",
+  ordre: 2,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Le cours de bases de données de première année. Le cas MOMI, qui en fait partie, a sa propre fiche. Les applications
+  Conduite Auto reprennent la base « auto-école » des exercices de requêtes.
+</p>
+
+<h2>Étude de cas : les clones de Kamino</h2>
+<p>
+  Une étude de cas façon Star Wars, rendue le 24 février 2026 : un premier ministre veut informatiser les commandes, la
+  fabrication et la livraison de clones.
+</p>
+<ul>
+  <li>
+    <Terme>rétroconception</Terme> : retrouver dans <Terme>Looping</Terme> le <Terme>MCD</Terme> qui donne les trois
+    tables fournies (client, commande, type de clone), puis comparer le <Terme>MLD</Terme> généré ;
+  </li>
+  <li>vérifier une à une les règles de gestion données par le client (une commande en plusieurs livraisons ? plusieurs types de clones ?) ;</li>
+  <li>corriger un MCD des employés et laboratoires qui ne respectait pas trois règles (plusieurs spécialités, étapes de fabrication dans des laboratoires différents) ;</li>
+  <li>
+    modéliser les clients : type de créature avec sa durée de vie moyenne, titres multiples avec l’ancienneté dans chacun,
+    planète d’origine.
+  </li>
+</ul>
+
+<h2>Le reste du cours</h2>
+<ul>
+  <li>le modèle entité-association, les <Terme>cardinalités</Terme> et quand créer une entité ;</li>
+  <li>passage du MCD au MLD, modélisation du temps ;</li>
+  <li>études de cas : agence immobilière, BTS Stages ;</li>
+  <li>
+    <Terme>SQL</Terme> : requêtes sur plusieurs tables, <Terme>GROUP BY</Terme> et fonctions d’agrégation, accès à une
+    base <Terme>MySQL</Terme> depuis une application C#.
+  </li>
+</ul>

@@ -1,0 +1,17 @@
+
+// meme affichage que l'ancien ion-img : l'affiche prend toute la largeur
+img
+{
+    display: block;
+    width: 100%;
+}
+
+// Logo du lycée dans la barre du haut
+img.logo-lycee
+{
+    width: auto;
+    height: 48px;
+    margin-right: 4px;
+    border-radius: 6px;
+    background: white;
+}

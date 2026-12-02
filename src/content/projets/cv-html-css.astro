@@ -1,0 +1,53 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "CV et premier site en HTML et CSS",
+  resume: "Un CV en HTML dès la rentrée, puis trois TP de mise en page, un site fait à trois et un passage au responsive avec les media queries.",
+  technologies: ["HTML", "CSS", "Flexbox", "Grid", "Media queries", "Git", "GitHub"],
+  categorie: "Développement web",
+  type: "exercices",
+  contexte: "BTS SIO 1, ateliers de professionnalisation",
+  annee: 2025,
+  debut: "2025-09-10",
+  date: "2025-12-10",
+  ordre: 5,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Les ateliers de professionnalisation (AP) de première année, de septembre à décembre 2025. Ils mélangent projet
+  professionnel et premières pages web.
+</p>
+
+<h2>Étapes</h2>
+
+<h3>AP0 : mon CV en HTML</h3>
+<p>
+  À partir de l’exemple « CV de Marie », écrire son propre CV en HTML et réfléchir à son projet professionnel. Rendu le
+  10 septembre 2025, une semaine avant la date limite.
+</p>
+
+<h3>AP07 : HTML et CSS</h3>
+<ul>
+  <li>trois cours (HTML, CSS, structure d’une page) et un mémento CSS ;</li>
+  <li>trois TP : texte et liens, images, puis structure et mise en forme d’une page complète (rendu le 26 novembre) ;</li>
+  <li>
+    « le vrai site » : un site complet réalisé à trois élèves, à partir des ressources fournies (rendu le 10 décembre).
+  </li>
+</ul>
+
+<h3>AP08 : le responsive</h3>
+<p>
+  Mise en page en flexbox et en grille, puis <Terme>media queries</Terme> pour que la page s’adapte au téléphone (<Terme
+    >responsive</Terme
+  >).
+</p>
+
+<h2>Git et GitHub</h2>
+<p>
+  Création de mon compte GitHub et premières commandes Git. C’est sur ce compte que j’ai ensuite publié mes corrections
+  d’exercices et ce portfolio.
+</p>

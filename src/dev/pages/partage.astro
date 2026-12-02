@@ -1,0 +1,138 @@
+---
+import { composants, importsGithub, rapportDesign, lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Exporter et importer",
+  groupe: "Composants",
+  ordre: 1,
+  resume: "Donner des composants à un autre portfolio, en récupérer, et suivre leurs nouvelles versions.",
+};
+
+const importes = Object.entries(importsGithub);
+const design = composants.map((c) => ({ c, r: rapportDesign(c.code) }));
+const propres = design.filter(({ r }) => !r.manquantes.length && !r.couleurs.length).length;
+---
+
+<p class="docs__intro">
+  Deux commandes, un seul fichier : <code>scripts/partage.mjs</code>. <strong>Exporter</strong>, c’est donner vos composants à
+  quelqu’un ; <strong>importer</strong>, c’est récupérer ceux d’un autre dépôt. Le script marche aussi copié dans un autre
+  portfolio : c’est ce qui permet à la personne d’importer les vôtres.
+</p>
+
+<h2>Le principe en 30 secondes</h2>
+<ol class="flux">
+  <li><strong>Vous exportez</strong><span><code>npm run exporter -- Terme</code> vérifie ce dont <code>Terme</code> a besoin et affiche deux lignes de commande.</span></li>
+  <li><strong>Vous envoyez</strong><span>Ces deux lignes à la personne (message, mail…). Vos fichiers doivent être poussés sur GitHub.</span></li>
+  <li><strong>Elle importe</strong><span>Elle colle les lignes dans son terminal : le composant arrive dans son projet avec tout ce qu’il lui faut.</span></li>
+  <li><strong>Elle met à jour</strong><span>Plus tard, <code>npm run importer</code> (ou la seconde ligne relancée) récupère vos nouvelles versions sans écraser ses retouches.</span></li>
+</ol>
+
+<h2>Exporter : vous donnez</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Commande</th><th scope="col">Ce qu’elle fait</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>npm run exporter -- Terme</code></th><td>Un composant, par son nom.</td></tr>
+      <tr><th scope="row"><code>npm run exporter -- Terme Fiche PdfViewer</code></th><td>Plusieurs composants d’un coup : une seule ligne d’import pour tous.</td></tr>
+      <tr><th scope="row"><code>npm run exporter -- --tous</code></th><td>Tout le dossier <code>src/components/</code>.</td></tr>
+      <tr><th scope="row"><code>npm run exporter -- src/data/glossaire.ts</code></th><td>N’importe quel fichier ou dossier, par son chemin.</td></tr>
+      <tr><th scope="row"><code>npm run exporter -- Terme Fiche --dossier export-composants</code></th><td>Sans GitHub : copie les fichiers dans un dossier (avec leurs dépendances, les variables CSS, la licence et un <code>LISEZMOI.md</code>). À zipper ou copier sur une clé. Pas de mise à jour automatique dans ce cas.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>La commande n’écrit rien dans votre projet. Elle affiche :</p>
+<ul class="liste">
+  <li>les fichiers exportés et ceux qui <strong>arrivent avec</strong> (ce qu’ils importent : <code>glossaire.ts</code> pour <code>Terme</code>, <code>_breakpoints.scss</code>…) ;</li>
+  <li>les <strong>variables CSS</strong> nécessaires, avec leur valeur claire et sombre ici ;</li>
+  <li>les <strong>classes globales</strong> utilisées (<code>.visually-hidden</code>, <code>.button</code>…) : elles restent dans votre <code>global.scss</code>, la personne les stylera à sa façon ;</li>
+  <li>les <strong>paquets npm</strong> à installer (<code>pdfjs-dist</code> pour le lecteur PDF) ;</li>
+  <li>les deux lignes à envoyer, et un avertissement si une partie des fichiers n’est pas encore sur GitHub.</li>
+</ul>
+<pre class="code"><code>{`À envoyer à la personne (à lancer à la racine de son projet) :
+
+  curl --create-dirs -o scripts/partage.mjs https://raw.githubusercontent.com/TelphnDev/Mathieu_Simon/main/scripts/partage.mjs
+  node scripts/partage.mjs importer TelphnDev/Mathieu_Simon/src/components/Terme.astro`}</code></pre>
+<p class="petit muted">La première ligne télécharge le script, une seule fois. La seconde importe ; la relancer récupère les nouvelles versions. Votre dépôt doit être public, ou la personne doit y avoir accès.</p>
+
+<h2>Importer : vous recevez</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Commande</th><th scope="col">Ce qu’elle fait</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>npm run importer -- proprietaire/depot/src/components/Bouton.astro</code></th><td>Un fichier. Accepte aussi l’adresse GitHub du fichier, et <code>@branche</code> à la fin.</td></tr>
+      <tr><th scope="row"><code>npm run importer -- proprietaire/depot/src/components/A.astro proprietaire/depot/src/components/B.astro</code></th><td>Plusieurs fichiers, séparés par un espace.</td></tr>
+      <tr><th scope="row"><code>npm run importer -- proprietaire/depot/src/components/</code></th><td>Tout un dossier.</td></tr>
+      <tr><th scope="row"><code>npm run importer</code></th><td>Met à jour tout ce qui a déjà été importé.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Ce qui se passe, dans l’ordre :</p>
+<ol class="etapes">
+  <li>Le fichier est copié <strong>au même chemin</strong> que dans le dépôt d’origine.</li>
+  <li>Ce qu’il importe (<code>./x</code>, <code>../x</code>, <code>@/x</code>, <code>@use "…"</code>) arrive aussi, s’il manque ici.</li>
+  <li>Les <strong>variables CSS</strong> dont il a besoin et que votre site ne définit pas sont reprises du dépôt d’origine, thème clair et thème sombre, dans <code>src/styles/variables-importees.css</code>. Ce fichier est branché tout seul dans votre layout (une ligne <code>import</code> ajoutée avant vos styles).</li>
+  <li>Le terminal liste ce qu’il reste à faire de votre côté : <code>npm install …</code> pour les paquets, classes globales à styler, variables sans valeur (police, script).</li>
+  <li>La provenance (dépôt, commit, empreinte) est notée dans <code>imports-github.json</code>.</li>
+</ol>
+<p class="petit muted">Dépôt privé ou beaucoup d’imports : <code>GITHUB_TOKEN</code> ou GitHub CLI connecté (<code>gh auth login</code>).</p>
+
+<h2>Ce qui protège votre site</h2>
+<ol class="flux">
+  <li><strong>Le vôtre d’abord</strong><span>Un fichier qui existe déjà ici sans avoir été importé n’est jamais remplacé : vos tokens, votre Layout, vos données restent les vôtres.</span></li>
+  <li><strong>Vos couleurs d’abord</strong><span>Les variables reprises sont écrites en <code>:where(:root)</code>, de spécificité nulle : si votre site définit <code>--accent</code>, c’est votre <code>--accent</code> qui s’applique. Une variable que vous définissez ensuite disparaît du fichier généré au prochain import.</span></li>
+  <li><strong>Retouches gardées</strong><span>Fichier importé puis modifié ici : fusion avec la nouvelle version (<code>git merge-file</code>). En cas de conflit, les marqueurs <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> sont écrits dans le fichier, comme avec git.</span></li>
+  <li><strong>Licence rappelée</strong><span>Si le dépôt d’origine a un fichier <code>LICENSE</code>, l’import le signale. L’export par dossier copie la licence avec les fichiers.</span></li>
+</ol>
+
+<h2>Pour qu’un composant s’exporte bien</h2>
+<ul class="liste">
+  <li>Ses styles n’utilisent que des variables : <code>var(--accent)</code>, <code>var(--space-4)</code>… Chaque site lui donne ses propres couleurs.</li>
+  <li>Une couleur propre au composant devient une variable déclarée dans le composant, avec sa valeur claire et, si besoin, sombre : <code>.pdf &#123; --pdf-feuille: #fff; &#125;</code>, puis <code>background: var(--pdf-feuille)</code>.</li>
+  <li>Une variable posée par un script a une valeur de secours : <code>var(--total-scale-factor, 1)</code>.</li>
+  <li>Les retouches propres à ce site passent par des paramètres ou des variables CSS plutôt que par le code : les mises à jour restent sans conflit.</li>
+</ul>
+
+<h2>Fichiers importés ({importes.length})</h2>
+{
+  importes.length ? (
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Fichier</th><th scope="col">Source</th><th scope="col">Version</th></tr></thead>
+        <tbody>
+          {importes.map(([chemin, i]) => (
+            <tr>
+              <th scope="row"><a href={lienFichier(chemin)}><code>{chemin}</code></a></th>
+              <td><a href={`https://github.com/${i.depot}/blob/${i.commit}/${i.chemin}`}>{i.depot}/{i.chemin}</a></td>
+              <td><code>{i.commit.slice(0, 7)}</code> {i.date}<span class="muted petit bloc">{i.message}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <p class="muted">Aucun pour l’instant.</p>
+  )
+}
+
+<h2>Design des composants actuels</h2>
+<p class="petit muted">
+  {propres} composant(s) sur {design.length} prêts à exporter. « Inconnues » : variables utilisées sans valeur de secours et
+  définies nulle part. « Couleurs en dur » : couleurs écrites directement dans un style au lieu d’une variable.
+</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Composant</th><th scope="col">Variables</th><th scope="col">Inconnues</th><th scope="col">Couleurs en dur</th></tr></thead>
+    <tbody>
+      {
+        design.map(({ c, r }) => (
+          <tr>
+            <th scope="row"><a href={c.url}>{c.nom}</a></th>
+            <td>{r.utilisees.length}</td>
+            <td>{r.manquantes.length ? <span class="manque">{r.manquantes.join(", ")}</span> : "0"}</td>
+            <td>{r.couleurs.length ? <span class="manque">{r.couleurs.length}</span> : "0"}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

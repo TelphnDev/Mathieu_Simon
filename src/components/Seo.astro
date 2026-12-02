@@ -1,0 +1,122 @@
+---
+/**
+ * Métadonnées d'une page : title, description, canonical, robots,
+ * Open Graph, Twitter Cards et données structurées (JSON-LD).
+ * Les valeurs par défaut viennent de src/data/site.ts.
+ */
+import { personne, liens, seo } from "../data/site";
+import { idPersonne, lienTelephone } from "../utils";
+
+export interface Props {
+  /** Titre de la page (sans le nom du site). Absent = page d'accueil. */
+  title?: string;
+  /** Description de la page (environ 150 caractères), affichée par les moteurs */
+  description?: string;
+  /** Chemin d'une image de partage dans public/ */
+  image?: string;
+  /** Texte alternatif de l'image de partage */
+  imageAlt?: string;
+  /** true = page exclue des moteurs de recherche (ex. 404) */
+  noindex?: boolean;
+  /** Fil d'Ariane affiché aux moteurs (JSON-LD), ex. [{ name: "Projets", path: "/projets/" }] */
+  breadcrumb?: { name: string; path: string }[];
+  /** Données structurées supplémentaires propres à la page */
+  schema?: Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = seo.description,
+  image = seo.image,
+  imageAlt = seo.imageAlt,
+  noindex = false,
+  breadcrumb = [],
+  schema = [],
+} = Astro.props;
+
+// Astro.site = constante SITE de astro.config.mjs
+const site = Astro.site!;
+const fullTitle = title ? seo.modeleTitre.replace("%s", title) : `${seo.nomSite}, ${personne.profil.toLowerCase()}`;
+const canonical = new URL(Astro.url.pathname, site).href;
+const imageUrl = new URL(image, site).href;
+const siteUrl = new URL("/", site).href;
+
+const personId = idPersonne(site);
+
+// Données structurées communes à toutes les pages
+const graph: Record<string, unknown>[] = [
+  {
+    "@type": "Person",
+    "@id": personId,
+    name: personne.nomComplet,
+    givenName: personne.prenom,
+    familyName: personne.nom,
+    url: siteUrl,
+    jobTitle: personne.profil,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: personne.ville,
+      addressRegion: personne.region,
+      addressCountry: "FR",
+    },
+    hasCredential: {
+      "@type": "EducationalOccupationalCredential",
+      name: personne.diplome,
+      credentialCategory: "Baccalauréat professionnel",
+    },
+    sameAs: liens.map((l) => l.url),
+    ...(personne.email ? { email: `mailto:${personne.email}` } : {}),
+    ...(personne.telephone ? { telephone: lienTelephone(personne.telephone).slice(4) } : {}),
+  },
+  {
+    "@type": "WebSite",
+    "@id": `${siteUrl}#site`,
+    url: siteUrl,
+    name: seo.nomSite,
+    inLanguage: seo.langue,
+    author: { "@id": personId },
+  },
+  ...schema,
+];
+
+if (breadcrumb.length) {
+  graph.push({
+    "@type": "BreadcrumbList",
+    itemListElement: [{ name: "Accueil", path: "/" }, ...breadcrumb].map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: new URL(item.path, site).href,
+    })),
+  });
+}
+
+const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+{!noindex && <link rel="canonical" href={canonical} />}
+<meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
+<meta name="author" content={personne.nomComplet} />
+
+<meta property="og:type" content={title ? "website" : "profile"} />
+{!title && <meta property="profile:first_name" content={personne.prenom} />}
+{!title && <meta property="profile:last_name" content={personne.nom} />}
+<meta property="og:site_name" content={seo.nomSite} />
+<meta property="og:locale" content={seo.locale} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={imageAlt} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<script type="application/ld+json" set:html={jsonLd} />

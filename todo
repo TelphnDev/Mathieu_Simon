@@ -1,0 +1,9 @@
+<!-- Todo: mettre le devlog manuelle par catégorie -->
+<!-- Todo: mettre un flux rss -->
+<!-- Todo: importer et exporter la doc du composant -->
+
+
+Regarde les différents CV en pdfs ou doc et regarde le meuilleur design pour faire le CV ensuite adpate le builder. Une erreur lors de sauvegarde et d'acceptation "Erreur : Enregistrement possible seulement depuis cet ordinateur" "cv-editeur.astro:122 
+POST http://172.20.64.1:4321/__cv 403 (Forbidden)
+enregistrer	@	cv-editeur.astro:122
+(anonymous)	@	cv-editeur.astro:145". Pense aussi a récupéré plus d'info ou d'en demander si il faut

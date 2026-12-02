@@ -1,0 +1,45 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Ergonomie et référencement",
+  resume: "Recherche sourcée sur l’UI, l’UX, l’utilisabilité et l’accessibilité (W3C, RGAA), puis le référencement d’une page HTML fournie.",
+  technologies: ["UI / UX", "SEO", "Accessibilité", "WCAG", "HTML", "CSS"],
+  categorie: "Développement web",
+  type: "exercices",
+  contexte: "BTS SIO 1, bloc 1 (B1.3 : présence en ligne)",
+  annee: 2026,
+  date: "2026-01-20",
+  ordre: 6,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Deux TP de la compétence B1.3, « développer la présence en ligne de l’organisation ». Je m’en suis servi pendant mon
+  stage, sur le site WordPress d’Alsace Up’ Intérim.
+</p>
+
+<h2>UI / UX</h2>
+<p>
+  Un questionnaire de recherche, rendu le 20 janvier 2026 : chaque réponse devait être courte et citer sa source. Sources
+  imposées : le W3C et sa traduction des WCAG, le RGAA, le diagnostic flash de design.numerique.gouv.fr, Usabilis et
+  Figma.
+</p>
+<ul>
+  <li>ce qu’est l’<Terme>UI / UX</Terme> et pourquoi l’UX ne se limite pas à l’aspect visuel ;</li>
+  <li>
+    le lien entre les deux : un bouton mal dessiné (UI) suffit à rendre une action difficile (UX) ;
+  </li>
+  <li>l’utilisabilité : qu’un utilisateur atteigne son objectif simplement, sans abandonner en route ;</li>
+  <li>l’accessibilité, avec les référentiels WCAG et RGAA.</li>
+</ul>
+
+<h2>SEO</h2>
+<p>
+  À partir d’une page fournie (une application sur le sommeil, en HTML et CSS), choisir des mots-clés avec des outils de
+  recherche (AnswerThePublic, KWFinder, le planificateur de Google Ads) et retravailler la page pour le <Terme
+    >SEO</Terme
+  > : titres, méta-description, textes.
+</p>

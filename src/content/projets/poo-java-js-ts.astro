@@ -1,0 +1,45 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Programmation objet en Java, JavaScript et TypeScript",
+  resume: "Les mêmes notions de programmation objet vues dans trois langages : un jeu 2D en Java, une classe Personne en JavaScript, puis TypeScript.",
+  technologies: ["Java", "JavaScript", "TypeScript", "POO"],
+  categorie: "Programmation",
+  type: "exercices",
+  contexte: "BTS SIO 1 et 2, travaux pratiques",
+  annee: 2026,
+  debut: "2026-02",
+  date: "2026-09",
+  ordre: 4,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  La <Terme>POO</Terme> est revenue dans plusieurs cours, chaque fois avec un langage différent. Les notions restent les
+  mêmes : une classe, ses attributs, son constructeur, ses méthodes, et des accesseurs qui contrôlent ce qu’on y met.
+</p>
+
+<h2>JavaScript : la classe Personne</h2>
+<p>Fichier <code>Personne.js</code>, rendu le 30 mars 2026, suivi d’une évaluation en mai.</p>
+<ul>
+  <li>un constructeur avec des valeurs par défaut (nom, prénom, date de naissance, aujourd’hui si rien n’est donné) ;</li>
+  <li>des setters qui normalisent la saisie : nom en majuscules, prénom avec seulement la première lettre en majuscule ;</li>
+  <li>un setter d’âge qui lève une erreur si l’âge est négatif ;</li>
+  <li>l’âge calculé à partir de la date de naissance, et une méthode <code>toString()</code> redéfinie ;</li>
+  <li>la classe est exportée (<code>export class</code>) pour être utilisée dans un autre fichier.</li>
+</ul>
+
+<h2>Java : un jeu en 2D</h2>
+<p>
+  Un TP en quatre parties en première année, avec des images fournies : un personnage animé vers la gauche et la droite,
+  des bombes, des débris, des murs, de l’eau et le sol.
+</p>
+
+<h2>TypeScript</h2>
+<p>
+  Un premier TP de deuxième année : les mêmes notions, avec des types (<Terme>TypeScript</Terme>). Il prépare les TP
+  Ionic et Angular, écrits en TypeScript.
+</p>

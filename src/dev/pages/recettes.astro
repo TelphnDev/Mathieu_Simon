@@ -1,0 +1,126 @@
+---
+import { lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Recettes",
+  menu: "Recettes : faire…",
+  groupe: "Démarrer",
+  ordre: 1,
+  resume: "Ajouter un projet, un mot, une page, changer une couleur : pas à pas.",
+};
+---
+
+<p class="docs__intro">Les modifications les plus courantes, pas à pas. Après chaque changement, <code>npm run dev</code> l’affiche tout de suite ; avant de publier, lancez <code>npm run validate</code>.</p>
+<nav class="sommaire-local" aria-label="Recettes">
+  <ol>
+    <li><a href="#r-projet">Ajouter un projet</a></li>
+    <li><a href="#r-image">Ajouter une capture ou un PDF</a></li>
+    <li><a href="#r-accueil">Choisir les projets de l’accueil</a></li>
+    <li><a href="#r-stage">Ajouter un stage</a></li>
+    <li><a href="#r-competence">Ajouter une compétence</a></li>
+    <li><a href="#r-terme">Ajouter un mot au glossaire</a></li>
+    <li><a href="#r-identite">Changer mes coordonnées</a></li>
+    <li><a href="#r-couleur">Changer une couleur ou une taille</a></li>
+    <li><a href="#r-page">Ajouter une page au menu</a></li>
+    <li><a href="#r-redirection">Rediriger une ancienne adresse</a></li>
+    <li><a href="#r-composant">Créer un composant</a></li>
+    <li><a href="#r-doc">Ajouter une page à cette doc</a></li>
+    <li><a href="#r-devlog">Noter un changement dans le dev log</a></li>
+    <li><a href="#r-github">Importer un composant depuis GitHub</a></li>
+    <li><a href="#r-publier">Publier</a></li>
+  </ol>
+</nav>
+
+<h2 id="r-projet">Ajouter un projet</h2>
+<ol class="etapes">
+  <li>Copiez <code>src/content/projets/_modele.astro</code> et renommez la copie : <code>mon-projet.astro</code> donne l’adresse <code>/projets/mon-projet/</code>.</li>
+  <li>Remplissez <code>export const infos</code> (liste des champs : <a href="/docs/projets/">Projets</a>). Au minimum : titre, resume, technologies, categorie, contexte, annee.</li>
+  <li>Ajoutez <code>date: "AAAA-MM-JJ"</code> (ou <code>"AAAA-MM"</code>) pour la date affichée, et <code>debut</code> pour une série étalée.</li>
+  <li>Écrivez le texte sous le second <code>---</code>, en HTML. Un <code>&lt;h2&gt;</code> = une entrée du sommaire.</li>
+  <li>Un lien GitHub dans <code>depot</code> calcule le score tout seul (<a href="/docs/score/">Score</a>).</li>
+</ol>
+
+<h2 id="r-image">Ajouter une capture ou un PDF</h2>
+<ol class="etapes">
+  <li>Capture : placez l’image dans <code>src/assets/projets/</code>, importez-la en haut du fichier (<code>import capture from "../../assets/projets/capture.png";</code>), puis <code>images: [&#123; src: capture, alt: "Ce que montre la capture" &#125;]</code>. Astro la convertit en WebP à plusieurs tailles ; la première sert de couverture.</li>
+  <li>PDF : placez-le dans <code>public/</code>, puis <code>documents: [&#123; label: "Sujet", href: "/mon-sujet.pdf" &#125;]</code>. Il s’affiche dans le lecteur PDF du site, en bas de la fiche.</li>
+</ol>
+
+<h2 id="r-accueil">Choisir les projets de l’accueil</h2>
+<p>Par défaut : les 4 meilleurs scores. Dans le fichier d’un projet :</p>
+<ul class="liste">
+  <li><code>accueil: "toujours"</code> : toujours affiché, avant les scores ;</li>
+  <li><code>accueil: "jamais"</code> : jamais sur l’accueil ;</li>
+  <li><code>bonus: 30</code> ou <code>multiplicateur: 2</code> : fait monter le projet dans le classement (négatif pour descendre).</li>
+</ul>
+<p class="petit muted">Le résultat se lit dans la colonne « Accueil » de la page <a href="/docs/score/">Score</a>.</p>
+
+<h2 id="r-stage">Ajouter un stage</h2>
+<ol class="etapes">
+  <li>Copiez <code>src/content/stages/_modele.astro</code> et renommez-le avec le nom de l’entreprise.</li>
+  <li>Remplissez <code>infos</code> : <code>debut</code> et <code>fin</code> au format <code>"AAAA-MM-JJ"</code> (dates et durée calculées seules).</li>
+  <li>Sous le <code>&lt;h2&gt;Missions réalisées&lt;/h2&gt;</code>, un <code>&lt;h3&gt;</code> par mission : ils forment la liste de la page Stages.</li>
+  <li><code>brouillon: true</code> le cache du site en ligne tant qu’il n’est pas prêt.</li>
+</ol>
+
+<h2 id="r-competence">Ajouter une compétence</h2>
+<ol class="etapes">
+  <li>Dans <a href={lienFichier("src/data/competences.ts")}>competences.ts</a>, ajoutez <code>&#123; nom: "Docker", contexte: "Ce que j’en ai fait" &#125;</code> dans le bon groupe.</li>
+  <li>Les projets sont reliés tout seuls si leur liste <code>technologies</code> contient « Docker ». Si le nom diffère : <code>techno: "Docker Compose"</code> ou une liste <code>techno: ["Docker", "Compose"]</code>.</li>
+  <li>Vérifiez sur la page <a href="/docs/competences/">Compétences</a> de la doc : « aucun » signale une compétence sans projet.</li>
+</ol>
+
+<h2 id="r-terme">Ajouter un mot au glossaire</h2>
+<ol class="etapes">
+  <li>Dans <a href={lienFichier("src/data/glossaire.ts")}>glossaire.ts</a>, ajoutez <code>Docker: "Outil qui fait tourner une application dans un conteneur isolé.",</code> (une ou deux phrases simples).</li>
+  <li>Dans une fiche, première apparition du mot : <code>&lt;Terme&gt;Docker&lt;/Terme&gt;</code>, après avoir importé le composant : <code>import Terme from "../../components/Terme.astro";</code>.</li>
+  <li>Texte différent de la clé (pluriel…) : <code>&lt;Terme mot="Docker"&gt;conteneurs Docker&lt;/Terme&gt;</code>.</li>
+</ol>
+
+<h2 id="r-identite">Changer mes coordonnées</h2>
+<p>Tout est dans l’objet <code>personne</code> de <a href={lienFichier("src/data/site.ts")}>site.ts</a> (valeurs actuelles : <a href="/docs/reglages/">Identité et réglages</a>). Une valeur vide (<code>""</code>) masque l’e-mail ou le téléphone partout. Le CV : remplacez <code>public/cv.pdf</code>.</p>
+
+<h2 id="r-couleur">Changer une couleur ou une taille</h2>
+<p>Dans <a href={lienFichier("src/styles/tokens.scss")}>tokens.scss</a> : <code>--accent</code> est le vert du site (thème clair dans <code>:root</code>, sombre dans <code>theme-sombre</code>). Changer une valeur la change partout. Liste complète avec aperçus : <a href="/docs/tokens/">Design tokens</a>.</p>
+
+<h2 id="r-page">Ajouter une page au menu</h2>
+<ol class="etapes">
+  <li>Créez <code>src/pages/ma-page.astro</code> (adresse <code>/ma-page/</code>) en partant d’une page simple comme <a href={lienFichier("src/pages/veille.astro")}>veille.astro</a> : <code>Layout</code>, <code>PageHeader</code>, puis des <code>Section</code>.</li>
+  <li>Ajoutez-la au tableau <code>navigation</code> de <a href={lienFichier("src/data/site.ts")}>site.ts</a> : <code>&#123; label: "Ma page", href: "/ma-page/" &#125;</code>.</li>
+</ol>
+
+<h2 id="r-redirection">Rediriger une ancienne adresse</h2>
+<p>Dans <code>astro.config.mjs</code>, objet <code>redirects</code> : <code>"/ancienne": "/nouvelle/",</code>. Liste actuelle : <a href="/docs/configuration/">Configuration</a>.</p>
+
+<h2 id="r-composant">Créer un composant</h2>
+<p>Voir <a href="/docs/composants/">Composants</a> : le fichier dans <code>src/components/</code>, un commentaire <code>/** … */</code> en haut, un commentaire sur chaque paramètre de <code>interface Props</code>. Il apparaît seul dans cette doc. Pensez à <code>npm run devlog</code> pour noter pourquoi il existe.</p>
+
+<h2 id="r-doc">Ajouter une page à cette doc</h2>
+<ol class="etapes">
+  <li>Copiez <code>src/dev/pages/_modele.astro</code> dans le même dossier. Le nom de la copie donne l’adresse : <code>polices.astro</code> → <code>/docs/polices/</code>.</li>
+  <li>Changez <code>export const page</code> : titre, rubrique du menu (<code>groupe</code>), place (<code>ordre</code>) et, pour avoir une carte sur l’accueil de la doc, un <code>resume</code>.</li>
+  <li>Écrivez le contenu en HTML sous le second <code>---</code>. Les classes prêtes à l’emploi (<code>etapes</code>, <code>liste</code>, <code>table-wrap</code>, <code>code</code>, <code>flux</code>…) sont listées dans le modèle.</li>
+</ol>
+<p class="petit muted">Rien d’autre à toucher : le menu, le fil d’Ariane et l’accueil de la doc se mettent à jour seuls. Pour modifier une page existante, ouvrez son fichier : <code>/docs/score/</code> = <code>src/dev/pages/score.astro</code>.</p>
+
+<h2 id="r-devlog">Noter un changement dans le dev log</h2>
+<ol class="etapes">
+  <li>Ouvrez <code>src/dev/devlog.ts</code>.</li>
+  <li>Copiez un bloc <code>&#123; date, fichiers, type, quoi, pourquoi &#125;</code> tout en haut de la liste et remplissez-le (modèle sur la page <a href="/docs/devlog/">Dev log</a>).</li>
+  <li>Enregistrez : l’entrée apparaît sur <a href="/docs/devlog/">Dev log</a> et dans l’« Historique » de la page du fichier.</li>
+</ol>
+
+<h2 id="r-github">Exporter ou importer des composants</h2>
+<ol class="etapes">
+  <li>Exporter (vous donnez) : <code>npm run exporter -- Terme Fiche</code>, ou <code>--tous</code> pour tout <code>src/components/</code>. La commande affiche les deux lignes à envoyer à la personne.</li>
+  <li>Sans GitHub : <code>npm run exporter -- Terme --dossier export-composants</code> copie les fichiers dans un dossier à zipper, avec un mode d’emploi.</li>
+  <li>Importer (vous recevez) : <code>npm run importer -- proprietaire/depot/src/components/Bouton.astro</code>, plusieurs adresses à la suite, ou un dossier (<code>…/src/components/</code>).</li>
+  <li>Mettre à jour : <code>npm run importer</code> tout seul. Vos retouches sont gardées.</li>
+</ol>
+<p class="petit muted">Ce qui arrive avec un composant et ce qui protège votre site : <a href="/docs/partage/">Exporter et importer</a>.</p>
+
+<h2 id="r-publier">Publier</h2>
+<ol class="etapes">
+  <li><code>npm run validate</code> : tout doit être vert.</li>
+  <li>Commit puis push sur la branche <code>main</code> : GitHub Actions construit et publie le site (<a href="/docs/tests/">Tests et déploiement</a>).</li>
+</ol>

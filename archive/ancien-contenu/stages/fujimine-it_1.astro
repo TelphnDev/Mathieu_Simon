@@ -1,0 +1,117 @@
+---
+// src/pages/stages/fujimine-it.astro
+// lienTexte et detail sont réglés une fois pour toutes dans src/pages/stage.astro
+// Texte des bulles de badges : **gras**, une ligne = un paragraphe, « - » = puce (ou du HTML si tu préfères).
+import Carte from "../../components/carte/Carte.astro";
+---
+
+<Carte
+  page
+  {...Astro.props}
+  titre="Stage chez FUJIMINE IT (Strasbourg)"
+  contexte="Stage entreprise"
+  commentaire="Stage de 1ère année BTS SIO SLAM : refonte WordPress, CSS et création d'une API FastAPI pour analyse de données."
+  date="Du 26/05/2026 au 26/06/2026"
+  ordre={1}
+  badges={["WordPress", "CSS", "Python", "FastAPI", "Pandas", "JSON", "CSV"]}
+>
+  <!-- Résumé affiché dans la carte de la page /stage -->
+  <Fragment slot="cartes">
+    <p>
+      Stage d'immersion professionnelle en développement web et traitement de données au sein de l'entreprise FUJIMINE IT.
+    </p>
+    <ul>
+      <li>Refonte et personnalisation de sites vitrines sous <strong>WordPress</strong> et stylisation avancée en <strong>CSS</strong>.</li>
+      <li>Mise en place d'une API backend avec <strong>FastAPI</strong> et <strong>Python</strong> pour le traitement et l'analyse de fichiers de données patients.</li>
+    </ul>
+  </Fragment>
+
+  <!-- Contenu détaillé affiché sur la page dédiée /stages/fujimine-it -->
+  <Fragment slot="details">
+    <div class="stage-details">
+      <h3>Présentation de l'entreprise & contexte</h3>
+      <p>
+        FUJIMINE IT est une société spécialisée dans les solutions numériques et l'intégration logicielle.
+        Ce stage m'a permis de travailler à la fois sur des problématiques front-end (ergonomie et intégration CMS)
+        et back-end (création d'endpoints de traitement automatisé de données).
+      </p>
+
+      <h3>Missions réalisées</h3>
+      <div class="missions-grid">
+        <div class="mission-card">
+          <h4>1. Gestion & Intégration WordPress</h4>
+          <p>
+            Modification complète d'une page pour un site de remorques de vélo : création et configuration d'un carrousel de slides interactif via une extension dédiée, adaptation de la mise en page responsive.
+          </p>
+        </div>
+
+        <div class="mission-card">
+          <h4>2. Refonte ergonomique & CSS</h4>
+          <p>
+            Modernisation graphique d'une application web médicale dédiée aux troubles de la déglutition : amélioration de la lisibilité, harmonisation de la charte graphique et travail sur l'accessibilité.
+          </p>
+        </div>
+
+        <div class="mission-card">
+          <h4>3. Développement Backend Python & FastAPI</h4>
+          <p>
+            Conception d'une application locale permettant de charger des fichiers CSV de données patients, d'analyser les facteurs cliniques et de calculer des scores automatiques :
+          </p>
+          <ul>
+            <li>Mise en place d'un serveur REST avec <code>FastAPI</code>.</li>
+            <li>Conversion et validation des flux CSV vers JSON.</li>
+            <li>Calculs statistiques et moyennes via la bibliothèque <code>pandas</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </Fragment>
+</Carte>
+
+<style>
+  .stage-details {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .missions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+  .mission-card {
+    background: var(--card-glass-bg, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    border-radius: var(--radius-card-sm, 12px);
+    padding: 1.25rem;
+  }
+  .mission-card h4 {
+    margin: 0 0 0.5rem;
+    color: var(--color-accent, #2563eb);
+    font-size: 1.05rem;
+  }
+  .mission-card p, .mission-card ul {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .mission-card ul {
+    padding-left: 1.2rem;
+    margin-top: 0.5rem;
+  }
+  .tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .tech-pill {
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    background: var(--bg-icon-nav, rgba(37, 99, 235, 0.1));
+    color: var(--color-accent, #2563eb);
+    font-weight: 600;
+    font-size: 0.8rem;
+    border: 1px solid var(--border-subtle, rgba(37, 99, 235, 0.2));
+  }
+</style>

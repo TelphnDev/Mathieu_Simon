@@ -1,0 +1,114 @@
+---
+/**
+ * Mot technique avec sa définition en infobulle (src/data/glossaire.ts).
+ * Au survol (souris), au clavier (Tab puis Entrée) et au toucher, sans bibliothèque :
+ * attribut HTML `popover`. Sans prise en charge, la définition reste lisible en `title`.
+ *   <Terme>MCD</Terme>
+ *   <Terme mot="requête préparée">requêtes préparées</Terme>
+ */
+import { definition, idTerme } from "../data/glossaire";
+
+interface Props {
+  /** Clé du glossaire, si le texte affiché est différent (pluriel, accord…) */
+  mot?: string;
+}
+
+const texte = (await Astro.slots.render("default")).replace(/<[^>]+>/g, "").trim();
+const cle = Astro.props.mot ?? texte;
+const def = definition(cle);
+if (!def) throw new Error(`<Terme> : « ${cle} » n’est pas dans src/data/glossaire.ts`);
+const id = idTerme();
+---
+
+<span class="terme" style={`--ancre: --${id}`}
+  ><button class="terme__mot" type="button" popovertarget={id} aria-describedby={id} title={def}><slot /></button
+  ><span class="terme__def" id={id} popover="auto" role="tooltip">
+    <strong>{cle}</strong>
+    {def}
+  </span></span
+>
+
+<script>
+  // Souris : la définition s'ouvre au survol et se ferme en sortant (le clic reste possible)
+  document.querySelectorAll<HTMLButtonElement>(".terme__mot").forEach((bouton) => {
+    const bulle = document.getElementById(bouton.getAttribute("popovertarget")!);
+    if (!bulle || !("showPopover" in bulle)) return;
+    bouton.removeAttribute("title"); // popover pris en charge : pas de double infobulle
+    let minuteur = 0;
+    const ouvrir = () => {
+      clearTimeout(minuteur);
+      if (!bulle.matches(":popover-open")) bulle.showPopover();
+    };
+    const fermer = () => {
+      minuteur = window.setTimeout(() => bulle.matches(":popover-open") && bulle.hidePopover(), 120);
+    };
+    bouton.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && ouvrir());
+    bouton.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && fermer());
+    bulle.addEventListener("pointerenter", () => clearTimeout(minuteur));
+    bulle.addEventListener("pointerleave", fermer);
+  });
+</script>
+
+<style lang="scss">
+  .terme__mot {
+    anchor-name: var(--ancre); // un nom d'ancre par mot, donné dans le HTML
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+
+  .terme__def {
+    // Sans positionnement par ancre : carte en bas de l'écran (lisible partout, mobile compris)
+    position: fixed;
+    inset: auto var(--space-4) var(--space-4);
+    max-width: 22rem;
+    margin: 0 auto;
+    padding: var(--space-3) var(--space-4);
+    border: var(--rule-width) solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--paper-raised);
+    color: var(--ink-muted);
+    box-shadow: var(--shadow-md);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+
+    strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
+
+  // Navigateurs récents, écran assez large : la bulle se place juste sous le mot (ou au-dessus
+  // s'il n'y a pas la place). Sur téléphone, une bulle de 22rem sortait de l'écran : on garde la carte du bas.
+  @supports (position-anchor: --a) {
+    @media (min-width: 40rem) {
+      .terme__def {
+        position-anchor: var(--ancre);
+        inset: auto;
+        top: anchor(bottom);
+        left: anchor(left);
+        margin: var(--space-2) 0 0;
+        width: max-content;
+        max-width: min(22rem, calc(100vw - 2 * var(--space-4)));
+        position-try-fallbacks: flip-block, flip-inline;
+      }
+    }
+  }
+</style>

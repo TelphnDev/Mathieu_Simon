@@ -1,0 +1,28 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Applications Ionic et Angular",
+  resume: "TP d’initiation au framework Ionic avec Angular et TypeScript, pour créer des applications mobiles, avant le projet du Festival du livre.",
+  technologies: ["Ionic", "Angular", "TypeScript"],
+  categorie: "Développement mobile",
+  type: "exercices",
+  contexte: "BTS SIO 2, travaux pratiques",
+  annee: 2026,
+  debut: "2026-09",
+  date: "2026-10",
+  ordre: 2,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Deux séries de TP en deuxième année, après la programmation objet en TypeScript : une initiation à <Terme>Ionic</Terme>
+  et <Terme>Angular</Terme> en deux parties, puis deux autres TP qui vont plus loin.
+</p>
+<p>
+  Ionic fournit les composants d’interface d’une application mobile (listes, boutons, menus). Angular organise le code
+  en composants, pages et services, écrits en TypeScript. Le projet de groupe <a href="/projets/fdlc-2026/">Festival du livre de Colmar</a> utilise
+  ces mêmes outils.
+</p>

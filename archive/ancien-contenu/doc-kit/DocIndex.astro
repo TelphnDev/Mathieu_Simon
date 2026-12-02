@@ -1,0 +1,529 @@
+---
+// src/components/doc/DocIndex.astro
+// Page de liste de toute la documentation (à utiliser dans src/pages/list.astro).
+// Les cartes sont générées depuis les <DocPage …> de chaque page : rien à tenir à jour.
+// Filtres cumulables : recherche, langage (framework), version majeure, catégorie.
+// Tris : ordre de la doc, nom, nombre de mises à jour, date de dernière mise à jour.
+import Layout from "../../layouts/Layout.astro";
+import { getDocPages, groupByCategory } from "./doc";
+import {
+  DOC_FRAMEWORK_LABELS,
+  DOC_LABEL,
+  DOC_STATUS_LABELS,
+} from "./doc";
+import { formatDate } from "./doc";
+import "./doc.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Documentation des composants",
+  description = "Un composant par page : paramètres, exemples en direct et code à copier.",
+} = Astro.props;
+
+const pages = await getDocPages();
+const groups = groupByCategory(pages);
+const position = new Map(pages.map((p, i) => [p.url, i]));
+
+// Choix des filtres : uniquement les valeurs qui existent
+const frameworks = [...new Set(pages.map((p) => p.framework).filter(Boolean))] as string[];
+// Filtre « Mises à jour » : les nombres de mises à jour qui existent (affiché s'il y en a au moins deux)
+const counts = [...new Set(pages.map((p) => p.updates))].sort((a, b) => a - b);
+const countLabel = (n: number) => (n === 0 ? "Aucune" : `${n} mise${n > 1 ? "s" : ""} à jour`);
+const categories = [...new Set(pages.flatMap((p) => p.categories))];
+---
+
+<Layout title={DOC_LABEL}>
+  <div class="doc-index" data-doc-index>
+    <div class="doc-index__hero">
+      <span class="doc-chip doc-chip--dev">Page secrète, développement</span>
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </div>
+
+    {pages.length === 0 ? (
+      <p class="doc-index__empty">
+        Aucune page de documentation pour l'instant. Crée un fichier <code>.astro</code> dans le dossier configuré dans <code>doc.ts</code> avec un <code>&lt;DocPage title="…"&gt;</code>.
+      </p>
+    ) : (
+      <>
+        <div class="doc-toolbar">
+          <div class="doc-toolbar__top">
+            <label class="doc-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+              </svg>
+              <input
+                type="search"
+                placeholder={`Chercher parmi ${pages.length} page${pages.length > 1 ? "s" : ""}…`}
+                aria-label="Chercher une page de documentation"
+                data-index-search
+              />
+            </label>
+            <label class="doc-toolbar__sort">
+              <span>Trier par</span>
+              <select class="doc-select" data-index-sort>
+                <option value="manual">Ordre de la doc</option>
+                <option value="name-asc">Nom, A vers Z</option>
+                <option value="name-desc">Nom, Z vers A</option>
+                <option value="updates-desc">Mises à jour, plus nombreuses</option>
+                <option value="updates-asc">Mises à jour, moins nombreuses</option>
+                <option value="date-desc">Dernière mise à jour, plus récente</option>
+                <option value="date-asc">Dernière mise à jour, plus ancienne</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="doc-toolbar__rows">
+            <div class="doc-toolbar__row">
+              <span class="doc-toolbar__label">Catégorie</span>
+              <div class="doc-seg" role="group" aria-label="Catégorie" data-index-seg="cat">
+                <button type="button" data-seg-value="" aria-pressed="true">Toutes</button>
+                {categories.map((c) => <button type="button" data-seg-value={c.toLowerCase()} aria-pressed="false">{c}</button>)}
+              </div>
+            </div>
+
+            {frameworks.length > 0 && (
+              <div class="doc-toolbar__row">
+                <span class="doc-toolbar__label">Langage</span>
+                <div class="doc-seg" role="group" aria-label="Langage" data-index-seg="fw">
+                  <button type="button" data-seg-value="" aria-pressed="true">Tous</button>
+                  {frameworks.map((f) => <button type="button" data-seg-value={f} aria-pressed="false">{DOC_FRAMEWORK_LABELS[f] ?? f}</button>)}
+                </div>
+              </div>
+            )}
+
+            {counts.length > 1 && (
+              <div class="doc-toolbar__row">
+                <span class="doc-toolbar__label">Mises à jour</span>
+                <div class="doc-seg" role="group" aria-label="Nombre de mises à jour" data-index-seg="upd">
+                  <button type="button" data-seg-value="" aria-pressed="true">Toutes</button>
+                  {counts.map((n) => <button type="button" data-seg-value={String(n)} aria-pressed="false">{countLabel(n)}</button>)}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div class="doc-toolbar__foot">
+            <p class="doc-toolbar__count" aria-live="polite"><strong data-index-count>{pages.length}</strong> page{pages.length > 1 ? "s" : ""} affichée{pages.length > 1 ? "s" : ""}</p>
+            <button type="button" class="doc-toolbar__reset" data-index-reset hidden>Réinitialiser les filtres</button>
+          </div>
+        </div>
+
+        {groups.map((group) => (
+          <section class="doc-index__group" data-group>
+            <h2>{group.name}</h2>
+            <div class="doc-grid" data-grid>
+              {group.pages.map((page) => (
+                <a
+                  class="doc-card"
+                  href={page.url}
+                  data-card
+                  data-pos={position.get(page.url)}
+                  data-title={page.title.toLowerCase()}
+                  data-framework={page.framework ?? ""}
+                  data-cats={page.categories.map((c) => c.toLowerCase()).join("|")}
+                  data-updates={page.updates}
+                  data-updated={page.updated ?? ""}
+                  data-text={`${page.title} ${page.description ?? ""} ${page.components.join(" ")} ${page.categories.join(" ")} ${page.folder}`.toLowerCase()}
+                >
+                  <span class="doc-card__top">
+                    <span class="doc-card__title">{page.title}</span>
+                    <span class="doc-card__chips">
+                      {page.version && <span class="doc-chip">v{page.version}</span>}
+                      {page.framework && <span class="doc-chip" data-fw={page.framework}>{DOC_FRAMEWORK_LABELS[page.framework] ?? page.framework}</span>}
+                      {page.status && <span class="doc-chip" data-status={page.status}>{DOC_STATUS_LABELS[page.status] ?? page.status}</span>}
+                    </span>
+                  </span>
+                  {page.description && <span class="doc-card__desc">{page.description}</span>}
+                  {page.categories.length > 1 && (
+                    <span class="doc-card__uses">
+                      <span class="doc-card__uses-label">Aussi dans</span>
+                      {page.categories.slice(1).map((name) => <span class="doc-chip">{name}</span>)}
+                    </span>
+                  )}
+                  {page.components.length > 0 && (
+                    <span class="doc-card__uses">
+                      <span class="doc-card__uses-label">Utilise</span>
+                      {page.components.map((name) => <code class="doc-inline-code">{name}</code>)}
+                    </span>
+                  )}
+                  <span class="doc-card__foot">
+                    <code class="doc-card__url">{page.url}</code>
+                    {page.updated && (
+                      <span class="doc-card__date">
+                        {page.updates} mise{page.updates > 1 ? "s" : ""} à jour, dernière le {formatDate(page.updated)}
+                      </span>
+                    )}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <p class="doc-index__empty" data-index-empty hidden>Aucune page ne correspond à ces filtres.</p>
+      </>
+    )}
+  </div>
+</Layout>
+
+<script>
+  // Filtres et tris de la page de liste. Tout part des éléments [data-card] (une carte par page).
+
+  // Lit la valeur d'un filtre : la pastille active d'un groupe, ou la valeur d'un champ
+  function readFilter(root: HTMLElement, name: string) {
+    const group = root.querySelector(`[data-index-seg="${name}"]`);
+    return group?.querySelector<HTMLElement>('[aria-pressed="true"]')?.dataset.segValue ?? "";
+  }
+
+  // Compare deux cartes selon le tri choisi (les pages sans date passent toujours à la fin)
+  function sortCards(sort: string) {
+    const byDate = (a: string, b: string, direction: 1 | -1) =>
+      !a && !b ? 0 : !a ? 1 : !b ? -1 : direction * a.localeCompare(b);
+
+    return (a: HTMLElement, b: HTMLElement) => {
+      const x = a.dataset;
+      const y = b.dataset;
+      if (sort === "name-asc") return x.title!.localeCompare(y.title!, "fr");
+      if (sort === "name-desc") return y.title!.localeCompare(x.title!, "fr");
+      if (sort === "updates-asc") return Number(x.updates) - Number(y.updates);
+      if (sort === "updates-desc") return Number(y.updates) - Number(x.updates);
+      if (sort === "date-asc") return byDate(x.updated!, y.updated!, 1);
+      if (sort === "date-desc") return byDate(x.updated!, y.updated!, -1);
+      return Number(x.pos) - Number(y.pos); // ordre de la doc
+    };
+  }
+
+  function applyFilters(root: HTMLElement) {
+    const query = root.querySelector<HTMLInputElement>("[data-index-search]")!.value.trim().toLowerCase();
+    const sort = root.querySelector<HTMLSelectElement>("[data-index-sort]")!.value;
+    const category = readFilter(root, "cat");
+    const framework = readFilter(root, "fw");
+    const updates = readFilter(root, "upd");
+
+    // 1. Afficher ou cacher chaque carte (tous les filtres doivent être satisfaits)
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-card]")];
+    cards.forEach((card) => {
+      const d = card.dataset;
+      card.hidden = !(
+        (!query || d.text!.includes(query)) &&
+        (!category || d.cats!.split("|").includes(category)) &&
+        (!framework || d.framework === framework) &&
+        (!updates || d.updates === updates)
+      );
+    });
+
+    // 2. Trier les cartes à l'intérieur de chaque catégorie
+    root.querySelectorAll<HTMLElement>("[data-grid]").forEach((grid) => {
+      [...grid.querySelectorAll<HTMLElement>("[data-card]")].sort(sortCards(sort)).forEach((card) => grid.append(card));
+    });
+
+    // 3. Cacher les catégories vides, mettre à jour le compteur et le lien « Réinitialiser »
+    root.querySelectorAll<HTMLElement>("[data-group]").forEach((group) => {
+      group.hidden = !group.querySelector("[data-card]:not([hidden])");
+    });
+    const visible = cards.filter((card) => !card.hidden).length;
+    root.querySelector("[data-index-count]")!.textContent = String(visible);
+    root.querySelector<HTMLElement>("[data-index-empty]")!.hidden = visible > 0;
+    root.querySelector<HTMLElement>("[data-index-reset]")!.hidden = !(query || category || framework || updates || sort !== "manual");
+  }
+
+  function indexRoot(event: Event) {
+    return (event.target as Element).closest<HTMLElement>("[data-doc-index]");
+  }
+
+  // Recherche et tri
+  document.addEventListener("input", (event) => {
+    const root = indexRoot(event);
+    if (root) applyFilters(root);
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    const root = indexRoot(event);
+    if (!root) return;
+
+    // Une pastille : elle devient la seule active de son groupe
+    const pill = target.closest<HTMLElement>("[data-seg-value]");
+    if (pill) {
+      pill.parentElement!.querySelectorAll("[data-seg-value]").forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
+      applyFilters(root);
+    }
+
+    // Réinitialiser : champ vide, première pastille de chaque groupe, tri par défaut
+    if (target.closest("[data-index-reset]")) {
+      root.querySelector<HTMLInputElement>("[data-index-search]")!.value = "";
+      root.querySelector<HTMLSelectElement>("[data-index-sort]")!.value = "manual";
+      root.querySelectorAll("[data-index-seg]").forEach((group) => {
+        group.querySelectorAll("[data-seg-value]").forEach((p, i) => p.setAttribute("aria-pressed", String(i === 0)));
+      });
+      applyFilters(root);
+    }
+  });
+
+  // Le tri est un menu : il déclenche un événement « change »
+  document.addEventListener("change", (event) => {
+    const root = indexRoot(event);
+    if (root) applyFilters(root);
+  });
+</script>
+
+<style>
+  .doc-index {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 4vh 1.25rem 8vh;
+  }
+  .doc-index__hero {
+    max-width: 650px;
+    margin-bottom: 2rem;
+  }
+  .doc-index__hero h1 {
+    margin: 1rem 0 0.75rem;
+    font-size: clamp(1.875rem, 5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .doc-index__hero p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--doc-muted);
+  }
+
+  /* Barre de filtres */
+  .doc-toolbar {
+    margin-bottom: 2rem;
+    padding: 1.1rem 1.25rem 0.9rem;
+    border-radius: var(--doc-radius);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+  }
+  .doc-toolbar__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+  }
+  .doc-search {
+    position: relative;
+    flex: 1 1 280px;
+    display: block;
+  }
+  .doc-search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--doc-muted);
+    pointer-events: none;
+  }
+  .doc-search input {
+    width: 100%;
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 11px 16px 11px 42px;
+    border-radius: var(--radius-pill, 200px);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-faint);
+    color: var(--doc-text);
+  }
+  .doc-search input:focus {
+    outline: none;
+    border-color: var(--doc-accent);
+    background: var(--doc-surface);
+  }
+  .doc-toolbar__sort {
+    flex: 0 1 270px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .doc-toolbar__sort span,
+  .doc-toolbar__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+  .doc-toolbar__sort :global(.doc-select) {
+    padding: 10px 16px;
+  }
+
+  .doc-toolbar__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--doc-border);
+  }
+  .doc-toolbar__row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /* Pastilles de filtre : une seule active par groupe */
+  .doc-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .doc-seg button {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: var(--radius-pill, 200px);
+    border: 1px solid var(--doc-border);
+    background: transparent;
+    color: var(--doc-text);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .doc-seg button:hover {
+    border-color: var(--doc-accent);
+  }
+  .doc-seg button[aria-pressed="true"] {
+    background: var(--doc-accent);
+    border-color: transparent;
+    color: var(--color-lien-active, #ffffff);
+  }
+
+  .doc-toolbar__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 1.6rem;
+    margin-top: 0.9rem;
+  }
+  .doc-toolbar__count {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--doc-muted);
+  }
+  .doc-toolbar__count strong {
+    color: var(--doc-text);
+  }
+  .doc-toolbar__reset {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--doc-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 600px) {
+    .doc-toolbar__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.35rem;
+    }
+  }
+
+  .doc-index__group {
+    margin-bottom: 2.5rem;
+  }
+  .doc-index__group h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding-left: 0.75rem;
+    border-left: 4px solid var(--doc-accent);
+  }
+  .doc-index__empty {
+    color: var(--doc-muted);
+    line-height: 1.7;
+  }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  @media (min-width: 720px) {
+    .doc-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Cartes : même grammaire que .nav-pill (bordure qui passe à l'accent au survol) */
+  .doc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1.25rem 1.4rem;
+    border-radius: var(--doc-radius);
+    border: 1px solid var(--doc-border);
+    background: var(--doc-surface);
+    box-shadow: var(--doc-shadow);
+    text-decoration: none;
+    color: var(--doc-text);
+    transition: border-color 0.2s ease;
+  }
+  .doc-card:hover {
+    border-color: var(--doc-accent);
+    text-decoration: none;
+  }
+  .doc-card__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .doc-card__title {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .doc-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .doc-card__desc {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--doc-muted);
+  }
+  .doc-card__uses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .doc-card__uses-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--doc-muted);
+  }
+  .doc-card__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: auto;
+  }
+  .doc-card__url {
+    font-family: var(--doc-mono);
+    font-size: 0.78rem;
+    color: var(--doc-muted);
+  }
+  .doc-card__date {
+    font-size: 0.78rem;
+    color: var(--doc-muted);
+  }
+</style>

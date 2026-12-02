@@ -1,0 +1,33 @@
+---
+import { lireReglages, lireRedirections, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Configuration Astro",
+  groupe: "Outils",
+  ordre: 0,
+  resume: "Réglages d’Astro et anciennes adresses redirigées.",
+};
+---
+
+<p class="docs__intro">Les réglages d’Astro, lus dans <code>astro.config.mjs</code> avec le commentaire écrit au-dessus de chacun.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Réglage</th><th scope="col">Valeur</th><th scope="col">Pourquoi</th></tr></thead>
+    <tbody>
+      {lireReglages().map((r) => (
+        <tr><th scope="row"><code>{r.cle}</code></th><td><code>{r.valeur}</code></td><td class="petit">{r.note || <span class="muted">–</span>}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<h2>Pages réservées au développement</h2>
+<p>L’intégration <code>dev-pages</code> ajoute <code>/docs/</code> seulement avec <code>astro dev</code>. En dev, <code>trailingSlash</code> vaut <code>"ignore"</code> pour que <code>/test</code> affiche la vraie page 404 ; en ligne, il vaut <code>"always"</code> comme GitHub Pages.</p>
+<h2>Anciennes adresses redirigées ({lireRedirections().length})</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Ancienne adresse</th><th scope="col">Redirige vers</th></tr></thead>
+    <tbody>
+      {lireRedirections().map((r) => <tr><td><code>{r.de}</code></td><td><a href={r.vers}><code>{r.vers}</code></a></td></tr>)}
+    </tbody>
+  </table>
+</div>

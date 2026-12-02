@@ -1,0 +1,58 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Architecture des ordinateurs",
+  resume: "Portes logiques, additionneurs, bus et registres construits dans Logisim, puis un premier programme en langage machine sur le simulateur Dauphin.",
+  technologies: ["Logisim", "Dauphin", "Circuits logiques", "Assembleur", "Mémoire RAM"],
+  categorie: "Réseaux et systèmes",
+  type: "exercices",
+  contexte: "BTS SIO 1, bloc 1",
+  annee: 2025,
+  debut: "2025-10-13",
+  date: "2025-12-08",
+  ordre: 3,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Une série de TP de première année pour comprendre ce qui se passe dans un processeur, de la porte logique jusqu’au
+  programme. Chaque TP avait un protocole, des circuits à ouvrir et un compte rendu à rendre.
+</p>
+
+<h2>Du transistor au processeur</h2>
+<p>
+  Le premier TP part des semi-conducteurs, puis se fait dans <Terme>Logisim</Terme> (Logisim Evolution). Rendu le 13
+  octobre 2025.
+</p>
+<ul>
+  <li>tables de vérité des portes OU, ET, NON et OU exclusif, en testant chaque combinaison d’entrées ;</li>
+  <li>additionneur 1 bit, puis avec retenue, puis 4 et 8 bits ;</li>
+  <li>
+    additions faites à la main dans le circuit (5 + 3, 7 + 4, 6 + 11, 34 + 56), les deux dernières en deux temps en
+    reportant la retenue ;
+  </li>
+  <li>bus de données 8 bits avec deux entrées et une sortie, bascule D, mémoire 1 bit et registre.</li>
+</ul>
+<p>
+  Les deux TP suivants assemblent ces briques : <Terme>ALU</Terme>, décodeur, <Terme>bus</Terme> à quatre registres,
+  séquenceur, compteur et chenillard 4 bits, jusqu’à un processeur 8 bits simplifié.
+</p>
+
+<h2>Le simulateur Dauphin</h2>
+<p>Dernier TP de la série, rendu le 8 décembre 2025.</p>
+<ul>
+  <li>
+    expliquer, pour six instructions (<code>MOV A, 35</code>, <code>MOV [B], A</code>, <code>ADD B, A</code>…), ce que
+    l’unité de commande fait à chaque étape du micro-code : quel <Terme>registre</Terme> lit, lequel écrit, ce qui passe
+    sur le bus ;
+  </li>
+  <li>rôle du pointeur d’instruction (IP), du registre d’instruction et de l’accumulateur ;</li>
+  <li>
+    sur Dauphin, un micro-ordinateur simulé, écrire en mémoire un programme qui affiche « HOLA » sur les quatre
+    afficheurs 7 segments.
+  </li>
+</ul>
+<p>Un TP à part portait sur les composants matériels et les bus, avec la fiche technique d’une barrette de RAM.</p>

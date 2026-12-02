@@ -1,0 +1,31 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "MOOC SecNumacadémie",
+  resume: "Formation en ligne de l’ANSSI aux bases de la sécurité informatique, commencée en début de BTS.",
+  technologies: ["ANSSI", "SSI", "Authentification"],
+  categorie: "Cybersécurité",
+  type: "exercices",
+  contexte: "BTS SIO 1, formation en ligne",
+  annee: 2025,
+  date: "2025-10-14",
+  ordre: 4,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  SecNumacadémie est la formation gratuite de l’<Terme>ANSSI</Terme>. Pour chaque module validé, il fallait déposer la
+  capture des unités terminées sur Moodle. J’ai rendu celle du module 1 le 14 octobre 2025.
+</p>
+
+<h2>Modules</h2>
+<ul>
+  <li>Module 1 : panorama de la sécurité des systèmes d’information (validé) ;</li>
+  <li>Module 2 : sécurité de l’authentification ;</li>
+  <li>Module 3 : sécurité sur Internet ;</li>
+  <li>Module 4 : sécurité du poste de travail et nomadisme.</li>
+</ul>
+<p>Le cours proposait aussi, en bonus, le cours « Networking Basics » de Cisco.</p>

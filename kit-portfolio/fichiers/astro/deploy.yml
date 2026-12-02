@@ -1,0 +1,65 @@
+# Build et déploiement du portfolio sur GitHub Pages. À placer dans .github/workflows/deploy.yml
+# Nécessite dans package.json les scripts check, build et verify (voir le README du kit).
+# Pré-requis (une seule fois, dans les réglages du dépôt) :
+#   Settings → Pages → Source = « GitHub Actions »
+#   Settings → Pages → Custom domain = votre domaine (facultatif)
+# Le fichier public/CNAME est aussi publié avec le site.
+name: Déploiement GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul déploiement à la fois ; un déploiement lancé n'est pas annulé.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Vérification et build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Installation reproductible à partir de package-lock.json
+      - run: npm ci
+
+      # Erreurs TypeScript / Astro → échec
+      - run: npm run check
+
+      - run: npm run build
+
+      # Liens internes, ressources, métadonnées, sitemap, robots.txt, CNAME,
+      # 404 et absence des pages de développement
+      - run: npm run verify
+
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    name: Déploiement
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

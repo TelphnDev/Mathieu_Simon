@@ -1,0 +1,115 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Gestion de parc avec OCS Inventory et GLPI",
+  resume: "Inventaire du parc d’un lycée, d’abord au tableur (formules NB.SI.ENS) puis avec OCS Inventory dans une machine virtuelle (groupes, mise à jour), et droits d’accès dans GLPI.",
+  technologies: ["OCS Inventory", "GLPI", "Excel", "VirtualBox", "Debian", "Gestion de parc", "Habilitations"],
+  categorie: "Réseaux et systèmes",
+  type: "exercices",
+  contexte: "BTS SIO 2, bloc 1 (cours d’A. Hebraoui)",
+  annee: 2026,
+  debut: "2026-09-02",
+  date: "2026-11-17",
+  ordre: 1,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Le cours de deuxième année du bloc 1, « Support et mise à disposition de services informatiques », avec A. Hebraoui.
+  Il prépare l’épreuve E5, où l’on présente ses réalisations professionnelles. La séquence 1 apprend à savoir ce que
+  possède une organisation (<Terme>gestion de parc</Terme>), la séquence 2 à décider qui a le droit d’y accéder.
+</p>
+<p>
+  Le fil rouge est le même pour toutes les séances : on joue un technicien de l’équipe qui gère les ordinateurs
+  pédagogiques des lycées d’une ville. Chaque séance donne un document à compléter et des fichiers de départ ; le rendu
+  se fait sur Moodle.
+</p>
+
+<h2>Ce que j’ai rendu</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th scope="col">Séance</th><th scope="col">Mon rendu</th><th scope="col">Date limite</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>S1 · Les enjeux de la gestion de parc</td><td>document complété (PDF)</td><td>13 septembre 2026</td></tr>
+      <tr><td>S2 · Recensement au tableur</td><td>document + fichiers complétés, <code>RAMmicro_complete.xlsx</code></td><td>22 septembre 2026</td></tr>
+      <tr><td>S3 · Prise en main d’OCS Inventory</td><td>document complété (Word)</td><td>6 octobre 2026</td></tr>
+      <tr><td>S4 · Groupes statiques et dynamiques</td><td>compte rendu (Word)</td><td>7 novembre 2026</td></tr>
+      <tr><td>S4 · Mise à jour de l’inventaire du lycée</td><td><code>inventaire.xlsx</code></td><td>17 novembre 2026</td></tr>
+      <tr><td>SEQ 2 · Habilitations dans GLPI</td><td>en cours</td><td>7 décembre 2026</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Tous les rendus de la séquence 1 sont « remis pour évaluation » sur Moodle ; aucune note n’est encore publiée.</p>
+
+<h2>Séquence 1 : le patrimoine informatique</h2>
+
+<h3>Les enjeux</h3>
+<p>Pourquoi tenir un inventaire : coûts, renouvellement du matériel, licences, sécurité, et préparer le travail du support.</p>
+
+<h3>Recensement au tableur</h3>
+<p>
+  À partir d’un export brut du parc (<code>ordinateurs.ods</code>, une ligne par machine avec son processeur, sa mémoire et
+  son disque), il fallait produire deux tableaux de synthèse : le nombre de machines par processeur et par tranche de
+  mémoire (moins de 1 Gio, 1 à 2, 2 à 4, 4 à 8, plus de 8), puis la même chose pour la taille des disques.
+</p>
+<p>
+  J’ai rempli ces tableaux avec <Terme>NB.SI.ENS</Terme>, qui compte les lignes qui respectent plusieurs conditions à la
+  fois, ici le processeur et un intervalle de mémoire :
+</p>
+<pre><code>=NB.SI.ENS(Hardware!$D:$D; A2; Hardware!$E:$E; "&gt;=1024"; Hardware!$E:$E; "&lt;2048")</code></pre>
+<p>
+  Les colonnes sont figées avec <code>$</code> pour recopier la formule sur toutes les lignes ; seule la cellule du
+  processeur (<code>A2</code>, <code>A3</code>…) change. Une vingtaine de modèles sont recensés, du Pentium III au Core i5.
+</p>
+
+<h3>OCS Inventory dans une machine virtuelle</h3>
+<p>
+  <Terme>OCS Inventory</Terme> est une application web installée sur un serveur Debian. Sur chaque poste, un
+  <Terme>agent</Terme> remonte tout seul le matériel et les logiciels ; les données sont rangées dans une base
+  <Terme>MariaDB</Terme>. J’ai installé <Terme>VirtualBox</Terme>, importé la <Terme>machine virtuelle</Terme> fournie, puis
+  retrouvé dans l’interface les machines relevées à la séance précédente.
+</p>
+
+<h3>Groupes statiques et dynamiques</h3>
+<p>OCS range les ordinateurs en groupes pour agir sur plusieurs à la fois. J’ai créé :</p>
+<ul>
+  <li>
+    un groupe <strong>statique</strong> (liste fixe), <code>MAJFirefox</code>, pour les postes dont Firefox doit être mis à
+    jour : une machine ajoutée au parc n’y entre pas toute seule ;
+  </li>
+  <li>
+    des groupes <strong>dynamiques</strong>, définis par un critère (système, logiciel installé…) : leur contenu change dès
+    qu’une machine remplit ou ne remplit plus le critère.
+  </li>
+</ul>
+<p>
+  Le compte rendu destiné au responsable contient un scénario de test qui montre cette différence. Une correction a été
+  donnée après la séance.
+</p>
+
+<h3>Mise à jour de l’inventaire du lycée</h3>
+<p>
+  Croiser deux fichiers (<code>inventaire.ods</code> et <code>Machines.ods</code>) pour compléter l’inventaire de trois
+  salles de 15 postes (108, 109 et 112) : numéro de série, système d’exploitation, <Terme>adresse IP</Terme> et logiciels
+  installés (suite bureautique, lecteur PDF, navigateur). Le résultat est <code>inventaire.xlsx</code>.
+</p>
+
+<h2>Séquence 2 : les habilitations dans GLPI</h2>
+<p>
+  Mettre en place et vérifier les niveaux d’<Terme>habilitations</Terme> associés à un service, dans le logiciel de
+  tickets <Terme>GLPI</Terme>. Le dossier fourni contient deux fiches de savoirs (le serveur GLPI, les utilisateurs et les
+  groupes), une fiche sur les salles informatiques et une fiche de proposition d’habilitations à compléter. À rendre le
+  7 décembre 2026.
+</p>
+
+<h2>Ce que j’en retiens</h2>
+<ul>
+  <li>un inventaire au tableur marche pour une photo à un instant donné, mais se périme vite ; un outil comme OCS se met à jour seul ;</li>
+  <li>le choix entre groupe statique et dynamique dépend de la question : « ces machines-là » ou « toutes celles qui… » ;</li>
+  <li>ces séances alimentent le tableau de synthèse de l’épreuve E5.</li>
+</ul>

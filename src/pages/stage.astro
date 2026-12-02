@@ -1,0 +1,174 @@
+---
+/** Page Stages : la liste des stages de src/content/stages/ avec leurs dates et missions. */
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import TechList from "../components/TechList.astro";
+import { stages, dates, duree } from "../data/stages";
+---
+
+<Layout
+  title="Stages en entreprise"
+  description="Les stages de Mathieu SIMON en entreprise, dont cinq semaines chez Alsace Up’ Intérim à Colmar : audit et SEO d’un site WordPress, puis un complément Excel en C#."
+  breadcrumb={[{ name: "Stages", path: "/stage/" }]}
+>
+  <PageHeader
+    eyebrow="Expérience professionnelle"
+    title="Stages"
+    accent="en entreprise"
+    intro="Ce que j’ai fait pendant mes périodes en entreprise."
+  />
+
+  <Section title={stages.length > 1 ? "Mes stages" : "Mon stage"} id="stages">
+    <ol class="stages">
+      {
+        stages.map((s) => (
+          <li>
+            <article class="stage reveal" aria-labelledby={`${s.id}-titre`}>
+              <div class="stage__when">
+                <p class="stage__date"><time datetime={s.debut.toISOString().slice(0, 10)}>{dates(s)}</time></p>
+                <p class="stage__duration">{duree(s)}</p>
+              </div>
+              <div class="stage__body">
+                <p class="eyebrow">{s.cadre}</p>
+                <h3 class="stage__title" id={`${s.id}-titre`}>
+                  <a class="link-quiet stage__link" href={s.url}>
+                    {s.entreprise}
+                    <span class="stage__city">, {s.ville}</span>
+                  </a>
+                </h3>
+                <p class="stage__summary">{s.resume}</p>
+                {s.missions.length > 0 && (
+                  <ul class="stage__missions" aria-label="Missions">
+                    {s.missions.map((m) => (
+                      <li>{m}</li>
+                    ))}
+                  </ul>
+                )}
+                <TechList items={s.technologies} label={`Technologies utilisées pendant le stage chez ${s.entreprise}`} />
+                <p class="stage__more" aria-hidden="true">Lire la fiche du stage</p>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+</Layout>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .stages {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-5);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+    transition:
+      border-color var(--duration) var(--ease-out),
+      box-shadow var(--duration) var(--ease-out);
+
+    &:hover {
+      border-color: var(--rule-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    &:has(.stage__link:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 9rem minmax(0, 1fr);
+      padding: var(--space-6);
+    }
+  }
+
+  .stage__date {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .stage__duration {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .stage__body {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .stage__title {
+    font-size: var(--text-xl);
+    letter-spacing: -0.035em;
+  }
+
+  .stage__city {
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  // Lien étendu : toute la carte mène au détail du stage
+  .stage__link {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .stage__summary {
+    max-width: 60ch;
+    color: var(--ink-muted);
+  }
+
+  .stage__missions {
+    display: grid;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+
+    li {
+      position: relative;
+      padding-left: 1.3em;
+
+      &::before {
+        content: "" / "";
+        position: absolute;
+        left: 0.1em;
+        top: 0.62em;
+        width: 0.38em;
+        height: 0.38em;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+    }
+  }
+
+  .stage__more {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--accent);
+
+    &::after {
+      content: " →";
+    }
+  }
+</style>

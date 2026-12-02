@@ -1,0 +1,943 @@
+---
+/**
+ * Lecteur PDF accessible, adapté au téléphone et compatible GitHub Pages.
+ *
+ *   <PdfViewer src="/cv.pdf" title="CV de Mathieu SIMON" download="CV.pdf" />
+ *
+ * - Rendu avec pdf.js (chargé seulement quand le lecteur approche de l'écran) :
+ *   identique sur tous les navigateurs, y compris iPhone et Android, qui
+ *   n'affichent pas les PDF dans une <iframe>.
+ * - Deux affichages, au choix dans la barre :
+ *   « Défilement » : toutes les pages les unes sous les autres (en dézoomant,
+ *   les suivantes se placent à côté) ;
+ *   « 1 à 4 pages » : seulement ce nombre de pages à la fois, les flèches
+ *   passent aux suivantes. Le zoom est gardé quand on change d'affichage.
+ * - Zoom, saut de page, plein écran, téléchargement. Chaque page est redessinée
+ *   à sa taille réelle : nette à tous les niveaux de zoom.
+ * - Le texte du PDF est recopié en calque invisible : sélectionnable,
+ *   lisible par les lecteurs d'écran et par la recherche du navigateur.
+ * - Sans JavaScript ou en cas d'erreur : boutons Télécharger / Ouvrir.
+ */
+interface Props {
+  /** Chemin du PDF dans public/, ex. "/cv.pdf" */
+  src: string;
+  /** Titre du document (annoncé aux lecteurs d'écran et affiché sous le lecteur) */
+  title: string;
+  /** Nom proposé au téléchargement (par défaut : nom du fichier) */
+  download?: string;
+  /** true = chargement immédiat (lecteur visible dès l'arrivée sur la page) */
+  eager?: boolean;
+  /** Afficher la légende sous le lecteur */
+  caption?: boolean;
+  /** Affichage au départ : 0 = défilement (toutes les pages), 1 à 4 = ce nombre de pages à la fois. Le visiteur peut le changer dans la barre */
+  pages?: 0 | 1 | 2 | 3 | 4;
+}
+
+const { src, title, download = src.split("/").pop(), eager = false, caption = true, pages = 1 } = Astro.props;
+const affichages = [
+  { valeur: 0, texte: "Défilement" },
+  { valeur: 1, texte: "1 page" },
+  { valeur: 2, texte: "2 pages" },
+  { valeur: 3, texte: "3 pages" },
+  { valeur: 4, texte: "4 pages" },
+];
+const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
+---
+
+<pdf-viewer class="pdf" data-src={src} data-annexe={src} data-pages-a-la-fois={pages} data-eager={eager ? "" : undefined} role="group" aria-labelledby={`${uid}-titre`}>
+  <div class="pdf__bar" role="toolbar" aria-label={`Commandes du document : ${title}`} hidden>
+    <div class="pdf__group">
+      <button class="pdf__btn" type="button" data-action="prev" aria-label="Page précédente" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <span class="pdf__page">
+        <label class="visually-hidden" for={`${uid}-page`}>Page</label>
+        <input class="pdf__input" id={`${uid}-page`} type="text" inputmode="numeric" pattern="[0-9]*" value="1" autocomplete="off" data-page-input />
+        <span class="pdf__total" aria-hidden="true">/ <span data-total>…</span></span>
+        <span class="visually-hidden" data-total-sr></span>
+      </span>
+      <button class="pdf__btn" type="button" data-action="next" aria-label="Page suivante" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+
+    <div class="pdf__group">
+      <button class="pdf__btn" type="button" data-action="zoom-out" aria-label="Zoom arrière">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </button>
+      <button class="pdf__btn pdf__zoom" type="button" data-action="fit" aria-label="Ajuster à la largeur" title="Ajuster à la largeur">
+        <span data-zoom>100 %</span>
+      </button>
+      <button class="pdf__btn" type="button" data-action="zoom-in" aria-label="Zoom avant">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </button>
+    </div>
+
+    <!-- Affichage : défilement, ou 1 à 4 pages à la fois (les flèches passent aux suivantes) -->
+    <div class="pdf__group">
+      <label class="visually-hidden" for={`${uid}-affichage`}>Affichage des pages</label>
+      <span class="pdf__choix">
+        <svg class="pdf__choix-icone" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h5.5v11H3.5zM11 4.5h5.5v11H11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+        <select class="pdf__select" id={`${uid}-affichage`} data-affichage>
+          {affichages.map((a) => <option value={a.valeur} selected={a.valeur === pages}>{a.texte}</option>)}
+        </select>
+        <svg class="pdf__choix-fleche" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </span>
+    </div>
+
+    <div class="pdf__group pdf__group--end">
+      <button class="pdf__btn" type="button" data-action="fullscreen" aria-label="Plein écran" aria-pressed="false" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <a class="pdf__btn pdf__btn--text" href={src} download={download}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span class="pdf__label">Télécharger</span><span class="visually-hidden"> {title} (PDF)</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="pdf__viewport" data-viewport>
+    <div class="pdf__pages" data-pages>
+      <!-- Squelette au format A4 : réserve la place avant le rendu (pas de saut de mise en page) -->
+      <div class="pdf__skeleton" aria-hidden="true"></div>
+    </div>
+
+    <!-- Repli : sans JavaScript, ou si le document ne peut pas être affiché -->
+    <div class="pdf__fallback" data-fallback>
+      <svg class="pdf__fallback-icon" viewBox="0 0 40 48" aria-hidden="true">
+        <path d="M6 2h20l12 12v30a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="var(--paper-raised)" stroke="currentColor" stroke-width="1.5"></path>
+        <path d="M26 2v12h12" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+        <text x="21" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" font-family="system-ui, sans-serif">PDF</text>
+      </svg>
+      <p class="pdf__fallback-text" data-fallback-text>L’aperçu a besoin de JavaScript. Vous pouvez quand même télécharger le document ou l’ouvrir dans un nouvel onglet&nbsp;:</p>
+      <div class="pdf__fallback-actions">
+        <a class="button" href={src} download={download}>Télécharger le PDF</a>
+        <a class="button button--ghost" href={src} target="_blank" rel="noopener">Ouvrir<span class="visually-hidden"> {title}</span> dans un nouvel onglet</a>
+        <button class="button button--ghost" type="button" data-action="retry" hidden>Réessayer</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+  {caption && <p class="pdf__caption" id={`${uid}-titre`}>{title}</p>}
+  {!caption && <p class="visually-hidden" id={`${uid}-titre`}>{title}</p>}
+</pdf-viewer>
+
+<script>
+  import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
+  // URL du « worker » pdf.js, copié par Vite dans /_astro (aucun CDN : fonctionne sur GitHub Pages)
+  import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+
+  type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+  let pdfjsPromise: Promise<PdfJs> | undefined;
+  /** Charge pdf.js une seule fois, même avec plusieurs lecteurs sur la page */
+  const loadPdfJs = () =>
+    (pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((m) => {
+      m.GlobalWorkerOptions.workerSrc = workerUrl;
+      return m;
+    }));
+
+  // 100 % = les pages affichées remplissent la largeur du lecteur ;
+  // en défilement, 50 % en place 2 côte à côte, 25 % en place 4
+  const ZOOM_MIN = 0.25;
+  const ZOOM_MAX = 3;
+  const ZOOM_STEP = 0.25;
+
+  interface PageState {
+    el: HTMLDivElement;
+    page: PDFPageProxy;
+    width: number; // largeur du PDF à l’échelle 1
+    renderedScale: number;
+    task?: RenderTask;
+  }
+
+  class PdfViewer extends HTMLElement {
+    private src = this.dataset.src!;
+    private doc?: PDFDocumentProxy;
+    private pages: PageState[] = [];
+    private zoom = 1; // 1 = largeur du conteneur
+    /** Menu « Affichage » : 0 = défilement (toutes les pages), 1 à 4 = pages affichées à la fois */
+    private parVue = Math.min(4, Math.max(0, Number(this.dataset.pagesALaFois) || 0));
+    /** Page lue ; en affichage par pages, la première de celles affichées */
+    private current = 1;
+    private observer?: IntersectionObserver;
+    private resizeObserver?: ResizeObserver;
+    private lastWidth = 0;
+    private scrollFrame = 0;
+
+    private $ = <T extends Element>(sel: string) => this.querySelector<T>(sel)!;
+    private bar = this.$<HTMLElement>(".pdf__bar");
+    private viewport = this.$<HTMLElement>("[data-viewport]");
+    private container = this.$<HTMLElement>("[data-pages]");
+    private fallback = this.$<HTMLElement>("[data-fallback]");
+    private status = this.$<HTMLElement>("[data-status]");
+    private pageInput = this.$<HTMLInputElement>("[data-page-input]");
+
+    connectedCallback() {
+      this.classList.add("is-loading");
+      this.$<HTMLElement>("[data-fallback-text]").textContent = "Chargement de l’aperçu…";
+
+      // Chargement différé : pdf.js n'est téléchargé que si le lecteur approche de l'écran
+      if (this.hasAttribute("data-eager")) this.load();
+      else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              io.disconnect();
+              this.load();
+            }
+          },
+          { rootMargin: "800px 0px" },
+        );
+        io.observe(this);
+        // Survol : on commence à télécharger pdf.js et le PDF un peu plus tôt
+        this.addEventListener("pointerenter", () => void loadPdfJs(), { once: true });
+      }
+
+      this.addEventListener("click", this.onClick);
+      this.addEventListener("keydown", this.onKey);
+      this.pageInput.addEventListener("change", () => this.goTo(Number(this.pageInput.value)));
+      this.pageInput.addEventListener("focus", () => this.pageInput.select());
+      this.$<HTMLSelectElement>("[data-affichage]").addEventListener("change", (e) => void this.setAffichage(Number((e.target as HTMLSelectElement).value)));
+      window.addEventListener("scroll", this.onScroll, { passive: true });
+      this.viewport.addEventListener("scroll", this.onScroll, { passive: true });
+      document.addEventListener("fullscreenchange", this.onFullscreen);
+    }
+
+    disconnectedCallback() {
+      window.removeEventListener("scroll", this.onScroll);
+      document.removeEventListener("fullscreenchange", this.onFullscreen);
+      this.observer?.disconnect();
+      this.resizeObserver?.disconnect();
+      void this.doc?.cleanup();
+    }
+
+    private async load() {
+      this.fallback.hidden = true;
+      this.$<HTMLElement>("[data-action=retry]").hidden = true;
+      this.classList.add("is-loading");
+      try {
+        // fetch() réutilise le fichier déjà préchargé au survol (cache HTTP)
+        const [pdfjs, data] = await Promise.all([
+          loadPdfJs(),
+          fetch(this.src).then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.arrayBuffer();
+          }),
+        ]);
+        this.doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise;
+        await this.build(pdfjs);
+      } catch (error) {
+        console.warn("[pdf-viewer]", error);
+        this.fail();
+      }
+    }
+
+    private async build(pdfjs: PdfJs) {
+      const doc = this.doc!;
+      const total = doc.numPages;
+      this.container.replaceChildren();
+      this.pages = [];
+
+      for (let n = 1; n <= total; n++) {
+        const page = await doc.getPage(n);
+        const vp = page.getViewport({ scale: 1 });
+        const el = document.createElement("div");
+        el.className = "pdf__sheet";
+        el.setAttribute("role", "group");
+        el.setAttribute("aria-label", `Page ${n} sur ${total}`);
+        el.dataset.page = String(n);
+        // Le ratio est connu avant le rendu : aucun saut de mise en page
+        el.style.aspectRatio = `${vp.width} / ${vp.height}`;
+        this.container.append(el);
+        this.pages.push({ el, page, width: vp.width, renderedScale: 0 });
+      }
+
+      this.$("[data-total]").textContent = String(total);
+      this.$("[data-total-sr]").textContent = `sur ${total}`;
+      this.bar.hidden = false;
+      if (document.fullscreenEnabled) this.$<HTMLElement>("[data-action=fullscreen]").hidden = false;
+      this.classList.remove("is-loading");
+      this.classList.add("is-ready");
+      this.applyVue();
+      this.applyZoom();
+
+      // Rendu à la demande : seules les pages proches de l'écran sont dessinées
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const state = this.pages[Number((e.target as HTMLElement).dataset.page) - 1];
+            if (e.isIntersecting) void this.renderPage(state, pdfjs);
+          }
+        },
+        { root: null, rootMargin: "100% 0px" },
+      );
+      this.pages.forEach((p) => this.observer!.observe(p.el));
+
+      // Changement de largeur (rotation du téléphone…) : on redessine à la bonne taille
+      this.lastWidth = this.viewport.clientWidth;
+      let timer = 0;
+      this.resizeObserver = new ResizeObserver(() => {
+        const w = this.viewport.clientWidth;
+        if (Math.abs(w - this.lastWidth) < 2) return;
+        this.lastWidth = w;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => this.rerender(pdfjs), 150);
+      });
+      this.resizeObserver.observe(this.viewport);
+
+      this.updateControls();
+      this.announce(`Document chargé : ${total} page${total > 1 ? "s" : ""}.`);
+    }
+
+    /** Largeur utile du lecteur (60rem au plus en plein écran, pour garder une page lisible) */
+    private available() {
+      const style = getComputedStyle(this.container);
+      let w = this.viewport.clientWidth - 2 * (parseFloat(style.paddingLeft) || 0);
+      if (document.fullscreenElement === this) w = Math.min(w, 60 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+      return Math.max(80, w);
+    }
+
+    private gap() {
+      return parseFloat(getComputedStyle(this.container).columnGap) || 0;
+    }
+
+    /**
+     * Largeur d'une feuille. À 100 %, les N pages affichées (1 en défilement) remplissent la
+     * largeur, espaces compris : le zoom ne dépend pas du nombre de pages choisi.
+     * En défilement, k pages tiennent sur une ligne au zoom 1/k (50 % → 2, 25 % → 4).
+     */
+    private sheetWidth() {
+      const gap = this.gap();
+      return Math.max(40, this.zoom * ((this.available() + gap) / (this.parVue || 1)) - gap);
+    }
+
+    /** Pages par ligne : celles affichées, ou en défilement autant qu'il en tient (4 au plus) */
+    private columns() {
+      if (this.parVue) return Math.max(1, Math.min(this.parVue, this.pages.length - (this.current - 1)));
+      const gap = this.gap();
+      const n = Math.floor((this.available() + gap) / (this.sheetWidth() + gap) + 1e-6);
+      return Math.max(1, Math.min(4, n));
+    }
+
+    /** Affichage par pages : seules les pages de current à current + N - 1 restent visibles */
+    private applyVue() {
+      const debut = this.current - 1;
+      this.pages.forEach((p, i) => (p.el.hidden = this.parVue > 0 && (i < debut || i >= debut + this.parVue)));
+      this.classList.toggle("is-pagine", this.parVue > 0);
+      const plusieurs = this.parVue > 1;
+      this.$("[data-action=prev]").setAttribute("aria-label", plusieurs ? "Pages précédentes" : "Page précédente");
+      this.$("[data-action=next]").setAttribute("aria-label", plusieurs ? "Pages suivantes" : "Page suivante");
+    }
+
+    /** Changement d'affichage : le zoom est gardé, la page lue aussi */
+    private async setAffichage(n: number) {
+      this.parVue = Math.min(4, Math.max(0, n));
+      if (!this.pages.length) return;
+      if (this.parVue) this.current = Math.floor((this.current - 1) / this.parVue) * this.parVue + 1;
+      this.applyVue();
+      this.rerender(await loadPdfJs());
+      this.updateControls();
+      if (!this.parVue) this.pages[this.current - 1].el.scrollIntoView({ block: "start" });
+      else if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
+      this.announce(this.parVue ? this.libellePages() : "Défilement : toutes les pages");
+    }
+
+    /** « Page 3 sur 5 » ou « Pages 3 à 4 sur 5 » */
+    private libellePages() {
+      const total = this.pages.length;
+      const fin = this.parVue ? Math.min(total, this.current + this.parVue - 1) : this.current;
+      return fin > this.current ? `Pages ${this.current} à ${fin} sur ${total}` : `Page ${this.current} sur ${total}`;
+    }
+
+    /**
+     * Échelle de rendu d'une page = sa largeur affichée / sa largeur réelle.
+     * Le canvas est dessiné à la taille où il est affiché : jamais étiré, donc jamais flou.
+     */
+    private scaleFor(state: PageState) {
+      return Math.max(0.1, this.sheetWidth() / state.width);
+    }
+
+    private async renderPage(state: PageState, pdfjs: PdfJs) {
+      const scale = this.scaleFor(state);
+      if (Math.abs(state.renderedScale - scale) < 0.001) return;
+      state.task?.cancel();
+      state.renderedScale = scale;
+
+      const viewport = state.page.getViewport({ scale });
+      // Netteté sur écrans haute densité, plafonnée pour ménager la mémoire des téléphones
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width * ratio);
+      canvas.height = Math.floor(viewport.height * ratio);
+      canvas.setAttribute("aria-hidden", "true");
+
+      const task = state.page.render({
+        canvas,
+        viewport,
+        transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : undefined,
+      });
+      state.task = task;
+      try {
+        await task.promise;
+      } catch (e) {
+        if (e instanceof pdfjs.RenderingCancelledException) return;
+        throw e;
+      }
+
+      // Calque de texte : sélection, recherche et lecteurs d'écran
+      const textLayer = document.createElement("div");
+      textLayer.className = "textLayer";
+      state.el.style.setProperty("--total-scale-factor", String(scale));
+      try {
+        await new pdfjs.TextLayer({ textContentSource: state.page.streamTextContent(), container: textLayer, viewport }).render();
+      } catch {
+        /* le calque de texte est un bonus : l'image reste affichée */
+      }
+      if (state.task !== task) return; // un rendu plus récent a pris le relais
+      state.el.replaceChildren(canvas, textLayer);
+      state.el.classList.add("is-rendered");
+    }
+
+    private rerender(pdfjs: PdfJs) {
+      this.applyZoom();
+      for (const state of this.pages) {
+        if (state.el.hidden) continue; // redessinée quand elle réapparaît
+        const rect = state.el.getBoundingClientRect();
+        const near = rect.bottom > -innerHeight && rect.top < innerHeight * 2;
+        if (near) void this.renderPage(state, pdfjs);
+        else state.renderedScale = 0; // sera redessinée en approchant de l’écran
+      }
+    }
+
+    private applyZoom() {
+      // Largeur des feuilles et pages par ligne ; au-delà de 100 %, le lecteur défile horizontalement
+      this.container.style.setProperty("--sheet-w", `${this.sheetWidth()}px`);
+      this.container.style.setProperty("--cols", String(this.columns()));
+      this.$("[data-zoom]").textContent = `${Math.round(this.zoom * 100)} %`;
+      this.$<HTMLButtonElement>("[data-action=zoom-out]").disabled = this.zoom <= ZOOM_MIN;
+      this.$<HTMLButtonElement>("[data-action=zoom-in]").disabled = this.zoom >= ZOOM_MAX;
+      this.classList.toggle("is-zoomed", this.zoom > 1);
+    }
+
+    /** `force` : redessiner même si le zoom ne change pas (le nombre de pages par ligne, lui, a pu changer) */
+    private async setZoom(z: number, force = false) {
+      const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+      if (next === this.zoom && !force) return;
+      this.zoom = next;
+      if (!this.pages.length) return this.applyZoom();
+      const page = this.pages[this.current - 1].el;
+      this.rerender(await loadPdfJs());
+      // La page lue reste à l'écran après le changement de mise en page
+      if (page.getBoundingClientRect().bottom < 0 || page.getBoundingClientRect().top > innerHeight) page.scrollIntoView({ block: "start" });
+      const cols = this.columns();
+      this.announce(`Zoom ${Math.round(next * 100)} %${!this.parVue && cols > 1 ? `, ${cols} pages côte à côte` : ""}`);
+    }
+
+    private goTo(n: number) {
+      const total = this.pages.length;
+      if (!total) return;
+      const page = Math.min(total, Math.max(1, Math.round(n) || 1));
+      if (this.parVue) {
+        // Affichage par pages : on montre le groupe qui contient cette page, sans défiler
+        this.current = Math.floor((page - 1) / this.parVue) * this.parVue + 1;
+        this.applyVue();
+        void loadPdfJs().then((pdfjs) => this.rerender(pdfjs));
+        if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
+        this.updateControls();
+        this.announce(this.libellePages());
+        return;
+      }
+      const el = this.pages[page - 1].el;
+      if (document.fullscreenElement === this) {
+        this.viewport.scrollTo({ top: el.offsetTop - this.viewport.offsetTop, behavior: "smooth" });
+      } else {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      this.current = page;
+      this.updateControls();
+      this.announce(`Page ${page} sur ${total}`);
+    }
+
+    /** Page courante = celle qui occupe le centre de l'écran */
+    private onScroll = () => {
+      if (!this.pages.length || this.scrollFrame || this.parVue) return;
+      this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrame = 0;
+        const mid = innerHeight / 2;
+        let best = this.current;
+        let bestDist = Infinity;
+        for (const [i, p] of this.pages.entries()) {
+          const r = p.el.getBoundingClientRect();
+          const d = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
+          if (d < bestDist) [best, bestDist] = [i + 1, d];
+        }
+        if (best !== this.current) {
+          this.current = best;
+          this.updateControls();
+        }
+      });
+    };
+
+    private updateControls() {
+      if (document.activeElement !== this.pageInput) this.pageInput.value = String(this.current);
+      this.$<HTMLButtonElement>("[data-action=prev]").disabled = this.current <= 1;
+      this.$<HTMLButtonElement>("[data-action=next]").disabled = this.current + Math.max(1, this.parVue) > this.pages.length;
+    }
+
+    private onClick = (e: MouseEvent) => {
+      const action = (e.target as Element).closest<HTMLElement>("[data-action]")?.dataset.action;
+      if (!action) return;
+      if (action === "prev") this.goTo(this.current - Math.max(1, this.parVue));
+      else if (action === "next") this.goTo(this.current + Math.max(1, this.parVue));
+      else if (action === "zoom-in") void this.setZoom(this.zoom + ZOOM_STEP);
+      else if (action === "zoom-out") void this.setZoom(this.zoom - ZOOM_STEP);
+      else if (action === "fit") void this.setZoom(1);
+      else if (action === "retry") void this.load();
+      else if (action === "fullscreen") {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void this.requestFullscreen().catch(() => {});
+      }
+    };
+
+    /** Raccourcis quand le focus est dans le lecteur : + − 0, flèches gauche / droite */
+    private onKey = (e: KeyboardEvent) => {
+      if (e.target === this.pageInput || e.ctrlKey || e.metaKey || e.altKey || !this.pages.length) return;
+      const keys: Record<string, () => void> = {
+        "+": () => void this.setZoom(this.zoom + ZOOM_STEP),
+        "=": () => void this.setZoom(this.zoom + ZOOM_STEP),
+        "-": () => void this.setZoom(this.zoom - ZOOM_STEP),
+        "0": () => void this.setZoom(1),
+        ArrowLeft: () => this.goTo(this.current - Math.max(1, this.parVue)),
+        ArrowRight: () => this.goTo(this.current + Math.max(1, this.parVue)),
+      };
+      // Les flèches gardent leur rôle de défilement quand le document est zoomé
+      if (this.zoom > 1 && e.key.startsWith("Arrow")) return;
+      const fn = keys[e.key];
+      if (fn) {
+        e.preventDefault();
+        fn();
+      }
+    };
+
+    private onFullscreen = () => {
+      const on = document.fullscreenElement === this;
+      this.classList.toggle("is-fullscreen", on);
+      // La largeur utile change (60rem au plus en plein écran) : on recalcule les feuilles
+      void loadPdfJs().then((pdfjs) => this.pages.length && this.rerender(pdfjs));
+      const btn = this.$<HTMLButtonElement>("[data-action=fullscreen]");
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? "Quitter le plein écran" : "Plein écran");
+    };
+
+    private fail() {
+      this.classList.remove("is-loading");
+      this.container.replaceChildren();
+      this.bar.hidden = true;
+      this.fallback.hidden = false;
+      this.$("[data-fallback-text]").textContent = "L’aperçu ne s’est pas affiché. Réessayez, ou téléchargez le document :";
+      this.$<HTMLElement>("[data-action=retry]").hidden = false;
+      this.announce("L’aperçu du document n’a pas pu être affiché.");
+    }
+
+    private announce(text: string) {
+      this.status.textContent = text;
+    }
+  }
+
+  if (!customElements.get("pdf-viewer")) customElements.define("pdf-viewer", PdfViewer);
+</script>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .pdf {
+    display: block;
+    min-width: 0;
+    --sheet-pad: clamp(0.5rem, 0.2rem + 1.5vw, 1.5rem);
+    // Couleurs propres au lecteur. Une feuille reste blanche, même en thème sombre :
+    // c'est la couleur du document. Le reflet anime le squelette pendant le chargement.
+    --pdf-feuille: #fff;
+    --pdf-reflet: #f1f1ee;
+    // Texte sélectionné dans le document : l'accent du site, qui suit le thème
+    --pdf-selection: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  // Barre d'outils (collée sous l'en-tête pendant la lecture)
+  .pdf__bar {
+    position: sticky;
+    top: calc(var(--header-offset) + var(--space-2));
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--paper-raised);
+    box-shadow: var(--shadow-sm);
+
+    // Téléphone : la barre peut passer sur deux lignes, la forme pilule ne convient plus
+    @media (max-width: calc(#{$bp-sm} - 0.01rem)) {
+      border-radius: var(--radius-lg);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .pdf__group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .pdf__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--duration-fast) var(--ease-out);
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--paper-sunken);
+      color: var(--ink);
+    }
+
+    &:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    &--text {
+      padding-inline: var(--space-3) var(--space-4);
+    }
+  }
+
+  .pdf__zoom {
+    min-width: 4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pdf__page {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pdf__input {
+    width: 2.75rem;
+    height: 2.25rem;
+    border: var(--rule-width) solid var(--rule-strong);
+    border-radius: var(--radius-sm);
+    background: var(--paper-raised);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem; // ≥ 16px : pas de zoom automatique sur iPhone
+    text-align: center;
+  }
+
+  .pdf__total {
+    color: var(--ink-muted);
+    padding-right: var(--space-1);
+  }
+
+  // Menu « Affichage » : même allure que les boutons de la barre (pilule transparente,
+  // fond au survol, icône à gauche) ; la flèche native est remplacée par la nôtre
+  .pdf__choix {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink);
+
+    svg {
+      position: absolute;
+      width: 1.25rem;
+      height: 1.25rem;
+      pointer-events: none; // le clic traverse jusqu'au menu
+    }
+  }
+
+  .pdf__choix-icone {
+    left: var(--space-3);
+  }
+
+  .pdf__choix-fleche {
+    right: var(--space-2);
+    color: var(--ink-muted);
+  }
+
+  .pdf__select {
+    appearance: none;
+    height: 2.75rem;
+    padding: 0 calc(var(--space-2) + 1.5rem) 0 calc(var(--space-3) + 1.75rem);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--duration-fast) var(--ease-out);
+
+    &:hover {
+      background: var(--paper-sunken);
+    }
+
+    // Écran tactile : ≥ 16px, sinon l'iPhone zoome toute la page en ouvrant le menu
+    @media (pointer: coarse) {
+      font-size: 1rem;
+    }
+
+    // Liste ouverte : couleurs du thème (sinon blanc système en thème sombre)
+    option {
+      background: var(--paper-raised);
+      color: var(--ink);
+    }
+  }
+
+  // Affichage par pages : seules les pages du groupe en cours sont montrées
+  .pdf__pages :global(.pdf__sheet[hidden]) {
+    display: none;
+  }
+
+  // Très petits écrans : on masque le libellé « Télécharger » (l'icône reste nommée)
+  @media (max-width: 26rem) {
+    .pdf__label {
+      display: none;
+    }
+
+    .pdf__btn--text {
+      padding-inline: var(--space-2);
+    }
+  }
+
+  // Zone de lecture
+  .pdf__viewport {
+    position: relative;
+    margin-top: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--paper-sunken);
+    border: var(--rule-width) solid var(--rule);
+    overflow-x: auto; // seulement quand on zoome au-delà de la largeur
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    // Sa largeur vient de la page, jamais des feuilles : zoomées, elles défilent ici
+    // au lieu d'élargir le lecteur et la page entière
+    contain: inline-size;
+  }
+
+  .pdf__pages {
+    display: grid;
+    gap: var(--sheet-pad);
+    padding: var(--sheet-pad);
+  }
+
+  // Document chargé : --cols feuilles de --sheet-w par ligne (calculés par le script), centrées.
+  // max-content : au-delà de 100 %, le bloc s'élargit et le lecteur défile, sans rien couper à gauche.
+  .pdf.is-ready .pdf__pages {
+    grid-template-columns: repeat(var(--cols, 1), var(--sheet-w, 100%));
+    justify-content: center;
+    align-items: start;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .pdf__skeleton,
+  .pdf__pages :global(.pdf__sheet) {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--pdf-feuille);
+    box-shadow: var(--shadow-md);
+  }
+
+  .pdf__skeleton {
+    aspect-ratio: 210 / 297;
+    background: linear-gradient(100deg, var(--pdf-feuille) 40%, var(--pdf-reflet) 50%, var(--pdf-feuille) 60%) 0 0 / 200% 100%;
+
+    :global(.js) & {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: shimmer 1.4s linear infinite;
+      }
+    }
+  }
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .pdf__pages :global(.pdf__sheet) {
+    position: relative;
+    overflow: hidden;
+    --scale-round-x: 1px;
+    --scale-round-y: 1px;
+
+    :global(canvas) {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  // Sans JavaScript : pas de squelette, seulement le repli
+  :global(html:not(.js)) .pdf__pages {
+    display: none;
+  }
+
+  .is-ready .pdf__fallback,
+  .is-loading .pdf__fallback {
+    display: none;
+  }
+
+  .pdf__fallback {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    padding: var(--space-8) var(--space-5);
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .pdf__fallback-icon {
+    width: 3rem;
+    color: var(--ink-muted);
+  }
+
+  .pdf__fallback-text {
+    max-width: 36ch;
+    color: var(--ink-muted);
+  }
+
+  .pdf__fallback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+
+    [hidden] {
+      display: none;
+    }
+  }
+
+  .pdf__caption {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  // Plein écran : le lecteur devient une liseuse défilante
+  .pdf.is-fullscreen {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3);
+    background: var(--paper);
+    overflow: hidden;
+
+    .pdf__bar {
+      position: static;
+    }
+
+    .pdf__viewport {
+      flex: 1;
+      overflow: auto;
+    }
+
+    .pdf__caption {
+      display: none;
+    }
+  }
+
+  // Calque de texte pdf.js (repris de pdfjs-dist/web/pdf_viewer.css)
+  .pdf :global(.textLayer) {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    opacity: 1;
+    line-height: 1;
+    text-align: initial;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-size-adjust: none;
+    -webkit-text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    caret-color: CanvasText;
+    z-index: 0;
+    --min-font-size: 1;
+    // --total-scale-factor : échelle de la page, posée par le script sur chaque feuille
+    --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+
+    :global(:is(span, br)) {
+      position: absolute;
+      color: transparent;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+    }
+
+    > :global(:not(.markedContent)),
+    :global(.markedContent span:not(.markedContent)) {
+      z-index: 1;
+      --font-height: 0;
+      font-size: calc(var(--text-scale-factor) * var(--font-height));
+      --scale-x: 1;
+      --rotate: 0deg;
+      transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+    }
+
+    :global(.markedContent) {
+      display: contents;
+    }
+
+    :global(::selection) {
+      background: var(--pdf-selection);
+    }
+
+    :global(br::selection) {
+      background: transparent;
+    }
+
+    :global(.endOfContent) {
+      display: block;
+      position: absolute;
+      inset: 100% 0 0;
+      z-index: 0;
+      cursor: default;
+      user-select: none;
+    }
+  }
+</style>

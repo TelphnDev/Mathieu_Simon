@@ -1,0 +1,39 @@
+---
+import { lireTokens, lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Design tokens",
+  groupe: "Site",
+  ordre: 2,
+  resume: "Couleurs, tailles, espacements, durées.",
+};
+
+const tokens = lireTokens();
+const estCouleur = (v: string) => /^(#|rgb|hsl|oklch|color-mix)/.test(v);
+---
+
+<p class="docs__intro">Lus dans <a href={lienFichier("src/styles/tokens.scss")}>tokens.scss</a>. Basculez le thème dans l’en-tête pour voir le mode sombre.</p>
+{tokens.map((g) => (
+  <section class="tokens">
+    <h2>{g.titre}</h2>
+    <ul>
+      {g.tokens.map((t) => (
+        <li>
+          {estCouleur(t.valeur) && <span class="swatch" style={`background: var(${t.nom})`} />}
+          {t.nom.startsWith("--text-") && <span class="echantillon" style={`font-size: var(${t.nom})`}>Aa</span>}
+          {t.nom.startsWith("--space-") && <span class="espace" style={`width: var(${t.nom})`} />}
+          <code>{t.nom}</code>
+          <span class="muted">{t.valeur}</span>
+          {t.note && <span class="note">{t.note}</span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+))}
+<h2>Classes communes</h2>
+<div class="row">
+  <a class="button" href="#doc">.button</a>
+  <a class="button button--ghost" href="#doc">.button--ghost</a>
+  <a class="link-arrow" href="#doc">.link-arrow</a>
+  <span class="chip">.chip</span>
+</div>

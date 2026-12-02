@@ -1,0 +1,219 @@
+---
+/**
+ * Page Contact. Le formulaire ouvre la messagerie du visiteur (lien mailto),
+ * sans serveur : compatible GitHub Pages. Il n'apparaît que si une adresse
+ * e-mail est renseignée dans src/data/site.ts (personne.email).
+ */
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Section from "../components/Section.astro";
+import { personne, liens } from "../data/site";
+import ExternalLink from "../components/ExternalLink.astro";
+import { lienTelephone } from "../utils";
+---
+
+<Layout
+  title="Contact"
+  description={`Contacter ${personne.nomComplet} (développement web et systèmes numériques, ${personne.ville}) pour une question sur un projet ou une proposition : ${[personne.email && "e-mail", personne.telephone && "téléphone", personne.email && "formulaire", "GitHub"].filter(Boolean).join(", ")}.`}
+  breadcrumb={[{ name: "Contact", path: "/contact/" }]}
+>
+  <PageHeader eyebrow="Contact" title="Me" accent="contacter" intro={personne.email ? "Écrivez-moi pour une question sur un projet ou pour une proposition." : "Pour une question sur un projet ou une proposition, passez par GitHub."} />
+
+  {
+    personne.email && (
+      <Section title="Formulaire" id="formulaire">
+        <form
+          class="form"
+          data-contact-form
+          data-email={personne.email}
+          toolname="preparer_email"
+          tooldescription={`Prépare un e-mail à ${personne.nomComplet} dans la messagerie du visiteur, avec son nom, son adresse et son message. Rien n’est envoyé tant que la personne ne l’envoie pas elle-même.`}
+        >
+          <div class="field">
+            <label for="objet">Objet (facultatif)</label>
+            <input type="text" id="objet" name="objet" autocomplete="off" />
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="nom">Nom</label>
+              <input type="text" id="nom" name="nom" autocomplete="family-name" required />
+            </div>
+            <div class="field">
+              <label for="prenom">Prénom</label>
+              <input type="text" id="prenom" name="prenom" autocomplete="given-name" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">Votre adresse e-mail</label>
+            <input type="email" id="email" name="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="6" required />
+          </div>
+          <div>
+            <button class="button" type="submit">Préparer l’e-mail</button>
+            <p class="form__hint muted">Votre messagerie s’ouvre avec le message déjà rempli. Rien n’est envoyé tant que vous ne l’envoyez pas vous-même.</p>
+          </div>
+        </form>
+      </Section>
+    )
+  }
+
+  <Section title="Me retrouver" id="liens">
+    <ul class="links">
+      {
+        personne.email && (
+          <li>
+            <span class="links__label">E-mail</span>
+            <a href={`mailto:${personne.email}`}>{personne.email}</a>
+          </li>
+        )
+      }
+      {
+        personne.telephone && (
+          <li>
+            <span class="links__label">Téléphone</span>
+            <span class="links__value">
+              <a href={lienTelephone(personne.telephone)}>{personne.telephone}</a>
+              {personne.noteTelephone && <small class="links__note">{personne.noteTelephone}</small>}
+            </span>
+          </li>
+        )
+      }
+      {
+        liens.map((l) => (
+          <li>
+            <span class="links__label">{l.label}</span>
+            <ExternalLink href={l.url} me>{l.url.replace(/^https?:\/\//, "")}</ExternalLink>
+          </li>
+        ))
+      }
+      <li>
+        <span class="links__label">Lieu</span>
+        <span>{personne.ville}, {personne.region}</span>
+      </li>
+    </ul>
+  </Section>
+</Layout>
+
+<script>
+  // Transforme le formulaire en e-mail pré-rempli (aucune donnée envoyée à un serveur).
+  // Si un agent IA a rempli le formulaire (WebMCP, Chrome), on lui répond ce qui s'est passé.
+  type SubmitAgent = SubmitEvent & { agentInvoked?: boolean; respondWith?: (p: Promise<unknown>) => void };
+  const form = document.querySelector<HTMLFormElement>("[data-contact-form]");
+  form?.addEventListener("submit", (e: SubmitAgent) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const get = (k: string) => String(data.get(k) ?? "").trim();
+    const subject = get("objet") || "Contact depuis le portfolio";
+    const body = `${get("message")}\n\n${get("prenom")} ${get("nom")}\n${get("email")}`;
+    const mailto = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (e.agentInvoked && e.respondWith) {
+      e.respondWith(Promise.resolve({ mailto, message: "Le brouillon s’ouvre dans la messagerie ; la personne doit l’envoyer elle-même." }));
+    }
+    window.location.href = mailto;
+  });
+</script>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .form {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 40rem;
+  }
+
+  .form__hint {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .form__row {
+    display: grid;
+    gap: var(--space-4);
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+
+    label {
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+
+    input,
+    textarea {
+      font: inherit;
+      padding: var(--space-3);
+      border: var(--rule-width) solid var(--rule-strong);
+      border-radius: var(--radius);
+      background: var(--paper-raised);
+      color: var(--ink);
+      transition: border-color var(--duration-fast) var(--ease-out);
+
+      &:hover {
+        border-color: var(--ink-muted);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+    }
+
+    textarea {
+      resize: vertical;
+    }
+  }
+
+  .links {
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-md);
+
+    li {
+      display: grid;
+      gap: var(--space-1) var(--column-gap);
+      align-items: baseline;
+      padding-block: var(--space-3);
+      border-top: var(--rule-width) solid var(--rule);
+
+      @media (min-width: $bp-sm) {
+        grid-template-columns: 8rem 1fr;
+      }
+    }
+
+    li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    a {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .links__label {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .links__value {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .links__note {
+    max-width: 48ch;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+// src/components/doc/DocChange.astro
+// Un changement dans une <DocVersion>. type : added | changed | fixed | removed | docs
+import { DOC_CHANGE_LABELS } from "./doc";
+import "./doc.css";
+
+interface Props {
+  type?: "added" | "changed" | "fixed" | "removed" | "docs";
+}
+
+const { type = "changed" } = Astro.props;
+---
+
+<li>
+  <span class="doc-log__type" data-type={type}>{DOC_CHANGE_LABELS[type] ?? type}</span>
+  <span class="doc-log__text doc-md"><slot /></span>
+</li>

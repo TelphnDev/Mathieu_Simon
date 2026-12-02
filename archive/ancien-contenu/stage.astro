@@ -1,0 +1,32 @@
+---
+// src/pages/stage.astro
+import Layout from "../layouts/Layout.astro";
+import ScrollReveal from "../components/systeme/ScrollReveal.astro";
+import TitrePage from "../components/TitrePage.astro";
+import CarteList from "../components/carte/CarteList.astro";
+---
+
+<Layout
+  title="Stages en entreprise"
+  description="Expériences professionnelles et stages de développement web effectués par Merve YASAR (BTS SIO SLAM)."
+  keywords="Stages, Expérience professionnelle, FUJIMINE IT, WordPress, FastAPI, Python, BTS SIO SLAM"
+>
+  <div class="home-container">
+    <ScrollReveal id="hero-title" duration={800} distance="20px">
+      <TitrePage
+        badge="Parcours professionnel"
+        title="Mes Stages"
+      />
+    </ScrollReveal>
+
+    <CarteList
+      animation
+      dossier="stages"
+      tri="ordre"
+      colonnes={1}
+      lienTexte="Consulter les détails du stage"
+      detail={true}
+      carteCliquable={true}
+    />
+  </div>
+</Layout>

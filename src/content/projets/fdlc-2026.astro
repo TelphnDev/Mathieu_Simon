@@ -1,0 +1,46 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Festival du livre de Colmar 2026",
+  resume: "Application Ionic et Angular du Festival du livre de Colmar, faite en groupe. Ma part : la page « Liste des livres », ses filtres et une route PHP.",
+  technologies: ["Ionic", "Angular", "TypeScript", "PHP", "PDO", "MySQL", "Git"],
+  categorie: "Développement mobile",
+  contexte: "BTS SIO 2, projet de groupe",
+  annee: 2026,
+  debut: "2026-10-29",
+  date: "2026-11-04",
+  ordre: 1,
+  depot: "https://github.com/axelrinaldiwanadoofr/Fdlc2026",
+  auteur: "TelphnDev",
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Une application pour le Festival du livre de Colmar : livres, auteurs, exposants, lieux et programme des événements.
+  Le client est écrit avec <Terme>Ionic</Terme> et <Terme>Angular</Terme>, les données viennent d’une base MySQL par des
+  fichiers PHP qui renvoient du <Terme>JSON</Terme>. Mes commits vont du 29 octobre au 4 novembre 2026.
+</p>
+<p>
+  Le travail était découpé dans un tableau de suivi partagé : chaque élève avait des fichiers PHP, des services, des
+  composants et des pages, chacun développé sur sa propre branche Git.
+</p>
+
+<h2>Ma part</h2>
+<ul>
+  <li>
+    La page « Liste des livres » : un accordéon « Rechercher » avec quatre listes déroulantes (titre, auteur, genre,
+    exposant) et les boutons Filtrer et Réinitialiser
+  </li>
+  <li>
+    Le composant <code>app-liste-livres</code>, réutilisable : il reçoit les critères de filtre, interroge le service des
+    livres et affiche chaque livre selon un modèle de ligne (<code>$titre</code>, <code>$genre</code>,
+    <code>$nom</code>…), avec un lien vers la page du livre
+  </li>
+  <li>Les listes déroulantes des titres et des genres, le modèle <code>Livre</code> et le service qui appelle le PHP</li>
+  <li>
+    <code>evenement-id.php</code>, qui renvoie un événement à partir de son identifiant avec une requête préparée
+  </li>
+</ul>

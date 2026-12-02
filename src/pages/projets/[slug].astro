@@ -1,0 +1,272 @@
+---
+
+// projet.score
+
+/**
+ * Fiche d'un PROJET : une page par fichier de src/content/projets/.
+ * Le texte vient du fichier du projet ; cette page ajoute l'en-tête, les captures,
+ * les documents PDF et les liens vers les projets voisins.
+ * Pour changer l'apparence de TOUTES les fiches projet : c'est ici.
+ */
+import { Image } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import Fiche from "../../components/Fiche.astro";
+import TechList from "../../components/TechList.astro";
+import PdfViewer from "../../components/PdfViewer.astro";
+import ExternalLink from "../../components/ExternalLink.astro";
+import { projets, dateProjet, dateIso, type Projet } from "../../data/projets";
+import { idPersonne } from "../../utils";
+import { personne } from "../../data/site";
+
+export function getStaticPaths() {
+  return projets.map((projet) => ({ params: { slug: projet.id }, props: { projet } }));
+}
+
+const { projet } = Astro.props as { projet: Projet };
+
+// Projets précédent / suivant (boucle)
+const i = projets.findIndex((p) => p.id === projet.id);
+const precedent = projets[(i - 1 + projets.length) % projets.length];
+const suivant = projets[(i + 1) % projets.length];
+
+const [couverture, ...captures] = projet.images;
+
+const sommaire = [
+  ...(captures.length ? [{ slug: "captures", text: "Captures" }] : []),
+  ...projet.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
+];
+
+const schema = [
+  {
+    "@type": "SoftwareSourceCode",
+    name: projet.titre,
+    description: projet.resume,
+    programmingLanguage: projet.technologies,
+    dateCreated: dateIso(projet.debut?.date ?? projet.date, projet.debut?.precision ?? projet.precision),
+    ...(projet.depot ? { codeRepository: projet.depot } : {}),
+    author: { "@id": idPersonne(Astro.site) },
+  },
+];
+---
+
+<Layout
+  title={projet.titre}
+  description={`${projet.resume} Projet de ${personne.nomComplet} (${projet.technologies.slice(0, 3).join(", ")}).`}
+  breadcrumb={[
+    { name: "Projets", path: "/projets/" },
+    { name: projet.titre, path: projet.url },
+  ]}
+  schema={schema}
+>
+  <Fiche
+    parent={{ name: "Projets", path: "/projets/" }}
+    eyebrow={projet.cadre === "personnel" ? "Projet personnel" : projet.type === "exercices" ? "Série d’exercices" : projet.categorie}
+    titre={projet.titre}
+    intro={projet.resume}
+    sommaire={sommaire}
+    faits={[
+      { label: "Cadre", valeur: projet.cadre === "personnel" ? "Projet personnel" : "Scolaire (BTS SIO)" },
+      { label: "Contexte", valeur: projet.contexte },
+      { label: projet.debut ? "Période" : "Date", valeur: dateProjet(projet) },
+      { label: "Catégorie", valeur: projet.categorie },
+    ]}
+  >
+    <Fragment slot="actions">
+      {
+        projet.depot && (
+          <ExternalLink class="button" href={projet.depot}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            Code source sur GitHub
+          </ExternalLink>
+        )
+      }
+      {
+        projet.documents.map((d, n) => (
+          <a class="button button--ghost" href={`#document-${n + 1}`}>
+            {d.label} (PDF)
+          </a>
+        ))
+      }
+    </Fragment>
+
+    <div class="fiche__fact--wide" slot="facts">
+      <dt>Technologies</dt>
+      <dd><TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} /></dd>
+    </div>
+
+    {
+      couverture && (
+        <figure class="cover" slot="media">
+          <Image
+            src={couverture.src}
+            alt={couverture.alt}
+            widths={[640, 960, 1280, 1600, 2000]}
+            sizes="(min-width: 78rem) 78rem, 100vw"
+            format="webp"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <figcaption>{couverture.alt}</figcaption>
+        </figure>
+      )
+    }
+
+    <projet.Contenu slot="texte" />
+
+    {
+      captures.length > 0 && (
+        <section class="extra" aria-labelledby="captures">
+          <h2 id="captures">Captures</h2>
+          <div class="gallery">
+            {captures.map((img) => (
+              <figure>
+                <a href={img.src.src} target="_blank" rel="noopener" data-no-prefetch>
+                  <Image
+                    src={img.src}
+                    alt={img.alt}
+                    widths={[480, 800, 1200, 1600]}
+                    sizes="(min-width: 56rem) 48rem, 100vw"
+                    format="webp"
+                  />
+                  <span class="visually-hidden"> (agrandir, nouvel onglet)</span>
+                </a>
+                <figcaption>{img.alt}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      projet.documents.map((d, n) => (
+        <section class="extra" aria-labelledby={`document-${n + 1}`}>
+          <h2 id={`document-${n + 1}`}>{d.label}</h2>
+          <PdfViewer src={d.href} title={`${d.label} (PDF)`} caption={false} />
+        </section>
+      ))
+    }
+
+    <nav class="container pager" aria-label="Autres projets" slot="after">
+      <a class="pager__link link-quiet" href={precedent.url} rel="prev">
+        <span class="eyebrow">Projet précédent</span>
+        <span class="pager__title">{precedent.titre}</span>
+      </a>
+      <a class="pager__link pager__link--next link-quiet" href={suivant.url} rel="next">
+        <span class="eyebrow">Projet suivant</span>
+        <span class="pager__title">{suivant.titre}</span>
+      </a>
+    </nav>
+  </Fiche>
+</Layout>
+
+<style lang="scss">
+  @use "../../styles/breakpoints" as *;
+
+  .cover {
+    overflow: hidden;
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-sunken);
+
+    :global(img) {
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      padding: var(--space-3) var(--space-4);
+      border-top: var(--rule-width) solid var(--rule);
+      background: var(--paper-raised);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+  }
+
+  .extra {
+    display: grid;
+    gap: var(--space-4);
+
+    h2 {
+      font-size: var(--text-lg);
+      letter-spacing: -0.025em;
+    }
+  }
+
+  .gallery {
+    display: grid;
+    gap: var(--space-6);
+
+    a {
+      display: block;
+      overflow: hidden;
+      border: var(--rule-width) solid var(--rule);
+      border-radius: var(--radius);
+    }
+
+    :global(img) {
+      width: 100%;
+      height: auto;
+      transition: transform var(--duration-slow) var(--ease-out);
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      a:hover :global(img) {
+        transform: scale(1.015);
+      }
+    }
+
+    figcaption {
+      margin-top: var(--space-2);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+  }
+
+  .pager {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--section-gap);
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pager__link {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+    transition:
+      border-color var(--duration) var(--ease-out),
+      box-shadow var(--duration) var(--ease-out);
+
+    &:hover {
+      color: var(--ink);
+      border-color: var(--rule-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    &--next {
+      text-align: right;
+    }
+  }
+
+  .pager__title {
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .pager__link .eyebrow {
+    justify-content: inherit;
+  }
+</style>

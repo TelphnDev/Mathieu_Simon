@@ -1,0 +1,35 @@
+---
+import { lireScripts, nomCourt, type PageDoc } from "../docs-lecture";
+
+const scripts = lireScripts();
+
+export const page: PageDoc = {
+  titre: "JavaScript des visiteurs",
+  groupe: "Site",
+  ordre: 3,
+  resume: "Tout le JavaScript envoyé aux visiteurs, et pourquoi.",
+};
+---
+
+<p class="docs__intro">Le site fonctionne sans JavaScript. Ces scripts ajoutent du confort ; chacun est lu dans le code avec son premier commentaire.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Fichier</th><th scope="col">Rôle</th><th scope="col">Lignes</th></tr></thead>
+    <tbody>
+      {scripts.map((s) => (
+        <tr>
+          <th scope="row"><a href={s.url}><code>{nomCourt(s.fichier)}</code></a>{s.inline && <span class="facultatif">dans la page (is:inline)</span>}</th>
+          <td class="petit">{s.role || <span class="manque">pas de commentaire</span>}</td>
+          <td>{s.lignes}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<h2>Règles suivies</h2>
+<ul class="liste">
+  <li>Aucune bibliothèque côté visiteur, sauf pdf.js, chargé seulement sur les pages avec un PDF.</li>
+  <li>Les écouteurs de défilement sont passifs et ne changent une classe que quand l’état change.</li>
+  <li>« Réduire les animations » coupe le défilement doux des ancres et les apparitions. La molette reste gérée par le navigateur (pas de défilement maison, source de bugs).</li>
+  <li>Le thème est appliqué avant l’affichage (script dans la page) pour éviter un flash.</li>
+</ul>

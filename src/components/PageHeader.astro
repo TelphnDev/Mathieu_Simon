@@ -1,0 +1,65 @@
+---
+/**
+ * En-tête des pages intérieures : petit intitulé, titre (h1) et introduction.
+ *   <PageHeader title="Projets" accent="& travaux" intro="…" />
+ * `accent` est affiché en serif italique à la suite du titre.
+ */
+interface Props {
+  /** Titre de la page (h1) */
+  title: string;
+  /** Suite du titre en serif italique (facultatif) */
+  accent?: string;
+  /** Phrase d'introduction sous le titre (facultatif) */
+  intro?: string;
+  /** Petit intitulé au-dessus du titre (facultatif) */
+  eyebrow?: string;
+}
+const { title, accent, intro, eyebrow } = Astro.props;
+---
+
+<header class="container page-header">
+  {eyebrow && <p class="eyebrow page-header__eyebrow">{eyebrow}</p>}
+  <h1 class="page-header__title">
+    {title}{accent && <> <em class="serif">{accent}</em></>}
+  </h1>
+  {intro && <p class="page-header__intro">{intro}</p>}
+  {Astro.slots.has("default") && <div class="page-header__extra"><slot /></div>}
+</header>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .page-header {
+    display: grid;
+    gap: var(--space-5);
+    padding-top: clamp(3rem, 2rem + 5vw, 7rem);
+  }
+
+  .page-header__eyebrow {
+    color: var(--accent);
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  .page-header__title {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.045em;
+    line-height: 1;
+    max-width: 16ch;
+
+    .serif {
+      color: var(--ink-muted);
+    }
+  }
+
+  .page-header__intro {
+    max-width: 50ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    color: var(--ink-muted);
+  }
+
+  .page-header__extra {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

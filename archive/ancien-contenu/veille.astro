@@ -1,0 +1,391 @@
+---
+// src/pages/veille.astro
+import Layout from "../layouts/Layout.astro";
+import ScrollReveal from "../components/systeme/ScrollReveal.astro";
+import VeilleSection from "../components/VeilleSection.astro";
+import TitrePage from "../components/TitrePage.astro";
+import Sommaire from "../components/Sommaire.astro";
+import Extralink from "../components/Extralink.astro";
+import { veilleData } from "../data/portfolio/veille";
+import type {
+  VeilleStatItem,
+  VeilleEvolutionItem,
+  VeilleSourceItem,
+} from "../types/site";
+---
+
+<Layout
+  title="Veille technologique"
+  description="Veille technologique sur l'impact, l'adoption et la sécurité de l'intelligence artificielle dans le développement logiciel (BTS SIO)."
+  keywords="Veille technologique, BTS SIO, Intelligence Artificielle, LLM, Vibe Coding, Cybersécurité, Développement logiciel"
+>
+  <div class="home-container">
+    <ScrollReveal
+      id="hero-title"
+      duration={800}
+      distance="20px"
+      chainTo="hero-sommaire"
+      chainAt={0.2}
+    >
+      <TitrePage
+        badge={veilleData.badge}
+        title={veilleData.titre}
+        subtitle="Méthodologie, indicateurs clés et analyse des opportunités et risques de l'IA pour les développeurs."
+      />
+    </ScrollReveal>
+
+    <ScrollReveal
+      id="hero-sommaire"
+      duration={800}
+      distance="20px"
+      chainTo="veille-1"
+      chainAt={0.3}
+    >
+      <Sommaire liens={veilleData.sommaire} />
+    </ScrollReveal>
+
+    <div class="veille-corps">
+      <!-- 1. Problématique & Organisation -->
+      <ScrollReveal
+        id="veille-1"
+        duration={800}
+        distance="20px"
+        chainTo="veille-2"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="probleme"
+          titre="Problématique & Organisation de ma veille"
+        >
+          <p>
+            Comment l'intelligence artificielle générative et les agents
+            autonomes transforment-ils les pratiques de développement logiciel,
+            de la productivité à la sécurité du code ?
+          </p>
+
+          <div class="table-wrap">
+            <table class="tableau-veille">
+              <thead>
+                <tr>
+                  <th scope="col">Paramètre</th>
+                  <th scope="col">Détails</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  veilleData.organisation.map(
+                    ([element, detail]: [string, string]) => (
+                      <tr>
+                        <th scope="row">{element}</th>
+                        <td>{detail}</td>
+                      </tr>
+                    ),
+                  )
+                }
+              </tbody>
+            </table>
+          </div>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 2. Adoption -->
+      <ScrollReveal
+        id="veille-2"
+        duration={800}
+        distance="20px"
+        chainTo="veille-3"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="adoption"
+          titre="Adoption et intégration par les développeurs"
+          source="Sources : Stack Overflow Developer Survey & GitLab"
+        >
+          <div class="stats-grid">
+            {
+              veilleData.stats.map((stat: VeilleStatItem) => (
+                <div class="stat-card">
+                  <span class="stat-valeur">{stat.valeur}</span>
+                  <p class="stat-texte">{stat.texte}</p>
+                </div>
+              ))
+            }
+          </div>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 3. Évolutions -->
+      <ScrollReveal
+        id="veille-3"
+        duration={800}
+        distance="20px"
+        chainTo="veille-4"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="evolutions"
+          titre="Évolutions technologiques majeures"
+        >
+          <div class="evolutions-list">
+            {
+              veilleData.evolutions.map((item: VeilleEvolutionItem) => (
+                <article class="evolution-item">
+                  <h3>{item.titre}</h3>
+                  <p>{item.texte}</p>
+                </article>
+              ))
+            }
+          </div>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 4. Productivité -->
+      <ScrollReveal
+        id="veille-4"
+        duration={800}
+        distance="20px"
+        chainTo="veille-5"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="productivite"
+          titre="Gains de productivité constatés et nuances"
+        >
+          <p>
+            Les études s'accordent sur un gain de temps notable lors des phases
+            de prototypage, de rédaction de tests unitaires et de tâches
+            répétitives. Toutefois, le temps économisé à l'écriture est souvent
+            partiellement réinvesti dans la vérification manuelle et le débogage
+            approfondi.
+          </p>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 5. Sécurité -->
+      <ScrollReveal
+        id="veille-5"
+        duration={800}
+        distance="20px"
+        chainTo="veille-6"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="securite"
+          titre="Enjeux de cybersécurité et qualité du code"
+          source="Sources : IOActive, Veracode & Cloud Security Alliance"
+        >
+          <p>
+            L'introduction de code généré sans validation peut entraîner une
+            dette technique invisible et des vulnérabilités critiques.
+          </p>
+          <div class="table-wrap">
+            <table class="tableau-veille">
+              <thead>
+                <tr>
+                  <th scope="col">Organisme</th>
+                  <th scope="col">Constat</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  veilleData.securite.map(
+                    ([organisme, constat]: [string, string]) => (
+                      <tr>
+                        <th scope="row">{organisme}</th>
+                        <td>{constat}</td>
+                      </tr>
+                    ),
+                  )
+                }
+              </tbody>
+            </table>
+          </div>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 6. Emploi -->
+      <ScrollReveal
+        id="veille-6"
+        duration={800}
+        distance="20px"
+        chainTo="veille-7"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection id="emploi" titre="Impact sur le métier de développeur">
+          <p>
+            Loin de remplacer les développeurs, l'IA redéfinit le métier vers un
+            profil d'ingénieur logiciel plus axé sur l'architecture, la
+            modélisation des besoins, la gouvernance de la sécurité et la
+            capacité à exprimer des spécifications précises.
+          </p>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 7. Conclusion -->
+      <ScrollReveal
+        id="veille-7"
+        duration={800}
+        distance="20px"
+        chainTo="veille-8"
+        chainAt={0.4}
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection
+          id="conclusion"
+          titre="Conclusion & Perspectives professionnelles"
+        >
+          <p>
+            L'adoption de l'IA constitue un levier puissant mais indissociable
+            d'une formation rigoureuse aux fondamentaux de l'informatique. La
+            compréhension des mécanismes bas niveau et de la sécurité demeure le
+            garant de la qualité logicielle.
+          </p>
+        </VeilleSection>
+      </ScrollReveal>
+
+      <!-- 8. Sources -->
+      <ScrollReveal
+        id="veille-8"
+        duration={800}
+        distance="20px"
+        repeat
+        repeatDirection="down"
+      >
+        <VeilleSection id="sources" titre="Sources & Références documentaires">
+          <ul class="sources-list">
+            {
+              veilleData.sources.map((src: VeilleSourceItem) => (
+                <li>
+                  <Extralink link={src.url} title={src.titre} newPage={true} />
+                </li>
+              ))
+            }
+          </ul>
+        </VeilleSection>
+      </ScrollReveal>
+    </div>
+  </div>
+
+  <style lang="scss">
+    .veille-corps {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+
+    .tableau-veille {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+
+      th,
+      td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.2));
+        text-align: left;
+      }
+
+      th {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+
+      td {
+        color: var(--color-text);
+      }
+
+      tbody tr:hover {
+        background-color: var(--bg-mobile-hover, rgba(0, 0, 0, 0.02));
+      }
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .stat-card {
+      padding: 1.25rem;
+      background: var(--bg-icon-nav, rgba(30, 58, 138, 0.05));
+      border-radius: var(--radius-card, 14px);
+      border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.2));
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: transform var(--transition-fast) var(--transition-easing),
+                  border-color var(--transition-fast) var(--transition-easing),
+                  box-shadow var(--transition-fast) var(--transition-easing);
+
+      &:hover {
+        transform: translateY(-2px);
+        border-color: var(--color-accent, #1d4ed8);
+        box-shadow: var(--shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.06));
+      }
+    }
+
+    .stat-valeur {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--color-accent, #1d4ed8);
+    }
+
+    .stat-texte {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      margin: 0;
+      color: var(--color-text);
+    }
+
+    .evolutions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .evolution-item {
+      h3 {
+        margin: 0 0 0.35rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--color-accent, #1d4ed8);
+      }
+
+      p {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+    }
+
+    .sources-list {
+      margin: 0.5rem 0 0 1rem;
+      padding: 0;
+      font-size: 0.875rem;
+
+      li {
+        margin-bottom: 0.5rem;
+      }
+    }
+  </style>
+</Layout>

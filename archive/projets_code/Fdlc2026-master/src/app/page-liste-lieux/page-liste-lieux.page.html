@@ -1,0 +1,57 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Liste des lieux</ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-accordion-group id="liste-lieux-page-accordion">
+    <ion-accordion value="first">
+      <ion-item slot="header" color="light">
+        <ion-label>Rechercher / filtrer</ion-label>
+      </ion-item>
+      <div class="ion-padding" slot="content">
+        <ion-list>
+          <ion-item>
+            <app-nom-lieu-combo
+              label="Lieu (n° ou nom) :"
+              (onLieuSelected)="onLieuSelected( $event )"></app-nom-lieu-combo>
+          </ion-item>
+          <ion-item>
+            <app-nom-exposant-combo
+              label="Exposant :"
+              (onExposantSelected)="onExposantSelected( $event )"></app-nom-exposant-combo>
+          </ion-item>
+          <ion-item>
+            <app-nom-personne-combo
+              label="Personne :"
+              (onPersonneSelected)="onPersonneSelected( $event )"></app-nom-personne-combo>
+          </ion-item>
+          <ion-item>
+            <ion-input
+              label="Événement :"
+              placeholder="Taper une partie du titre"
+              [(ngModel)]="flt_titreEvenement"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-button (click)="onFiltrer()">Filtrer</ion-button>
+          </ion-item>
+        </ion-list>
+      </div>
+    </ion-accordion>
+  </ion-accordion-group>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <!-- Titre affiché sous la recherche -->
+  <h1 class="ion-padding-horizontal">Liste des lieux</h1>
+  <app-liste-lieux
+    lienPage="/page-lieu"
+    [nom]="nom"
+    [nomExposant]="nomExposant"
+    [nomPersonne]="nomPersonne"
+    [titreEvenement]="titreEvenement"></app-liste-lieux>
+</ion-content>

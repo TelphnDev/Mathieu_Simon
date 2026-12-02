@@ -1,0 +1,78 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "TP systèmes et réseaux",
+  resume: "Une année de TP du bloc 1 : machine virtuelle et Linux, calcul d’adresses IP, Packet Tracer, Wireshark, DHCP, un réseau segmenté noté, PowerShell et GLPI.",
+  technologies: ["Linux", "PowerShell", "Packet Tracer", "Wireshark", "DNS", "DHCP", "GLPI", "VirtualBox"],
+  categorie: "Réseaux et systèmes",
+  type: "exercices",
+  contexte: "BTS SIO 1, travaux pratiques du bloc 1",
+  annee: 2026,
+  debut: "2025-09-29",
+  date: "2026-05-12",
+  ordre: 2,
+};
+---
+
+<h2>Présentation</h2>
+<p>
+  Les travaux pratiques du bloc 1 en première année, de septembre 2025 à mai 2026. Chaque TP se rendait sur Moodle :
+  document de réponses, captures ou fichier <code>.pkt</code> de Packet Tracer. Une vingtaine de rendus en tout.
+</p>
+
+<h2>Systèmes</h2>
+
+<h3>Machine virtuelle et Linux</h3>
+<ul>
+  <li>installation d’une <Terme>machine virtuelle</Terme> Ubuntu (rendu le 29 septembre 2025) ;</li>
+  <li>les éditeurs nano et Vim ;</li>
+  <li>
+    Linux avancé : lister les <Terme>processus</Terme> avec <code>ps</code>, comprendre PID et PPID avec
+    <code>pstree</code>, installer et utiliser <code>htop</code>, lancer un script en arrière-plan avec <code>&amp;</code>
+    puis l’arrêter avec <code>kill</code> ;
+  </li>
+  <li>chercher dans un fichier avec <code>grep</code> (<code>-i</code>, <code>-c</code>) et enchaîner les commandes avec <code>|</code>, <code>;</code>, <code>&amp;&amp;</code> et <code>||</code>.</li>
+</ul>
+
+<h3>PowerShell et GLPI</h3>
+<ul>
+  <li>exercices <Terme>PowerShell</Terme>, puis un rendu noté (mai 2026) ;</li>
+  <li>
+    trois TP <Terme>GLPI</Terme> : créer un ordinateur et ses composants, relier un écran, affecter un utilisateur, créer
+    un équipement réseau, puis préparer le serveur à recevoir les inventaires automatiques (installation et démarrage de
+    l’agent).
+  </li>
+</ul>
+
+<h2>Réseaux</h2>
+
+<h3>Adressage IP</h3>
+<p>
+  Classes d’adresses, passage d’un <Terme>masque</Terme> à la notation <Terme>CIDR</Terme> et en binaire, calcul de
+  l’adresse réseau, du broadcast et de la plage d’hôtes, découpage d’un /24 en 4 puis 8 sous-réseaux, adresses privées
+  et publiques, cas limites (/29, /31, /32). En atelier, j’ai aussi écrit un calculateur en C# (voir la fiche
+  « Programmes C# en console »).
+</p>
+
+<h3>Packet Tracer et Wireshark</h3>
+<ul>
+  <li>premier réseau dans <Terme>Packet Tracer</Terme> avec un hub, puis un ping observé en mode simulation ;</li>
+  <li>capture d’un ping avec <Terme>Wireshark</Terme> : adresses IP et MAC dans les paquets <Terme>ICMP</Terme> ;</li>
+  <li>modèles OSI et TCP/IP : suivre une requête web couche par couche dans Packet Tracer.</li>
+</ul>
+
+<h3>DHCP et routage</h3>
+<ul>
+  <li>
+    serveur <Terme>DHCP</Terme> avec une adresse fixe, un pool de 20 adresses à partir de 172.10.25.100, et analyse des
+    quatre messages de l’échange (DORA) ;
+  </li>
+  <li><Terme>DNS</Terme>, puis routage entre plusieurs réseaux ;</li>
+  <li>
+    TP noté du 17 décembre 2025 : le réseau d’une PME en trois services (développement et comptabilité en adresses fixes,
+    support en DHCP avec le serveur DHCP et DNS), plan d’adressage, configuration du <Terme>routeur</Terme> en console,
+    tests de communication.
+  </li>
+</ul>

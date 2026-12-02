@@ -1,0 +1,56 @@
+---
+import type { ProjetInfos } from "../../data/projets";
+import Terme from "../../components/Terme.astro";
+
+export const infos: ProjetInfos = {
+  titre: "Corrections détaillées pour ma classe",
+  resume: "Dépôt GitHub où je publie mes corrections de TP, commentées et expliquées, pour les camarades de classe en difficulté : PHP, Looping et Python.",
+  technologies: ["GitHub", "Git", "PHP", "MySQL", "Looping", "Python", "Markdown"],
+  categorie: "Programmation",
+  cadre: "personnel",
+  contexte: "Projet personnel, pendant le BTS SIO 1",
+  annee: 2026,
+  debut: "2026-04-08",
+  date: "2026-05-01",
+  ordre: 0,
+  depot: "https://github.com/TelphnDev/exo_cours_detaille",
+};
+---
+
+<h2>Pourquoi ce dépôt</h2>
+<p>
+  Certains camarades de ma classe avaient du mal à finir les TP. J’ai créé ce dépôt en avril 2026 pour leur donner mes
+  corrections, avec le code commenté et des explications sur le pourquoi de chaque étape, pas seulement la réponse.
+</p>
+
+<h2>Ce qu’il contient</h2>
+<ul>
+  <li>
+    <a href="/projets/conduite-auto/">Conduite Auto</a> et <a href="/projets/transcite/">Transcité</a>, deux applications
+    <Terme>PHP</Terme> et MySQL, avec un dossier « comprendre » qui explique le <Terme>GROUP BY</Terme> en captures ;
+  </li>
+  <li>le <a href="/projets/cas-momi/">cas MOMI</a>, modèle de données fait dans Looping ;</li>
+  <li>les <a href="/projets/python-bases/">bases de Python</a>, un fichier commenté par notion.</li>
+</ul>
+
+<h2>Organisation</h2>
+<ul>
+  <li>
+    chaque exercice existe aussi en archive <code>.rar</code> dans un dossier à part, pour récupérer seulement celui dont
+    on a besoin ;
+  </li>
+  <li>la branche <code>main</code> contient le code final, les autres branches les essais ;</li>
+  <li>
+    une « issue » par exercice, avec des étiquettes (PHP, Looping, Python ; en cours, fini) pour suivre ce qui est publié
+    ;
+  </li>
+  <li>
+    les Discussions GitHub et le wiki servent à poser des questions et à trouver de l’aide, en plus des groupes de la
+    classe ;
+  </li>
+  <li>le README explique comment contribuer : fork, modification, puis pull request.</li>
+</ul>
+<p>
+  65 commits entre le 8 avril et le 1er mai 2026. J’ai aussi essayé des badges de progression dans le README (nombre
+  d’exercices publiés), que j’ai retirés ensuite.
+</p>

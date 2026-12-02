@@ -1,0 +1,73 @@
+Licence du portfolio de Mathieu SIMON — usage non commercial, avec mention de l'auteur
+
+Copyright (c) 2026 Mathieu SIMON (GitHub : TelphnDev)
+
+Ce dépôt n'est pas « libre de droits ». Le texte ci-dessous dit ce qui est permis.
+(English summary at the end.)
+
+
+1. PROPRIÉTAIRE
+
+   Compte GitHub : TelphnDev (Mathieu SIMON)
+
+   Le propriétaire garde tous les droits sur ce dépôt et peut en faire ce qu'il veut,
+   y compris un usage commercial.
+
+
+2. PERSONNES AUTORISÉES
+
+   Les comptes GitHub listés ici peuvent utiliser, copier, modifier et redistribuer le
+   code de ce dépôt sans être tenus par les conditions 3 a) et 3 b) ci-dessous.
+   Une personne est ajoutée ou retirée de la liste par le propriétaire seul, en modifiant
+   ce fichier.
+
+   - TelphnDev (propriétaire)
+   (ajoutez ici un compte par ligne, sous la forme : - nom-du-compte-github)
+
+
+3. TOUTES LES AUTRES PERSONNES
+
+   Vous pouvez utiliser, copier et modifier le code de ce dépôt (composants, scripts,
+   styles), et le redistribuer, aux conditions suivantes :
+
+   a) Pas d'usage commercial. Vous ne pouvez pas vendre ce code, ni une version modifiée,
+      ni l'utiliser dans un produit ou un service payant, ni le faire payer, sans
+      l'accord écrit du propriétaire.
+
+   b) Mention obligatoire. Chaque copie ou version modifiée, en tout ou en partie, doit
+      mentionner l'auteur de façon visible, par exemple :
+         « D'après le portfolio de Mathieu SIMON — https://github.com/TelphnDev »
+      dans le fichier copié (commentaire en tête) ou dans le README du projet qui le
+      reprend, et garder une copie de cette licence.
+
+   c) Pas de faux auteur. Vous ne pouvez pas présenter ce code comme votre propre
+      travail, ni laisser croire que le propriétaire soutient votre projet.
+
+
+4. CE QUI N'EST PAS COUVERT
+
+   Le contenu personnel du portfolio n'est pas réutilisable, même sans usage commercial,
+   sans l'accord écrit du propriétaire : textes de présentation, parcours, CV, photos,
+   documents PDF, nom, logo, et données décrivant la personne (dossiers src/data,
+   src/content et public).
+
+   Les projets d'équipe archivés restent à leurs auteurs respectifs. Les bibliothèques
+   utilisées (Astro, pdf.js…) gardent leur propre licence.
+
+
+5. GARANTIE
+
+   Le code est fourni tel quel, sans garantie d'aucune sorte. Le propriétaire ne peut
+   être tenu responsable d'un dommage lié à son utilisation.
+
+
+---------------------------------------------------------------------------------------
+English summary
+
+Copyright (c) 2026 Mathieu SIMON (GitHub: TelphnDev). The owner and the GitHub accounts
+listed in section 2 may use this code freely. Everyone else may use, copy, modify and
+share the code for NON-COMMERCIAL purposes only, and must visibly CREDIT the author
+("Based on Mathieu SIMON's portfolio — https://github.com/TelphnDev") and keep a copy of
+this license. Personal content (texts, CV, photos, PDFs, name, data in src/data,
+src/content and public) may not be reused without written permission. Provided "as is",
+without warranty. The French text above prevails.

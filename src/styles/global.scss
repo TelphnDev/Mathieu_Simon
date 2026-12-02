@@ -1,0 +1,636 @@
+// STYLES GLOBAUX
+// Base typographique, grille, liens, boutons, prose et accessibilité.
+// Les styles propres à un composant restent dans son fichier .astro.
+@use "tokens";
+@use "breakpoints" as *;
+
+// Base
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+// Menu mobile ouvert : la page derrière ne défile pas (voir Header.astro)
+html.menu-ouvert {
+  overflow: hidden;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  // L'en-tête collant ne doit jamais masquer une ancre ou le focus clavier
+  scroll-padding-top: calc(var(--header-height) + var(--space-5));
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  counter-reset: section;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    color var(--duration) var(--ease-out);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+main:focus {
+  outline: none;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+code {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+}
+
+// Grille éditoriale
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+// Grille 12 colonnes : les enfants se placent avec grid-column
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: var(--column-gap);
+}
+
+// Typographie d'accent
+// Mot ou ligne en serif italique dans un grand titre : <em class="serif">…</em>
+.serif {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+
+// Petit intitulé au-dessus d'un titre
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+// Liens
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: var(--rule-strong);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    text-decoration-color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+}
+
+// Lien sans soulignement par défaut (navigation, titres cliquables)
+.link-quiet {
+  text-decoration: none;
+}
+
+// Lien d'action avec flèche : <a class="link-arrow" href="…">Texte</a>
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &::after {
+    content: "→" / "";
+    transition: transform var(--duration) var(--ease-out);
+  }
+
+  &:hover::after {
+    transform: translateX(3px);
+  }
+}
+
+// Boutons
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem; // cible tactile ≥ 44px
+  padding: 0 var(--space-5);
+  border: var(--rule-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--rule-strong);
+
+    &:hover {
+      background: var(--paper-raised);
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+  }
+
+  svg {
+    width: 1.05em;
+    height: 1.05em;
+    flex: none;
+  }
+}
+
+// Pastille (technologie, catégorie…)
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.7em;
+  border: var(--rule-width) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper-raised);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+// Section éditoriale : intitulé numéroté à gauche, contenu à droite
+.section {
+  padding-block: var(--section-gap) 0;
+
+  // Première section sous l'en-tête d'une page intérieure : écart réduit
+  .page-header + & {
+    padding-top: clamp(3rem, 2rem + 3vw, 5rem);
+  }
+
+  &__inner {
+    border-top: var(--rule-width) solid var(--rule);
+    padding-top: var(--space-5);
+    row-gap: var(--space-6);
+  }
+
+  &__title {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--text-md);
+    letter-spacing: -0.015em;
+
+    // Numéro automatique (01, 02…) : décoratif, ignoré par les lecteurs d'écran
+    &::before {
+      counter-increment: section;
+      content: counter(section, decimal-leading-zero) / "";
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (min-width: $bp-md) {
+      grid-column: 1 / span 3;
+      position: sticky;
+      top: calc(var(--header-offset) + var(--space-5));
+      align-self: start;
+    }
+  }
+
+  &__body {
+    grid-column: 1 / -1;
+
+    @media (min-width: $bp-md) {
+      grid-column: 4 / -1;
+    }
+  }
+}
+
+// Texte courant (et contenu Markdown des fiches)
+.prose {
+  max-width: var(--measure);
+  min-width: 0; // dans une grille, un tableau ou un bloc de code large ne doit pas l'élargir
+
+  > * + * {
+    margin-top: var(--space-4);
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+    letter-spacing: -0.025em;
+    margin-top: var(--space-8);
+  }
+
+  h3 {
+    font-size: var(--text-md);
+    letter-spacing: -0.015em;
+    margin-top: var(--space-6);
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h2 + *,
+  h3 + * {
+    margin-top: var(--space-3);
+  }
+
+  p,
+  li {
+    color: var(--ink-muted);
+  }
+
+  strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.2em;
+  }
+
+  ul {
+    list-style: none;
+    padding-left: 0;
+
+    li {
+      position: relative;
+      padding-left: 1.4em;
+
+      &::before {
+        content: "" / "";
+        position: absolute;
+        left: 0.2em;
+        top: 0.72em;
+        width: 0.4em;
+        height: 0.4em;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+    }
+  }
+
+  li + li {
+    margin-top: var(--space-2);
+  }
+
+  blockquote {
+    margin-inline: 0;
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--accent);
+  }
+
+  // Tableau : à placer dans <div class="table-wrap"> pour qu'il défile sur mobile
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--rule-width) solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  td {
+    color: var(--ink-muted);
+  }
+}
+
+.lead {
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  letter-spacing: -0.01em;
+  max-width: 42ch;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+// Liste de technologies sous forme de pastilles
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+// Liste horizontale séparée par des barres obliques
+.inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+
+  li + li::before {
+    content: "/" / "";
+    margin-inline: 0.55em;
+    color: var(--rule-strong);
+  }
+}
+
+// Accessibilité
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-skip);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Mouvement
+// Transition native entre les pages (aucun JavaScript)
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out);
+}
+
+// Barre de défilement aux couleurs du portfolio
+// (voir https://developer.mozilla.org/fr/docs/Web/CSS/CSS_scrollbars_styling).
+// - Chrome, Edge, Safari : pseudo-éléments ::-webkit-scrollbar, qui permettent une vraie
+//   forme : rail discret, poignée en pilule détachée du bord, verte au survol (accent du site).
+// - Firefox : seulement couleurs et épaisseur (scrollbar-color, scrollbar-width).
+// Chrome ignore ::-webkit-scrollbar dès que scrollbar-color est défini : ces deux
+// propriétés sont donc réservées à Firefox.
+// Sur téléphone la barre du système se superpose au contenu et ne se règle pas :
+// le filet de lecture (plus bas) la remplace.
+html {
+  scrollbar-gutter: stable; // la page ne « saute » pas quand la barre apparaît
+}
+
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+
+// Rail de la page : un filet à gauche, comme les séparations du site
+html::-webkit-scrollbar-track {
+  border-left: var(--rule-width) solid var(--rule);
+}
+
+::-webkit-scrollbar-thumb {
+  // La bordure de la couleur du fond détache la pilule des bords
+  border: 4px solid var(--paper);
+  border-radius: var(--radius-pill);
+  background: var(--rule-strong);
+  background-clip: padding-box;
+  min-height: 3rem;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--accent) 70%, var(--rule-strong));
+  }
+
+  &:active {
+    background-color: var(--accent);
+  }
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--paper);
+}
+
+// Zones qui défilent dans la page (tableaux, code, lecteur PDF) : plus fines
+:where(pre, .table-wrap, .pdf, [class*="__nav"])::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:where(pre, .table-wrap, .pdf, [class*="__nav"])::-webkit-scrollbar-thumb {
+  border-width: 3px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  // Firefox
+  html {
+    scrollbar-color: var(--rule-strong) var(--paper);
+  }
+
+  pre,
+  .table-wrap {
+    scrollbar-width: thin;
+  }
+}
+
+// Indicateur de lecture : filet vert qui suit le défilement (CSS seul).
+// Collé sous l'en-tête, sur toute la largeur.
+.progression {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progression {
+      display: block;
+      position: fixed;
+      top: var(--header-offset);
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: 2px;
+      background: var(--accent);
+      transform-origin: 0 50%;
+      pointer-events: none;
+      animation: progression linear both;
+      animation-timeline: scroll(root block);
+    }
+
+    @keyframes progression {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+  }
+}
+
+// Apparition douce des blocs au défilement (CSS seul, navigateurs récents).
+// Sans prise en charge ou avec « réduire les animations » : contenu affiché tel quel.
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    // Le bloc finit d'apparaître quand il est entré au quart dans l'écran :
+    // petit décalage, courbe qui ralentit à la fin, pas d'effet sur ce qui est déjà visible.
+    .reveal {
+      animation: reveal both cubic-bezier(0.22, 1, 0.36, 1);
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+      }
+      // pas de « to » : la valeur normale reprend la main (survol des cartes intact)
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}

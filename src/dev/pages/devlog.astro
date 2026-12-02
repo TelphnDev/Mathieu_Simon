@@ -1,0 +1,87 @@
+---
+import { composants, entreesDevlog, htmlEntree, concerne, historiqueGit, fichiersModifies, lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Dev log",
+  groupe: "Démarrer",
+  ordre: 5,
+  resume: "Quand un composant ou un fichier a changé, et pourquoi.",
+};
+
+const entrees = entreesDevlog();
+const aujourdhui = new Date().toISOString().slice(0, 10);
+
+// Changements pas encore commités, et s'ils ont une entrée datée d'aujourd'hui
+const modifies = fichiersModifies().map((f) => ({
+  ...f,
+  note: entrees.some((e) => e.date === aujourdhui && concerne(e, f.chemin)),
+}));
+
+// Pour chaque composant : dernière entrée du dev log et dernier commit git
+const suivi = composants.map((c) => {
+  const derniere = entrees.find((e) => concerne(e, c.chemin));
+  const commit = historiqueGit(c.chemin, 1)[0];
+  return { c, derniere, commit, oubli: !!commit && commit.date > (derniere?.date ?? "") };
+});
+const etats: Record<string, string> = { M: "modifié", A: "ajouté", D: "supprimé", R: "renommé", "??": "nouveau" };
+---
+
+<p class="docs__intro">
+  Ce qui a changé, quand et pourquoi. Les entrées sont écrites dans <code>src/dev/devlog.ts</code> ; les commits git de
+  chaque fichier sont lus tout seuls et affichés sur sa page (partie « Historique »).
+</p>
+
+<h2>Ajouter une entrée</h2>
+<p>Le dev log s’écrit à la main : aucune commande ne le remplit à votre place. Ouvrez <code>src/dev/devlog.ts</code> et copiez ce bloc tout en haut de la liste <code>devlog</code> (le plus récent en premier) :</p>
+<pre class="code"><code>{`  {
+    date: "${aujourdhui}",
+    fichiers: ["Terme", "global.scss"],
+    type: "correction",
+    quoi: "Ce qui a changé, en une phrase.",
+    pourquoi: "Le problème réglé ou le besoin.",
+  },`}</code></pre>
+<ul class="liste">
+  <li><code>fichiers</code> : nom d’un composant (<code>"Terme"</code>), nom de fichier (<code>"global.scss"</code>) ou chemin depuis la racine (<code>"src/data/glossaire.ts"</code>).</li>
+  <li><code>type</code> : <code>ajout</code>, <code>modification</code>, <code>correction</code>, <code>suppression</code> ou <code>import</code> (fichier venu d’un autre dépôt).</li>
+  <li>Une faute de frappe dans <code>type</code> est signalée par l’éditeur et par <code>npm run check</code>.</li>
+</ul>
+<p class="petit muted">La liste « Pas encore commité » ci-dessous dit quels fichiers modifiés n’ont pas encore d’entrée datée d’aujourd’hui.</p>
+
+{
+  modifies.length > 0 && (
+    <>
+      <h2>Pas encore commité ({modifies.length})</h2>
+      <p class="petit muted">« noté » : une entrée d’aujourd’hui concerne ce fichier.</p>
+      <ul class="fichiers">
+        {modifies.map((f) => (
+          <li>
+            <a href={lienFichier(f.chemin)}><code>{f.chemin}</code></a> <span class="muted">{etats[f.etat] ?? f.etat}</span>{" "}
+            {f.note ? <span class="muted">· noté</span> : <span class="manque">· à noter</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+<h2>Journal ({entrees.length})</h2>
+<ol class="devlog" set:html={entrees.map((e) => htmlEntree(e)).join("")} />
+
+<h2>Suivi des composants</h2>
+<p class="petit muted">Un commit plus récent que la dernière entrée = un changement dont le pourquoi n’est pas noté.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Composant</th><th scope="col">Dernière entrée</th><th scope="col">Dernier commit</th></tr></thead>
+    <tbody>
+      {
+        suivi.map(({ c, derniere, commit, oubli }) => (
+          <tr>
+            <th scope="row"><a href={c.url}>{c.nom}</a></th>
+            <td>{derniere ? <>{derniere.date} <span class="muted petit bloc">{derniere.quoi}</span></> : <span class="muted">–</span>}</td>
+            <td>{commit ? <>{commit.date} <span class={oubli ? "manque bloc" : "muted petit bloc"}>{commit.message}</span></> : "–"}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

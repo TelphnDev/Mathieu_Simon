@@ -1,0 +1,42 @@
+---
+/*
+  MODÈLE DE PROJET (ignoré : son nom commence par « _ »).
+  1. Copiez ce fichier dans le même dossier : mon-projet.astro → /projets/mon-projet/
+  2. Remplissez `infos` (l'éditeur souligne en rouge un champ oublié).
+  3. Écrivez le texte en HTML sous les « --- ». Chaque <h2> apparaît dans le sommaire.
+  Les champs marqués « facultatif » peuvent être supprimés.
+*/
+import type { ProjetInfos } from "../../data/projets";
+// import capture from "../../assets/projets/ma-capture.png";
+
+export const infos: ProjetInfos = {
+  titre: "Mon projet",
+  resume: "Une phrase qui dit ce que c’est.",
+  technologies: ["PHP", "MySQL"],
+  categorie: "Développement web", // voir `categories` dans src/data/projets.ts
+  cadre: "scolaire", // facultatif : "scolaire" | "personnel"
+  contexte: "Travaux pratiques",
+  annee: 2026,
+  date: "2026-03", // facultatif : mois ou jour (affiché « mars 2026 » ou « 12 mars 2026 »)
+  debut: "2025-09", // facultatif : début d’une série → « sept. 2025 – mars 2026 »
+  type: "projet", // facultatif : "projet" | "exercices"
+  ordre: 10, // facultatif : ordre dans la catégorie
+  depot: "https://github.com/TelphnDev/mon-depot", // facultatif : sert aussi au score
+  auteur: "TelphnDev", // facultatif : dépôt d’équipe, ne compter que mes commits
+  multiplicateur: 1, // facultatif : coefficient appliqué au score
+  bonus: 0, // facultatif : points ajoutés au score (négatif = retirés)
+  accueil: "toujours", // facultatif : "toujours" = épinglé sur l’accueil, "jamais" = jamais sur l’accueil
+  brouillon: true, // facultatif : true = visible seulement avec npm run dev
+  // images: [{ src: capture, alt: "Ce que montre précisément la capture" }], // facultatif
+  // documents: [{ label: "Sujet", href: "/mon-sujet.pdf" }], // facultatif : PDF dans public/
+};
+---
+
+<h2>Présentation</h2>
+<p>Ce que j’ai fait, en quelques paragraphes.</p>
+
+<h2>Fonctionnalités</h2>
+<ul>
+  <li>Ce que fait le programme</li>
+  <li>Une autre fonctionnalité</li>
+</ul>

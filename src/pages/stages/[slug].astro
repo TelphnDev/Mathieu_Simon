@@ -1,0 +1,121 @@
+---
+/**
+ * Fiche d'un STAGE : une page par fichier de src/content/stages/.
+ * Le texte vient du fichier du stage ; cette page ajoute l'en-tête, les dates
+ * et les documents PDF (rapport, attestation).
+ * Pour changer l'apparence de TOUTES les fiches stage : c'est ici.
+ */
+import Layout from "../../layouts/Layout.astro";
+import Fiche from "../../components/Fiche.astro";
+import TechList from "../../components/TechList.astro";
+import PdfViewer from "../../components/PdfViewer.astro";
+import ExternalLink from "../../components/ExternalLink.astro";
+import { stages, periode, duree, type Stage } from "../../data/stages";
+
+export function getStaticPaths() {
+  return stages.map((stage) => ({ params: { slug: stage.id }, props: { stage } }));
+}
+
+const { stage } = Astro.props as { stage: Stage };
+const titre = `Stage chez ${stage.entreprise}`;
+const missions = stage.missions;
+
+const autres = stages.filter((s) => s.id !== stage.id);
+
+const sommaire = [
+  ...stage.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
+];
+
+const description = missions.length
+  ? `${titre} (${stage.ville}) : ${missions.map((m) => m.toLowerCase()).join(", ")}.`
+  : `${titre} (${stage.ville}) : ${stage.resume}`;
+---
+
+<Layout
+  title={titre}
+  description={description}
+  breadcrumb={[
+    { name: "Stages", path: "/stage/" },
+    { name: titre, path: stage.url },
+  ]}
+>
+  <Fiche
+    parent={{ name: "Stages", path: "/stage/" }}
+    eyebrow={stage.cadre}
+    titre={titre}
+    intro={stage.resume}
+    sommaire={sommaire}
+    numeroter
+    faits={[
+      { label: "Période", valeur: periode(stage) },
+      { label: "Durée", valeur: duree(stage) },
+      { label: "Lieu", valeur: stage.ville },
+    ]}
+  >
+    {
+      (stage.site || stage.documents.length > 0) && (
+        <Fragment slot="actions">
+          {stage.site && (
+            <ExternalLink class="button button--ghost" href={stage.site}>
+              Site de l’entreprise
+            </ExternalLink>
+          )}
+          {stage.documents.map((d, n) => (
+            <a class="button button--ghost" href={`#document-${n + 1}`}>
+              {d.label} (PDF)
+            </a>
+          ))}
+        </Fragment>
+      )
+    }
+
+    {
+      stage.technologies.length > 0 && (
+        <div class="fiche__fact--wide" slot="facts">
+          <dt>Technologies</dt>
+          <dd>
+            <TechList items={stage.technologies} label={`Technologies utilisées pendant le stage chez ${stage.entreprise}`} />
+          </dd>
+        </div>
+      )
+    }
+
+    <stage.Contenu slot="texte" />
+
+    {
+      stage.documents.map((d, n) => (
+        <section class="extra" aria-labelledby={`document-${n + 1}`}>
+          <h2 id={`document-${n + 1}`}>{d.label}</h2>
+          <PdfViewer src={d.href} title={`${d.label} (PDF)`} caption={false} />
+        </section>
+      ))
+    }
+
+    <nav class="container pager" aria-label="Autres stages" slot="after">
+      <a class="link-arrow" href="/stage/">Tous les stages</a>
+      {autres.map((s) => <a class="link-arrow" href={s.url}>Stage chez {s.entreprise}</a>)}
+    </nav>
+  </Fiche>
+</Layout>
+
+<style lang="scss">
+  .extra {
+    display: grid;
+    gap: var(--space-4);
+
+    h2 {
+      font-size: var(--text-lg);
+      letter-spacing: -0.025em;
+    }
+  }
+
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--section-gap);
+    padding-top: var(--space-5);
+    border-top: var(--rule-width) solid var(--rule);
+    font-size: var(--text-sm);
+  }
+</style>

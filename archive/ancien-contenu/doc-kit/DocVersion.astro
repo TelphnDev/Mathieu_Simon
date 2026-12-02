@@ -1,0 +1,24 @@
+---
+// src/components/doc/DocVersion.astro
+// Une version du devlog (à placer dans <DocChangelog>). La première écrite est « la dernière version ».
+import { formatDate } from "./doc";
+import "./doc.css";
+
+interface Props {
+  v: string; // "1.2.0"
+  date: string; // "2026-10-17"
+  title?: string;
+}
+
+const { v, date, title } = Astro.props;
+---
+
+<li class="doc-log__entry">
+  <div class="doc-log__head">
+    <span class="doc-chip doc-log__version">v{v}</span>
+    <time class="doc-log__date" datetime={date}>{formatDate(date)}</time>
+    <span class="doc-log__latest">dernière version</span>
+  </div>
+  {title && <p class="doc-log__title">{title}</p>}
+  <ul class="doc-log__changes"><slot /></ul>
+</li>

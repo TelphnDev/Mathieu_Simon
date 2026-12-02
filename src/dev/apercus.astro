@@ -1,0 +1,56 @@
+---
+/**
+ * Aperçus en direct des composants, affichés sur /docs/composants/<Nom>/.
+ * Pour un nouveau composant : importez-le, ajoutez son nom dans `apercus` et un bloc
+ * {nom === "Nom" && …} plus bas (ou une phrase dans `partout` s'il est déjà visible sur chaque page).
+ *   <Apercu nom="TechList" />
+ */
+import TechList from "../components/TechList.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import PdfViewer from "../components/PdfViewer.astro";
+import ExternalLink from "../components/ExternalLink.astro";
+import Terme from "../components/Terme.astro";
+import { projets } from "../data/projets";
+
+interface Props {
+  /** Nom du composant (nom du fichier sans .astro) */
+  nom: string;
+}
+const { nom } = Astro.props;
+
+/** Composants affichés sur toutes les pages : une phrase dit où les voir */
+const partout: Record<string, string> = {
+  Header: "Visible en haut de cette page (réduisez la fenêtre pour voir le menu mobile ; faites défiler pour voir l’ombre et le bouton « Haut de page »).",
+  Footer: "Visible en bas de cette page.",
+  Seo: "Balises invisibles dans le <head> : Ctrl+U pour voir le code source de la page.",
+  Section: "Utilisé sur toutes les pages publiques, par exemple /competences/.",
+  PageHeader: "Le grand titre des pages intérieures, par exemple /projets/.",
+  Fiche: "Ouvrez une fiche projet, par exemple /projets/api-notes-securisee/.",
+};
+
+const apercus = ["TechList", "ExternalLink", "Terme", "ProjectCard", "PdfViewer"];
+---
+
+{nom === "TechList" && (
+  <>
+    <TechList items={["PHP", "MySQL", "Bootstrap 5"]} />
+    <TechList items={["PHP", "MySQL", "Bootstrap 5"]} variant="inline" />
+  </>
+)}
+
+{nom === "ExternalLink" && <p><ExternalLink href="https://github.com/TelphnDev" me>GitHub</ExternalLink></p>}
+
+{nom === "Terme" && (
+  <p>Une base <Terme>MySQL</Terme> interrogée avec <Terme>PDO</Terme> et des <Terme mot="requête préparée">requêtes préparées</Terme>.</p>
+)}
+
+{nom === "ProjectCard" && (
+  <div class="cartes cartes--larges">
+    <ProjectCard projet={projets[0]} />
+    <ProjectCard projet={projets.find((p) => p.images.length) ?? projets[1]} score />
+  </div>
+)}
+
+{nom === "PdfViewer" && <PdfViewer src="/cas_momi.pdf" title="Exemple : sujet du cas MOMI (PDF)" />}
+
+{!apercus.includes(nom) && (partout[nom] ? <p class="muted">{partout[nom]}</p> : <p class="manque">Pas d’aperçu : ajoutez-en un dans src/dev/apercus.astro.</p>)}
