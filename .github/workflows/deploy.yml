@@ -1,7 +1,7 @@
 # Build et déploiement du portfolio sur GitHub Pages.
 # Pré-requis (une seule fois, dans les réglages du dépôt) :
 #   Settings → Pages → Source = « GitHub Actions »
-#   Settings → Pages → Custom domain = mathieu-simon.fr
+#   Settings → Pages → Custom domain = simon-mathieu.fr
 # Le fichier public/CNAME est aussi publié avec le site.
 name: Déploiement GitHub Pages
 
@@ -15,19 +15,16 @@ on:
       - "kit-portfolio/**"
       - "LICENSE"
       - "todo"
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 # Par défaut : lecture seule. Seul le job de déploiement reçoit le droit d'écrire sur Pages.
 permissions:
   contents: read
 
-# main : les déploiements passent l'un après l'autre, sans en annuler un lancé.
-# Pull request : un nouveau push annule la vérification précédente, devenue inutile.
+# Les déploiements passent l'un après l'autre, sans en annuler un lancé.
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -59,13 +56,13 @@ jobs:
       - run: npm test
 
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     name: Déploiement
-    if: github.event_name != 'pull_request'
+    # Lancement manuel depuis une autre branche : build seulement, pas de mise en ligne
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

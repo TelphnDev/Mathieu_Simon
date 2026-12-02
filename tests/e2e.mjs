@@ -316,8 +316,8 @@ try {
     const json = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
     const person = json["@graph"].find((n) => n["@type"] === "Person");
     assert(person?.name === "Mathieu SIMON", "Person absente du JSON-LD");
-    assert((await page.getAttribute('link[rel="canonical"]', "href")) === "https://mathieu-simon.fr/", "canonical incorrect");
-    assert((await page.getAttribute('meta[property="og:image"]', "content")) === "https://mathieu-simon.fr/og.png", "og:image incorrecte");
+    assert((await page.getAttribute('link[rel="canonical"]', "href")) === "https://simon-mathieu.fr/", "canonical incorrect");
+    assert((await page.getAttribute('meta[property="og:image"]', "content")) === "https://simon-mathieu.fr/og.png", "og:image incorrecte");
     await context.close();
   });
 

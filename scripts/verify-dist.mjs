@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const DIST = join(process.cwd(), "dist");
-const SITE = "https://mathieu-simon.fr";
+const SITE = "https://simon-mathieu.fr";
 const errors = [];
 const fail = (msg) => errors.push(msg);
 

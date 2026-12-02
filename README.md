@@ -1,6 +1,6 @@
 # Portfolio de Mathieu SIMON
 
-Site personnel publié sur [mathieu-simon.fr](https://mathieu-simon.fr) : présentation,
+Site personnel publié sur [simon-mathieu.fr](https://simon-mathieu.fr) : présentation,
 projets, parcours et compétences.
 
 - **Astro 7** (rendu 100 % statique), **TypeScript**, **SCSS**

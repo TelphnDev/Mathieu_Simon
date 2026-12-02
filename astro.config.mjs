@@ -9,7 +9,7 @@ import { networkInterfaces } from "node:os";
  * canonical, Open Graph, sitemap, robots.txt et JSON-LD en dépendent.
  * Domaine personnalisé servi à la racine → pas de `base`.
  */
-const SITE = "https://mathieu-simon.fr";
+const SITE = "https://simon-mathieu.fr";
 
 /**
  * Pages réservées au développement : /docs (documentation des composants, tokens, pages)
