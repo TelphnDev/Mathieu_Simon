@@ -1,7 +1,4 @@
 ---
-
-// projet.score
-
 /**
  * Fiche d'un PROJET : une page par fichier de src/content/projets/.
  * Le texte vient du fichier du projet ; cette page ajoute l'en-tête, les captures,
@@ -16,8 +13,8 @@ import PdfViewer from "../../components/PdfViewer.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import ExplorateurCode from "../../components/ExplorateurCode.astro";
 import { chargerCode } from "../../data/code";
-import { projets, dateProjet, dateIso, type Projet } from "../../data/projets";
-import { idPersonne } from "../../utils";
+import { projets, dateProjet, schemaProjet, type Projet } from "../../data/projets";
+import { descriptionCourte } from "../../utils";
 import { personne } from "../../data/site";
 
 export function getStaticPaths() {
@@ -44,22 +41,12 @@ const sommaire = [
   ...projet.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
 ];
 
-const schema = [
-  {
-    "@type": "SoftwareSourceCode",
-    name: projet.titre,
-    description: projet.resume,
-    programmingLanguage: projet.technologies,
-    dateCreated: dateIso(projet.debut?.date ?? projet.date, projet.debut?.precision ?? projet.precision),
-    ...(projet.depot ? { codeRepository: projet.depot } : {}),
-    author: { "@id": idPersonne(Astro.site) },
-  },
-];
+const schema = [schemaProjet(projet, Astro.site)];
 ---
 
 <Layout
   title={projet.titre}
-  description={`${projet.resume} Projet de ${personne.nomComplet} (${projet.technologies.slice(0, 3).join(", ")}).`}
+  description={descriptionCourte([projet.resume, `Projet de ${personne.nomComplet} (${projet.technologies.slice(0, 3).join(", ")}).`])}
   breadcrumb={[
     { name: "Projets", path: "/projets/" },
     { name: projet.titre, path: projet.url },

@@ -173,6 +173,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     };
     racine.classList.add("code--js");
     const depart = panneaux.find((p) => `#${p.id}` === location.hash) ?? panneaux.find((p) => p.classList.contains("code__fichier--ouvert")) ?? panneaux[0];
+    if (!depart) continue; // dépôt sans fichier lisible : rien à basculer
     montrer(depart.id);
     for (const lien of liens) {
       lien.addEventListener("click", (e) => {
@@ -180,7 +181,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
         montrer(lien.dataset.ouvrir!);
         history.replaceState(null, "", `#${lien.dataset.ouvrir}`);
         // Téléphone : l'arborescence est au-dessus du code, on amène le fichier à l'écran
-        if (matchMedia("(max-width: 48rem)").matches) racine.querySelector(".is-actif")?.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (matchMedia("(max-width: 48rem)").matches) racine.querySelector(".is-actif")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       });
     }
   }

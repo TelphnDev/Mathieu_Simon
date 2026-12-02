@@ -20,6 +20,27 @@ export const infos: ProjetInfos = {
     { src: eleve, alt: "Fiche d’un élève de Conduite Auto avec la liste de ses leçons" },
     { src: ajout, alt: "Formulaire d’ajout d’un élève dans Conduite Auto" },
   ],
+  code: {
+    source: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/conduiteAutoVersionEleve2026",
+    ouvert: "include/biblioAccesBDD.php",
+    notes: {
+      "include/biblioAccesBDD.php": {
+        fichier: "Connexion à la base et toutes les requêtes SQL. Chaque fonction dit où elle est appelée.",
+        lignes: {
+          "51": "L’âge de l’élève est calculé par MySQL à partir de sa date de naissance, sans code PHP.",
+          "116": "Les valeurs du formulaire sont collées dans la requête : à remplacer par une requête préparée pour éviter une injection SQL.",
+        },
+      },
+      "supprimerLecon.php": {
+        fichier: "Suppression d’une leçon, avec une page de confirmation « Oui / Non ».",
+        lignes: { "36-39": "La date et l’élève arrivent dans l’adresse, puis sont gardés en session jusqu’à la confirmation." },
+      },
+      "ajouterEleve.php": {
+        fichier: "Formulaire d’inscription d’un élève.",
+        lignes: { "45-58": "Après l’ajout, un message de réussite est mis en session et la page renvoie vers la liste des élèves." },
+      },
+    },
+  },
 };
 ---
 

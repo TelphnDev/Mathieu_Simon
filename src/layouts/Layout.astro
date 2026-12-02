@@ -37,23 +37,83 @@ const props = Astro.props;
     <Font cssVariable="--font-serif" />
     <slot name="head" />
 
+    <!--
+      Transition native entre les pages : opt-in écrit ICI et non dans global.scss.
+      Les deux pages d'une navigation doivent l'avoir. S'il était dans le fichier CSS et que
+      celui-ci ne se chargeait pas (HTML en cache après un déploiement, voir plus bas), la page
+      d'arrivée perdait l'opt-in : Chrome abandonnait la transition de la page de départ avec
+      « Transition was aborted because of invalid state. ViewTransition opt-in disabled »,
+      une promesse rejetée que JavaScript ne peut plus attraper (la page de départ est déchargée).
+    -->
+    <style is:inline>
+      @view-transition { navigation: auto; }
+      @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+    </style>
+
     <!-- Thème choisi par le visiteur, appliqué avant l'affichage (pas de flash) -->
     <script is:inline>
+      // Fonction immédiate : ces constantes ne fuient pas dans la portée globale des autres scripts
+      (() => {
       // Thème choisi (clair / sombre) appliqué avant l'affichage, et classe .js pour les styles qui en dépendent
-      document.documentElement.classList.add("js");
-      try {
-        const t = localStorage.getItem("theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch {}
-      // Transition entre pages abandonnée par Chrome (page pré-rendue, clic pendant la transition…) :
-      // la page s'affiche quand même, mais les promesses rejetées remplissaient la console
-      // d'erreurs « Transition was aborted because of invalid state ».
+      const racine = document.documentElement;
+      racine.classList.add("js");
+      const appliquerTheme = () => {
+        let t = null;
+        try {
+          t = localStorage.getItem("theme");
+        } catch {}
+        if (t === "light" || t === "dark") racine.dataset.theme = t;
+        else delete racine.dataset.theme;
+        dispatchEvent(new Event("theme-applique"));
+      };
+      appliquerTheme();
+      // Le thème a pu changer ailleurs pendant que cette page attendait : page rouverte par
+      // « Retour » (cache bfcache, aucun script relancé), page pré-rendue au survol puis affichée,
+      // ou autre onglet du site.
+      addEventListener("pageshow", (e) => e.persisted && appliquerTheme());
+      document.addEventListener("prerenderingchange", appliquerTheme);
+      addEventListener("storage", (e) => e.key === "theme" && appliquerTheme());
+
+      // Page HTML périmée : GitHub Pages laisse les navigateurs garder une page 10 minutes
+      // (Cache-Control: max-age=600) alors qu'un déploiement remplace tous les fichiers /_astro/
+      // (noms avec empreinte). Une page en cache demandait donc un CSS ou un JS supprimé (404,
+      // page sans style). On recharge alors la page une fois : le navigateur revalide le HTML et
+      // reçoit la version à jour. Garde-fou : une seule tentative par adresse et par minute.
+      addEventListener(
+        "error",
+        (e) => {
+          const el = e.target;
+          // Feuilles de style, préchargements (police…) et scripts ; pas les rel="prefetch" (facultatifs)
+          const url =
+            el instanceof HTMLLinkElement && /^(stylesheet|preload|modulepreload)$/.test(el.rel)
+              ? el.href
+              : el instanceof HTMLScriptElement
+                ? el.src
+                : "";
+          if (!url || new URL(url).origin !== location.origin || !new URL(url).pathname.startsWith("/_astro/")) return;
+          try {
+            const cle = "recharge-assets:" + location.pathname;
+            const avant = Number(sessionStorage.getItem(cle));
+            if (avant && Date.now() - avant < 60000) return;
+            sessionStorage.setItem(cle, String(Date.now()));
+          } catch {
+            return; // sans sessionStorage, pas de garde-fou : on ne prend pas le risque d'une boucle
+          }
+          location.reload();
+        },
+        true,
+      );
+
+      // Transition entre pages abandonnée par Chrome dans la page d'ARRIVÉE (clic pendant la
+      // transition…) : la page s'affiche quand même, on évite seulement les promesses rejetées
+      // non traitées dans la console.
       for (const type of ["pageswap", "pagereveal"]) {
         addEventListener(type, (e) => {
           const vt = e.viewTransition;
           if (vt) for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p?.catch(() => {});
         });
       }
+      })();
     </script>
   </head>
 

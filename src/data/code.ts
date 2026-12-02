@@ -84,7 +84,8 @@ const CACHE = path.resolve("node_modules/.cache/explorateur");
 
 /** Dossiers et fichiers jamais montrés : dépendances, réglages d'éditeur, builds */
 const DOSSIERS_IGNORES = /(^|\/)(\.git|\.idea|\.vscode|\.angular|node_modules|vendor|dist|build|bin|obj|www|coverage|__pycache__|\.venv|\.gradle)(\/|$)/;
-const FICHIERS_IGNORES = /(^|\/)(package-lock\.json|composer\.lock|yarn\.lock|pnpm-lock\.yaml|\.DS_Store|Thumbs\.db)$|\.(min\.js|map)$/i;
+// .env : secrets (mots de passe, clés) jamais publiés, même s'ils sont dans le dépôt
+const FICHIERS_IGNORES = /(^|\/)(package-lock\.json|composer\.lock|yarn\.lock|pnpm-lock\.yaml|uv\.lock|\.DS_Store|Thumbs\.db|\.env(\..*)?)$|\.(min\.js|map)$/i;
 const BINAIRES = /\.(png|jpe?g|gif|webp|avif|ico|bmp|svg|pdf|zip|rar|7z|gz|tar|exe|dll|so|woff2?|ttf|otf|eot|mp3|mp4|webm|mov|wav|docx?|xlsx?|pptx?|odt|ods|loo|db|sqlite|jar|class|pyc)$/i;
 
 const LANGUES: Record<string, string> = {

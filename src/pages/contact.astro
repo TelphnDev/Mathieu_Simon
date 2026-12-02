@@ -7,17 +7,30 @@
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Section from "../components/Section.astro";
-import { personne, liens } from "../data/site";
+import { personne, liens, cv } from "../data/site";
 import ExternalLink from "../components/ExternalLink.astro";
 import { lienTelephone } from "../utils";
 ---
 
 <Layout
   title="Contact"
-  description={`Contacter ${personne.nomComplet} (développement web et systèmes numériques, ${personne.ville}) pour une question sur un projet ou une proposition : ${[personne.email && "e-mail", personne.telephone && "téléphone", personne.email && "formulaire", "GitHub"].filter(Boolean).join(", ")}.`}
+  description={`Contacter ${personne.nomComplet}, à ${personne.ville}, pour un stage, une alternance ou une question sur un projet : ${[personne.email && "e-mail", personne.telephone && "téléphone", personne.email && "formulaire", "GitHub"].filter(Boolean).join(", ")}.`}
   breadcrumb={[{ name: "Contact", path: "/contact/" }]}
 >
   <PageHeader eyebrow="Contact" title="Me" accent="contacter" intro={personne.email ? "Écrivez-moi pour une question sur un projet ou pour une proposition." : "Pour une question sur un projet ou une proposition, passez par GitHub."} />
+
+  {
+    cv.recherche.length > 0 && (
+      <Section title="Je recherche" id="recherche">
+        <ul class="recherche">
+          {cv.recherche.map((r) => (
+            <li>{r}</li>
+          ))}
+        </ul>
+        <p class="recherche__suite">Une proposition qui correspond ? Le formulaire ci-dessous prépare l’e-mail pour vous.</p>
+      </Section>
+    )
+  }
 
   {
     personne.email && (
@@ -118,6 +131,26 @@ import { lienTelephone } from "../utils";
 
 <style lang="scss">
   @use "../styles/breakpoints" as *;
+
+  // « Je recherche » (cv.recherche dans src/data/site.ts)
+  .recherche {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-md);
+    font-weight: 500;
+
+    li {
+      padding-left: var(--space-4);
+      border-left: 2px solid var(--accent);
+    }
+  }
+
+  .recherche__suite {
+    margin-top: var(--space-4);
+    color: var(--ink-muted);
+  }
 
   .form {
     display: grid;

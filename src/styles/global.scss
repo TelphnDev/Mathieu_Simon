@@ -179,6 +179,54 @@ a {
   }
 }
 
+// Navigation vers les sections d'une page, en pastilles (Projets, Veille) :
+// <nav class="nav-ancres"><ul><li><a href="#…">…</a></li></ul></nav>
+.nav-ancres {
+  min-width: 0;
+
+  ul,
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: 0 var(--space-4);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--paper-raised);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color var(--duration-fast) var(--ease-out);
+
+    &:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+  }
+}
+
+// Étiquette d'une étape à venir du parcours (accueil, À propos)
+.badge-objectif {
+  display: inline-block;
+  justify-self: start;
+  margin-bottom: var(--space-1);
+  padding: 0.1em 0.6em;
+  border: var(--rule-width) dashed var(--accent);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--accent);
+}
+
 // Boutons
 .button {
   display: inline-flex;
@@ -212,6 +260,16 @@ a {
 
   &:active {
     transform: scale(0.98);
+  }
+
+  // Action principale vers une autre page : flèche qui avance au survol
+  &--fleche::after {
+    content: "→" / "";
+    transition: transform var(--duration) var(--ease-out);
+  }
+
+  &--fleche:hover::after {
+    transform: translateX(3px);
   }
 
   &--ghost {
@@ -479,11 +537,10 @@ a {
 }
 
 // Mouvement
-// Transition native entre les pages (aucun JavaScript)
-@view-transition {
-  navigation: auto;
-}
-
+// Transition native entre les pages (aucun JavaScript). L'opt-in `@view-transition` est dans
+// une balise <style> de Layout.astro, PAS ici : si ce fichier CSS ne se charge pas (page HTML
+// en cache après un déploiement), la page d'arrivée perdait l'opt-in et Chrome levait
+// « Transition was aborted because of invalid state. ViewTransition opt-in disabled ».
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 200ms;
@@ -636,9 +693,5 @@ html::-webkit-scrollbar-track {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  @view-transition {
-    navigation: none;
   }
 }

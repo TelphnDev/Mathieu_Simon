@@ -43,9 +43,10 @@ const assert = (cond, msg) => {
 // Port libre choisi par le système : pas de conflit avec un serveur déjà lancé (dev, preview…)
 const server = await startServer(0);
 const BASE = `http://localhost:${server.address().port}`;
-const browser = await chromium
-  .launch({ channel: "chrome" })
-  .catch(() => chromium.launch({ channel: "msedge" }));
+// BROWSER=msedge npm test : la même suite dans Edge (Chrome par défaut, Edge si Chrome manque)
+const browser = process.env.BROWSER
+  ? await chromium.launch({ channel: process.env.BROWSER })
+  : await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch({ channel: "msedge" }));
 
 async function newPage(options = {}) {
   const context = await browser.newContext(options);
@@ -391,6 +392,71 @@ try {
     assert(person?.name === "Mathieu SIMON", "Person absente du JSON-LD");
     assert((await page.getAttribute('link[rel="canonical"]', "href")) === "https://simon-mathieu.fr/", "canonical incorrect");
     assert((await page.getAttribute('meta[property="og:image"]', "content")) === "https://simon-mathieu.fr/og.png", "og:image incorrecte");
+    await context.close();
+  });
+
+  console.log("Robustesse (navigation, déploiement, interactions répétées)");
+
+  await test("transitions entre pages : navigation enchaînée, retour et avance sans erreur", async () => {
+    const { page, errors, context } = await newPage();
+    await page.goto(BASE);
+    // Clics rapprochés : la navigation suivante démarre pendant la transition de la précédente
+    for (const href of ["/projets/", "/competences/", "/stage/", "/veille/"]) {
+      await page.click(`.header__nav a[href="${href}"]`, { noWaitAfter: true });
+      await page.waitForTimeout(60);
+    }
+    await page.waitForURL("**/veille/");
+    await page.goBack();
+    await page.goBack();
+    await page.goForward();
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(400);
+    assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
+    await context.close();
+  });
+
+  await test("page en cache après un déploiement : CSS absent → rechargement unique, aucune erreur de transition", async () => {
+    const { page, context } = await newPage();
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.goto(BASE);
+    // Le premier CSS demandé par /projets/ répond 404 (fichier supprimé par un nouveau déploiement)
+    let coupe = 0;
+    await context.route(/\/_astro\/Layout\.[^/]+\.css$/, (r) => (coupe++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.fallback()));
+    await page.click('.header__nav a[href="/projets/"]');
+    await page.waitForURL("**/projets/");
+    await page.waitForFunction(() => getComputedStyle(document.body).fontFamily.includes("Geist"), null, { timeout: 5000 });
+    assert(coupe >= 2, "la page n'a pas été rechargée après l'échec du CSS");
+    assert(pageErrors.length === 0, `erreurs : ${pageErrors.join(" | ")}`);
+    // Garde-fou : un CSS toujours absent ne provoque pas de boucle de rechargements
+    await context.unroute(/\/_astro\/Layout\.[^/]+\.css$/);
+    let echecs = 0;
+    await context.route(/\/_astro\/Layout\.[^/]+\.css$/, (r) => (echecs++, r.fulfill({ status: 404, body: "" })));
+    await page.goto(`${BASE}/competences/`);
+    await page.waitForTimeout(1500);
+    assert(echecs <= 2, `${echecs} chargements du CSS : boucle de rechargements`);
+    await context.close();
+  });
+
+  await test("thème : un changement dans un autre onglet est appliqué, libellé du bouton compris", async () => {
+    const { page, context } = await newPage({ colorScheme: "light" });
+    await page.goto(BASE);
+    const autre = await context.newPage();
+    await autre.goto(`${BASE}/projets/`);
+    await autre.click("[data-theme-toggle]");
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark", null, { timeout: 3000 });
+    assert((await page.getAttribute("[data-theme-toggle]", "aria-label"))?.includes("clair"), "libellé du bouton non mis à jour");
+    await context.close();
+  });
+
+  await test("page CV : double clic sur Télécharger, le libellé revient à la normale", async () => {
+    const { page, context } = await newPage({ acceptDownloads: true });
+    await page.goto(`${BASE}/cv/`);
+    const bouton = page.locator("[data-telecharger]");
+    const avant = (await bouton.innerText()).trim();
+    await bouton.dblclick();
+    await page.waitForTimeout(2800);
+    assert((await bouton.innerText()).trim() === avant, `libellé bloqué : « ${(await bouton.innerText()).trim()} »`);
     await context.close();
   });
 

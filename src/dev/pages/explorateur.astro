@@ -1,0 +1,82 @@
+---
+import ExplorateurCode from "../../components/ExplorateurCode.astro";
+import { projets } from "../../data/projets";
+import { chargerCode } from "../../data/code";
+import { lienFichier, type PageDoc } from "../docs-lecture";
+
+export const page: PageDoc = {
+  titre: "Explorateur de code",
+  groupe: "Contenu",
+  ordre: 5,
+  resume: "Montrer le code d’un projet sur sa fiche : arborescence, coloration et notes sur des lignes.",
+};
+
+const avecCode = projets.filter((p) => p.code);
+const exemple = avecCode[0];
+const code = exemple?.code ? await chargerCode(exemple.id, exemple.code) : null;
+---
+
+<p class="docs__intro">
+  Le champ <code>code</code> d’un fichier projet ajoute une partie « Code source » à sa fiche : les fichiers du projet en arborescence, le
+  code coloré et des notes qui expliquent un fichier ou quelques lignes. Composant
+  <a href="/docs/composants/ExplorateurCode/">ExplorateurCode</a>, données lues par
+  <a href={lienFichier("src/data/code.ts")}>src/data/code.ts</a>.
+</p>
+
+<h2>Activer l’explorateur sur un projet</h2>
+<pre class="code"><code>{`code: {
+  // Dépôt GitHub ou un de ses dossiers (…/tree/branche/dossier)
+  source: "https://github.com/TelphnDev/exo_cours_detaille/tree/main/php/transcite",
+  ouvert: "bdd/requettes.php",            // facultatif : fichier affiché en premier
+  ignorer: ["comprendre/tableur.php"],    // facultatif : fichiers ou dossiers cachés
+  fichiers: ["index.php", "bdd/db.php"],  // facultatif : seulement ceux-là
+  notes: {
+    "bdd/connexion.php": "Une phrase sur le fichier.",
+    "bdd/requettes.php": {
+      fichier: "Toutes les requêtes SQL du site.",
+      lignes: { "11-17": "Ce que font ces lignes.", "53": "Une seule ligne." },
+    },
+  },
+},`}</code></pre>
+
+<h2>D’où vient le code</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col"><code>source</code></th><th scope="col">Exemple</th><th scope="col">Lien « Voir sur… »</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GitHub</th><td><code>https://github.com/compte/depot</code> ou <code>…/tree/main/dossier</code></td><td>Oui, au commit exact (lien permanent)</td></tr>
+      <tr><th scope="row">GitLab</th><td><code>https://gitlab.com/groupe/projet</code> ou <code>…/-/tree/main/dossier</code> (gitlab.com ou autre serveur GitLab)</td><td>Oui, au commit exact</td></tr>
+      <tr><th scope="row">Dossier local</th><td><code>archive/projets_code/transcite</code> (chemin depuis la racine du site)</td><td>Non</td></tr>
+    </tbody>
+  </table>
+</div>
+<ul class="liste">
+  <li>GitHub et GitLab : le dépôt est téléchargé au build en archive <code>.tar.gz</code>, sans l’API GitHub (pas de limite de 60 requêtes par heure). Il doit être public.</li>
+  <li>Sans réseau, la dernière version téléchargée est réutilisée (<code>node_modules/.cache/explorateur/</code>, une heure en dev). Sans elle, l’explorateur n’est pas affiché et le build continue.</li>
+  <li>Jamais affichés : les fichiers <code>.env</code> (mots de passe, clés), les dossiers <code>vendor</code>, <code>node_modules</code>, <code>.idea</code>, <code>.vscode</code>, <code>dist</code>…, les fichiers verrou (<code>composer.lock</code>…), les images, PDF et documents Office, et tout fichier binaire.</li>
+  <li>80 fichiers au plus (au-delà : « + N fichier(s) non affiché(s) »), 120 Ko au plus par fichier.</li>
+</ul>
+
+<h2>Les notes</h2>
+<ul class="liste">
+  <li>Clé = chemin du fichier depuis <code>source</code>, comme dans l’arborescence.</li>
+  <li>Une chaîne = une phrase sous le nom du fichier. Un objet = <code>fichier</code> (la phrase) et/ou <code>lignes</code>.</li>
+  <li><code>"12"</code> ou <code>"12-18"</code> : les lignes sont surlignées et la note s’affiche juste en dessous, avec un lien vers ces lignes sur GitHub ou GitLab.</li>
+  <li>Une note sur un fichier absent, ou des lignes hors du fichier, arrête le build avec un message clair : rien ne s’affiche de travers sans qu’on le sache.</li>
+  <li>Les numéros de ligne suivent la version publiée : après une modification du dépôt, vérifiez que les notes tombent toujours au bon endroit.</li>
+  <li>N’affichez que votre code : cachez avec <code>ignorer</code> ce qui a été généré ou écrit par quelqu’un d’autre.</li>
+</ul>
+
+<h2>Projets qui l’utilisent ({avecCode.length})</h2>
+<ul class="liste">
+  {avecCode.map((p) => <li><a href={`${p.url}#code`}>{p.titre}</a> : <code>{p.code!.source}</code></li>)}
+</ul>
+
+{
+  code && exemple && (
+    <>
+      <h2>Aperçu : {exemple.titre}</h2>
+      <ExplorateurCode code={code} projet={`doc-${exemple.id}`} />
+    </>
+  )
+}

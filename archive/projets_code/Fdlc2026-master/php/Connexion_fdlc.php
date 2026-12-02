@@ -51,7 +51,7 @@
             $serveur = 'mysql:host=localhost:3306;';
             $bdd = 'dbname=lyceecam_1';   		
             $user = 'lyceecam' ; 
-            $mdp = 'hGMK5w7fvW77k4' ;
+            $mdp = '' /* mot de passe retire du depot public : a renseigner localement */ ;
 
             if(!self::$connexion){
                 try {

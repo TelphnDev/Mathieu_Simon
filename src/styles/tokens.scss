@@ -71,6 +71,7 @@
   --columns: 12;
   --column-gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
   --header-height: 4rem;
+  --col-date: 10rem; // colonne des dates (parcours, chronologie, stages)
   --header-offset: var(--header-height); // ce qui est caché sous l'en-tête collant (sommaires, barre du lecteur PDF)
 
   // Formes

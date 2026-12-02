@@ -130,12 +130,24 @@ const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
 
   type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
   let pdfjsPromise: Promise<PdfJs> | undefined;
-  /** Charge pdf.js une seule fois, même avec plusieurs lecteurs sur la page */
+  /**
+   * Charge pdf.js une seule fois, même avec plusieurs lecteurs sur la page.
+   * Un échec (réseau coupé, fichier /_astro/ remplacé par un déploiement) n'est pas gardé en
+   * mémoire : sans cela, le bouton « Réessayer » rejouait indéfiniment la même promesse rejetée.
+   */
   const loadPdfJs = () =>
-    (pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((m) => {
-      m.GlobalWorkerOptions.workerSrc = workerUrl;
-      return m;
-    }));
+    (pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then(
+      (m) => {
+        m.GlobalWorkerOptions.workerSrc = workerUrl;
+        return m;
+      },
+      (e) => {
+        pdfjsPromise = undefined;
+        throw e;
+      },
+    ));
+  /** Préchargement ou redessin facultatif : un échec est traité par load(), pas ici */
+  const plusTard = (f?: (pdfjs: PdfJs) => void) => void loadPdfJs().then(f, () => {});
 
   // 100 % = les pages affichées remplissent la largeur du lecteur ;
   // en défilement, 50 % en place 2 côte à côte, 25 % en place 4
@@ -191,7 +203,7 @@ const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
         );
         io.observe(this);
         // Survol : on commence à télécharger pdf.js et le PDF un peu plus tôt
-        this.addEventListener("pointerenter", () => void loadPdfJs(), { once: true });
+        this.addEventListener("pointerenter", () => plusTard(), { once: true });
       }
 
       this.addEventListener("click", this.onClick);
@@ -236,6 +248,9 @@ const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
     private async build(pdfjs: PdfJs) {
       const doc = this.doc!;
       const total = doc.numPages;
+      // Nouvel essai après un échec : les observateurs du premier essai ne doivent pas rester actifs
+      this.observer?.disconnect();
+      this.resizeObserver?.disconnect();
       this.container.replaceChildren();
       this.pages = [];
 
@@ -442,7 +457,7 @@ const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
         // Affichage par pages : on montre le groupe qui contient cette page, sans défiler
         this.current = Math.floor((page - 1) / this.parVue) * this.parVue + 1;
         this.applyVue();
-        void loadPdfJs().then((pdfjs) => this.rerender(pdfjs));
+        plusTard((pdfjs) => this.rerender(pdfjs));
         if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
         this.updateControls();
         this.announce(this.libellePages());
@@ -538,7 +553,7 @@ const uid = `pdf-${src.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}`;
       const on = document.fullscreenElement === this;
       this.classList.toggle("is-fullscreen", on);
       // La largeur utile change (60rem au plus en plein écran) : on recalcule les feuilles
-      void loadPdfJs().then((pdfjs) => this.pages.length && this.rerender(pdfjs));
+      plusTard((pdfjs) => this.pages.length && this.rerender(pdfjs));
       const btn = this.$<HTMLButtonElement>("[data-action=fullscreen]");
       btn.setAttribute("aria-pressed", String(on));
       btn.setAttribute("aria-label", on ? "Quitter le plein écran" : "Plein écran");

@@ -13,6 +13,34 @@ export const infos: ProjetInfos = {
   date: "2026-11-24",
   ordre: 1,
   depot: "https://github.com/TelphnDev/cours-securiteWeb",
+  code: {
+    source: "https://github.com/TelphnDev/cours-securiteWeb",
+    ouvert: "api/auth.php",
+    // data/ : comptes de test ; doc/ : sujets Word. Le .env n'est jamais affiché.
+    ignorer: ["data", "doc"],
+    notes: {
+      "config.php": "Le secret des tokens et le mot de passe de la base sont lus dans le fichier .env, pas écrits dans le code.",
+      "api/auth.php": {
+        fichier: "Vérification du token JWT avant chaque route protégée.",
+        lignes: { "31-50": "Sans en-tête « Bearer » valide (absent, expiré ou mal signé), la route répond 401 et s’arrête là." },
+      },
+      "api/login.php": {
+        fichier: "Connexion : vérifie l’e-mail et le mot de passe, puis renvoie un token JWT.",
+        lignes: {
+          "21-22": "Requête préparée : l’e-mail est envoyé comme une donnée, jamais exécuté comme du SQL.",
+          "26": "password_verify compare le mot de passe saisi au hachage bcrypt enregistré.",
+        },
+      },
+      "api/register.php": {
+        fichier: "Création de compte.",
+        lignes: { "26": "Le mot de passe est haché avec bcrypt avant d’être enregistré : il n’est jamais stocké en clair." },
+      },
+      "api/notes.php": {
+        fichier: "Lire et ajouter ses notes, seulement avec un token valide.",
+        lignes: { "12-13": "L’identifiant de l’utilisateur vient du token, pas de la requête : impossible de lire les notes d’un autre." },
+      },
+    },
+  },
 };
 ---
 

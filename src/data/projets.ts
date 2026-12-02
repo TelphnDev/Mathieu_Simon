@@ -11,6 +11,7 @@ import type { ImageMetadata } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { statsDepots, calculerScore, lireLienGithub, cleStats, type StatsDepot } from "./score";
 import type { CodeInfos } from "./code";
+import { idPersonne } from "../utils";
 
 /** Catégories, dans l'ordre d'affichage de la page Projets. */
 export const categories = [
@@ -222,3 +223,22 @@ export const projetsEnAvant = [
   ...projetsParScore.filter((p) => p.accueil === "toujours"),
   ...projetsParScore.filter((p) => !p.accueil),
 ].slice(0, 4);
+
+/**
+ * Données structurées d'un projet : SoftwareSourceCode quand du code est publié,
+ * CreativeWork sinon (MOOC, maquettes, inventaire… ne sont pas des logiciels).
+ */
+export const schemaProjet = (p: Projet, site: URL | undefined) => {
+  const code = Boolean(p.depot || p.code);
+  return {
+    "@type": code ? "SoftwareSourceCode" : "CreativeWork",
+    name: p.titre,
+    description: p.resume,
+    url: new URL(p.url, site).href,
+    dateCreated: dateIso(p.debut?.date ?? p.date, p.debut?.precision ?? p.precision),
+    ...(code ? { programmingLanguage: p.technologies } : { keywords: p.technologies.join(", ") }),
+    ...(p.depot ? { codeRepository: p.depot } : {}),
+    inLanguage: "fr",
+    author: { "@id": idPersonne(site) },
+  };
+};

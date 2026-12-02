@@ -118,7 +118,7 @@ function pointsProjet(p: Projet) {
 const outils = (liste: string[]) => (liste.length ? ` Outils : ${liste.slice(0, 5).join(", ")}.` : "");
 
 /** Les étapes du parcours qui ont déjà leur propre fiche (stage, projet) n'y sont pas répétées. */
-const formations = parcours.filter((e) => !e.lien || !/^\/(stages\/|projets\/[^/]+\/)/.test(e.lien.href));
+const formations = parcours.filter((e) => !e.objectif && (!e.lien || !/^\/(stages\/|projets\/[^/]+\/)/.test(e.lien.href)));
 
 const stagesPublies = stages.filter((s) => !s.brouillon);
 const aUneFiche = (entreprise: string) => stagesPublies.some((s) => s.entreprise.toLowerCase() === entreprise.toLowerCase());
