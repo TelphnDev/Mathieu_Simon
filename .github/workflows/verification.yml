@@ -122,4 +122,13 @@ jobs:
           fi
           commits=$(gh api "repos/$GH_REPO/compare/main...$BRANCHE" --jq '.commits[] | "- " + (.commit.message | split("\n")[0])')
           corps=$(printf 'Ouverte automatiquement après une vérification réussie de `%s` (types, build, contrôle de dist/, tests navigateur).\n\nLa fusion se fait à la main : relisez les changements, puis « Merge pull request ».\n\n**Commits**\n%s\n' "$BRANCHE" "$commits")
-          gh pr create --base main --head "$BRANCHE" --title "Fusion de $BRANCHE dans main" --body "$corps"
+          if ! sortie=$(gh pr create --base main --head "$BRANCHE" --title "Fusion de $BRANCHE dans main" --body "$corps" 2>&1); then
+            echo "$sortie"
+            if echo "$sortie" | grep -q "not permitted to create or approve pull requests"; then
+              # Réglage du dépôt non activé : le site est vérifié, seule l'ouverture automatique manque
+              echo "::warning title=Pull request non ouverte::Activez Settings → Actions → General → Workflow permissions → « Allow GitHub Actions to create and approve pull requests », ou ouvrez la pull request à la main : https://github.com/$GH_REPO/compare/main...$BRANCHE"
+              exit 0
+            fi
+            exit 1
+          fi
+          echo "$sortie"
