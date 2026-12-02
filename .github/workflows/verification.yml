@@ -15,12 +15,8 @@ on:
   push:
     # main est vérifiée par deploy.yml (même vérification, suivie de la mise en ligne)
     branches-ignore: [main]
-    paths-ignore:
-      - "**.md"
-      - "archive/**"
-      - "kit-portfolio/**"
-      - "LICENSE"
-      - "todo"
+    # Pas de paths-ignore : un push qui ne touche que LICENSE, todo ou un .md ne lancerait rien,
+    # et la pull request attendrait pour toujours le check « Vérification » exigé par la règle de main.
   # Pull request vers main : le check « Vérification » demandé par la règle
   pull_request:
     branches: [main]
