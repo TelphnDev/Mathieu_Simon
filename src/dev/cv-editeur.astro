@@ -6,9 +6,11 @@
  * l'acceptent (la page /cv/ l'affiche) ou le refusent (la page /cv/ garde public/cv.pdf).
  * L'enregistrement passe par /__cv (astro.config.mjs), qui écrit src/data/cv.json.
  */
+import { Font } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import CvDocument from "../components/CvDocument.astro";
-import { cvAuto, cvSite, cvEnregistre, cvGenere, empreinte } from "../data/cv";
+import { cvAuto, cvSite, cvEnregistre, cvGenere, cadresCv, empreinte } from "../data/cv";
+import { cadres, type Cadre } from "../data/projets";
 
 if (!import.meta.env.DEV) throw new Error("/cv/editeur/ est réservée au développement : lancez npm run dev");
 
@@ -18,7 +20,8 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
 ---
 
 <Layout title="Éditeur du CV (dev)" description="Éditeur du CV généré, visible seulement en développement." noindex>
-  <div class="editeur" data-editeur data-empreinte={empreinteAuto} data-choix={cvEnregistre.choix}>
+  <Font slot="head" cssVariable="--font-cv" />
+  <div class="editeur" data-editeur data-empreinte={empreinteAuto} data-choix={cvEnregistre.choix} data-modifie-main={String(modifie)}>
     <div class="editeur__barre" data-cv-masque-impression>
       <div class="container editeur__barre-dedans">
         <p class="editeur__etat">
@@ -66,6 +69,17 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
           <strong>Accepter</strong> : la page CV du site affiche ce CV, avec un bouton pour l’enregistrer en PDF.<br />
           <strong>Refuser</strong> : la page CV garde ton PDF fait à la main (<code>public/cv.pdf</code>).
         </p>
+        <fieldset class="editeur__cadres" data-cadres>
+          <legend>Projets repris dans le CV</legend>
+          {
+            (Object.keys(cadres) as Cadre[]).map((c) => (
+              <label>
+                <input type="checkbox" value={c} checked={cadresCv.includes(c)} />
+                {cadres[c].long}
+              </label>
+            ))
+          }
+        </fieldset>
         <label class="editeur__pdf">
           <span>Remplacer ton CV PDF</span>
           <input type="file" accept="application/pdf" data-pdf />
@@ -128,6 +142,8 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
               periode: champ(e, "periode"),
               texte: champ(e, "texte"),
               points: lignes(e, "points"),
+              // Adresse du code d'un projet : gardée telle quelle (non modifiable ici)
+              ...((e as HTMLElement).dataset.lien && { lien: (e as HTMLElement).dataset.lien }),
             }))
             .filter((e) => e.titre || e.sousTitre || e.periode || e.texte || e.points.length),
         })),
@@ -161,7 +177,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
   });
   feuille.addEventListener("focusout", () => (champEnCours = null));
 
-  // Icônes mises à jour pendant la saisie (mêmes règles que src/components/CvDocument.astro)
+  // Icônes mises à jour pendant la saisie (mêmes règles que typeContact dans src/data/cv.ts)
   const typeContact = (c: string) =>
     c.includes("@") ? "mail"
     : /^[+\d][\d .]{8,}$/.test(c) ? "tel"
@@ -246,7 +262,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
   async function enregistrer(choix: string) {
     const donnees = lire(feuille);
     const identique = JSON.stringify(donnees) === JSON.stringify(lire(auto.content));
-    const corps = { choix, contenu: identique ? null : donnees, empreinte: racine.dataset.empreinte };
+    const corps = { choix, contenu: identique ? null : donnees, empreinte: racine.dataset.empreinte, cadres: cadresCoches() };
     afficher("Enregistrement…");
     const r = await fetch("/__cv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
     if (!r.ok) return afficher(`Erreur : ${await r.text()}`, true);
@@ -257,6 +273,23 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
     );
     location.reload();
   }
+
+  // Cases « Projets repris dans le CV » : la proposition est recalculée par le serveur, d'où le rechargement
+  const casesCadres = [...racine.querySelectorAll<HTMLInputElement>("[data-cadres] input")];
+  const cadresCoches = () => casesCadres.filter((c) => c.checked).map((c) => c.value);
+  casesCadres.forEach((c) =>
+    c.addEventListener("change", () => {
+      if (!cadresCoches().length) {
+        c.checked = true;
+        return afficher("Garde au moins un type de projet.", true);
+      }
+      if (racine.dataset.modifieMain === "true" && !confirm("Ton CV est modifié à la main : la nouvelle sélection ne s’appliquera qu’en repartant de la proposition. Enregistrer quand même ?")) {
+        c.checked = !c.checked;
+        return;
+      }
+      enregistrer(racine.dataset.choix!);
+    }),
+  );
 
   function afficher(texte: string, erreur = false) {
     message.textContent = texte;
@@ -296,6 +329,26 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
 </script>
 
 <style lang="scss">
+  .editeur__cadres {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius);
+
+    legend {
+      padding: 0 var(--space-1);
+      font-weight: 600;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+  }
+
   .editeur__barre {
     position: sticky;
     top: var(--header-offset);
@@ -324,7 +377,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
 
   .pastille {
     padding: 0.2rem 0.65rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     border: 1px solid var(--rule-strong);
     font-weight: 600;
   }

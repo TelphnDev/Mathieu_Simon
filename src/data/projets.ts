@@ -25,6 +25,14 @@ export const categories = [
 /** Une des valeurs de `categories` */
 export type Categorie = (typeof categories)[number];
 
+/** Cadres d'un projet, dans l'ordre des filtres, avec leur libellé. */
+export const cadres = {
+  etudiant: { court: "Étudiant", long: "Projet étudiant", detail: "Scolaire (BTS SIO)" },
+  pro: { court: "Pro", long: "Projet professionnel", detail: "Professionnel" },
+  perso: { court: "Perso", long: "Projet personnel", detail: "Projet personnel" },
+} as const;
+export type Cadre = keyof typeof cadres;
+
 /** Ce qu'on écrit dans `export const infos` d'un fichier projet. */
 export interface ProjetInfos {
   /** Nom du projet : titre de la fiche et de la carte. */
@@ -37,8 +45,13 @@ export interface ProjetInfos {
   categorie: Categorie;
   /** "projet" = application complète, "exercices" = série d'exercices de cours. */
   type?: "projet" | "exercices";
-  /** "scolaire" = fait en cours (BTS SIO), "personnel" = fait de moi-même ("scolaire" par défaut). */
-  cadre?: "scolaire" | "personnel";
+  /**
+   * "etudiant" = fait en cours (BTS SIO), "pro" = fait pour une entreprise (stage, travail),
+   * "perso" = fait de moi-même ("etudiant" par défaut). Sert aussi au filtre /projets/?cadre=…
+   */
+  cadre?: Cadre;
+  /** true = projet pas encore terminé : badge « En cours » sur la carte et la fiche. */
+  enCours?: boolean;
   /** Où et comment il a été fait (« BTS SIO 2, bloc 1 »), affiché dans les chiffres clés. */
   contexte: string;
   /** Année, utilisée seulement si aucune date plus précise n'est connue. */
@@ -176,9 +189,11 @@ const tous: Projet[] = entrees.map(([chemin, module]) => {
   const debut = i.debut ? { date: new Date(i.debut), precision: precisionDe(i.debut) } : undefined;
   if (debut && isNaN(+debut.date)) throw new Error(`${chemin} : debut au format "AAAA-MM" ou "AAAA-MM-JJ" attendu`);
   if (!categories.includes(i.categorie)) throw new Error(`${chemin} : catégorie inconnue « ${i.categorie} »`);
+  if (i.cadre && !(i.cadre in cadres)) throw new Error(`${chemin} : cadre « ${i.cadre} » inconnu (${Object.keys(cadres).join(", ")})`);
   return {
     type: "projet",
-    cadre: "scolaire",
+    cadre: "etudiant",
+    enCours: false,
     ordre: 100,
     brouillon: false,
     images: [],
@@ -212,6 +227,24 @@ export const projetsParCategorie = categories
   .map((categorie) => ({ categorie, items: projets.filter((p) => p.categorie === categorie) }))
   .filter((g) => g.items.length > 0);
 
+/** Un badge de projet : classe = suffixe de .badge--… (global.scss), href = liste filtrée */
+export interface BadgeProjet {
+  texte: string;
+  classe: string;
+  href?: string;
+  titre?: string;
+}
+
+/** Badges d'un projet, dans le même ordre sur la carte et sur la fiche */
+export const badgesProjet = (p: Projet): BadgeProjet[] => [
+  ...(p.enCours ? [{ texte: "En cours", classe: "cours", href: "/projets/?etat=en-cours", titre: "Voir les projets en cours" }] : []),
+  { texte: cadres[p.cadre].long, classe: p.cadre, href: `/projets/?cadre=${p.cadre}`, titre: `Voir tous les projets « ${cadres[p.cadre].court} »` },
+  ...(p.type === "exercices"
+    ? [{ texte: "Série d’exercices", classe: "exercices", href: "/projets/?type=exercices", titre: "Voir toutes les séries d’exercices" }]
+    : []),
+  ...(p.brouillon ? [{ texte: "Brouillon", classe: "exercices" }] : []),
+];
+
 /** Projets du meilleur score au plus faible. */
 export const projetsParScore = [...projets].sort((a, b) => b.score - a.score || a.titre.localeCompare(b.titre, "fr"));
 
@@ -238,6 +271,7 @@ export const schemaProjet = (p: Projet, site: URL | undefined) => {
     dateCreated: dateIso(p.debut?.date ?? p.date, p.debut?.precision ?? p.precision),
     ...(code ? { programmingLanguage: p.technologies } : { keywords: p.technologies.join(", ") }),
     ...(p.depot ? { codeRepository: p.depot } : {}),
+    creativeWorkStatus: p.enCours ? "En cours" : "Terminé",
     inLanguage: "fr",
     author: { "@id": idPersonne(site) },
   };

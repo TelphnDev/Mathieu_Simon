@@ -6,7 +6,8 @@
  * métadonnées de chaque page (title, description, canonical, h1 unique),
  * liens internes et ressources (src/href) qui pointent vers un fichier existant,
  * attribut alt sur chaque image, un seul <Terme> par mot et par page, flux RSS (rss.xml) complet,
- * PDF du CV généré présent, aucun raccourci CSS « animation » qui casse la barre de progression.
+ * PDF du CV généré présent, aucun raccourci CSS « animation » qui casse la barre de progression,
+ * aucun mot de passe en clair dans le code affiché par l'explorateur (masquerSecrets, src/data/code.ts).
  */
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -68,6 +69,8 @@ for (const f of ["workflows/deploy.yml"]) if (files.includes(f)) fail(`${f} ne d
 // PDF du CV généré (scripts/cv-pdf.mjs), quand la page /cv/ y renvoie
 if (files.includes("cv/index.html") && readFileSync(join(DIST, "cv/index.html"), "utf8").includes('href="/cv-genere.pdf"') && !files.includes("cv-genere.pdf"))
   fail("cv-genere.pdf manquant : Chrome est-il installé ? (voir scripts/cv-pdf.mjs)");
+if (files.includes("cv/index.html") && readFileSync(join(DIST, "cv/index.html"), "utf8").includes('href="/cv-ats.pdf"') && !files.includes("cv-ats.pdf"))
+  fail("cv-ats.pdf manquant (version ATS du CV, voir scripts/cv-pdf.mjs)");
 // … et dans ce cas l'ancien cv.pdf (non relu, données personnelles possibles) ne doit pas être publié
 if (files.includes("cv-genere.pdf") && files.includes("cv.pdf")) fail("cv.pdf publié alors que le site affiche le CV généré");
 
@@ -118,6 +121,13 @@ for (const file of htmlFiles) {
   // <Terme> : seulement à la première apparition du mot dans la page
   const termes = [...html.matchAll(/class="terme__def"[^>]*><strong>([^<]+)<\/strong>/g)].map((m) => m[1].toLowerCase());
   for (const t of new Set(termes.filter((t, i) => termes.indexOf(t) !== i))) fail(`${file} : <Terme>${t}</Terme> utilisé plusieurs fois`);
+
+  // Code affiché (blocs <pre>) : un mot de passe écrit en dur dans un TP doit être masqué
+  const code = [...html.matchAll(/<pre\b[\s\S]*?<\/pre>/g)]
+    .map((m) => m[0].replace(/<[^>]+>/g, "").replace(/&#39;|&#x27;/g, "'").replace(/&quot;|&#x22;/g, '"'))
+    .join("\n");
+  for (const [extrait] of code.matchAll(/\b(?:mdp|motdepasse|pass(?:word|wd)?|pwd)\b\s*[:=]\s*(['"])(?!\*{8}\1)[^'"\s+][^'"\n+]*\1/gi))
+    fail(`${file} : mot de passe en clair dans le code affiché (${extrait.slice(0, 40)})`);
 
   // Liens et ressources internes (hors blocs <pre> : le code affiché par l'explorateur contient
   // des href="…" de ses propres pages, qui sont du texte et pas des liens du site)

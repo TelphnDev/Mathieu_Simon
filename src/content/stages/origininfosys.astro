@@ -1,10 +1,4 @@
 ---
-/*
-  MODÈLE DE STAGE (ignoré : son nom commence par « _ »).
-  Copiez-le dans le même dossier : nom-entreprise.astro → /stages/nom-entreprise/
-  Chaque <h3> placé sous le <h2> « Missions réalisées » apparaît dans la liste
-  des missions de la page Stages.
-*/
 import type { StageInfos } from "../../data/stages";
 
 export const infos: StageInfos = {
@@ -13,24 +7,22 @@ export const infos: StageInfos = {
   cadre: "Période de formation en milieu professionnel (PFMP)",
   debut: "2024-05-26", // AAAA-MM-JJ
   fin: "2024-06-27",
-  resume: "J'ai effectué un stage de dévelloppement de jeux web 3D.",
+  resume: "J’ai effectué un stage de développement de jeux web 3D.",
   technologies: ["Réseau", "Windows"], // facultatif
   site: "https://www.origin.fr/", // facultatif : site de l'entreprise
-  brouillon: true, // facultatif : true = visible seulement avec npm run dev
   // documents: [{ label: "Rapport de stage", href: "/rapport.pdf" }], // facultatif : PDF dans public/
+  // Points repris dans le CV (sinon : les titres <h3> des missions)
+  pointsCv: ["Développement d’un jeu web en 3D", "Diagnostic d’un ordinateur en panne"],
 };
 ---
 
 <h2>L’entreprise</h2>
-<p>Présentation de l’entreprise et du service.</p>
+<p>Entreprise spécialisée dans la vente de matériel informatique.</p>
 
 <h2>Missions réalisées</h2>
 
-<h3>Première mission</h3>
-<p>Ce que j’ai fait.</p>
+<h3>Diagnostic</h3>
+<p>J’ai diagnostiqué un ordinateur en panne, donné à l’entreprise pour une association. Il n’était plus en état d’être réparé ; il a cependant quand même contribué à une association, pour le tri.</p>
 
-<h3>Deuxième mission</h3>
-<ul>
-  <li>un point ;</li>
-  <li>un autre point.</li>
-</ul>
+<h3>Développement web</h3>
+<p>J’ai développé un jeu web en 3D.</p>

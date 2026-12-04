@@ -13,7 +13,7 @@ import PdfViewer from "../../components/PdfViewer.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import ExplorateurCode from "../../components/ExplorateurCode.astro";
 import { chargerCode } from "../../data/code";
-import { projets, dateProjet, schemaProjet, type Projet } from "../../data/projets";
+import { projets, dateProjet, schemaProjet, cadres, badgesProjet, type Projet } from "../../data/projets";
 import { descriptionCourte } from "../../utils";
 import { personne } from "../../data/site";
 
@@ -55,12 +55,13 @@ const schema = [schemaProjet(projet, Astro.site)];
 >
   <Fiche
     parent={{ name: "Projets", path: "/projets/" }}
-    eyebrow={projet.cadre === "personnel" ? "Projet personnel" : projet.type === "exercices" ? "Série d’exercices" : projet.categorie}
+    eyebrow={projet.categorie}
+    badges={badgesProjet(projet)}
     titre={projet.titre}
     intro={projet.resume}
     sommaire={sommaire}
     faits={[
-      { label: "Cadre", valeur: projet.cadre === "personnel" ? "Projet personnel" : "Scolaire (BTS SIO)" },
+      { label: "Cadre", valeur: cadres[projet.cadre].detail + (projet.enCours ? ", en cours" : "") },
       { label: "Contexte", valeur: projet.contexte },
       { label: projet.debut ? "Période" : "Date", valeur: dateProjet(projet) },
       { label: "Catégorie", valeur: projet.categorie },
@@ -163,11 +164,11 @@ const schema = [schemaProjet(projet, Astro.site)];
 
     <nav class="container pager" aria-label="Autres projets" slot="after">
       <a class="pager__link link-quiet" href={precedent.url} rel="prev">
-        <span class="eyebrow">Projet précédent</span>
+        <span class="pager__sens"><span aria-hidden="true">← </span>Projet précédent</span>
         <span class="pager__title">{precedent.titre}</span>
       </a>
       <a class="pager__link pager__link--next link-quiet" href={suivant.url} rel="next">
-        <span class="eyebrow">Projet suivant</span>
+        <span class="pager__sens">Projet suivant<span aria-hidden="true"> →</span></span>
         <span class="pager__title">{suivant.titre}</span>
       </a>
     </nav>
@@ -242,10 +243,13 @@ const schema = [schemaProjet(projet, Astro.site)];
     }
   }
 
+  // Projets voisins : deux liens sous un filet, sans carte
   .pager {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4) var(--space-6);
     margin-top: var(--section-gap);
+    padding-top: var(--space-5);
+    border-top: var(--rule-width) solid var(--rule);
 
     @media (min-width: $bp-sm) {
       grid-template-columns: 1fr 1fr;
@@ -254,33 +258,27 @@ const schema = [schemaProjet(projet, Astro.site)];
 
   .pager__link {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border: var(--rule-width) solid var(--rule);
-    border-radius: var(--radius-lg);
-    background: var(--paper-raised);
-    transition:
-      border-color var(--duration) var(--ease-out),
-      box-shadow var(--duration) var(--ease-out);
-
-    &:hover {
-      color: var(--ink);
-      border-color: var(--rule-strong);
-      box-shadow: var(--shadow-md);
-    }
+    gap: var(--space-1);
+    align-content: start;
 
     &--next {
       text-align: right;
     }
+
+    &:hover .pager__title {
+      text-decoration-line: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  .pager__sens {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
   }
 
   .pager__title {
-    font-size: var(--text-md);
     font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-
-  .pager__link .eyebrow {
-    justify-content: inherit;
+    letter-spacing: -0.015em;
   }
 </style>

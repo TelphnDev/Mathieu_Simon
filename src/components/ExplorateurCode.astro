@@ -4,7 +4,9 @@
  * avec les notes du projet (une phrase par fichier, et sous les lignes qu'elles expliquent).
  * Données : src/data/code.ts (champ `code` du fichier projet). Coloration faite au build (Shiki,
  * fourni par Astro) : aucun JavaScript pour l'afficher. Sans JavaScript, les fichiers s'ouvrent
- * quand même (liens vers #id et :target) ; avec, le changement de fichier ne fait pas défiler la page.
+ * quand même (liens vers #id et :target) ; avec, le changement de fichier ne fait pas défiler la page
+ * et la barre d'outils apparaît : copier, retour à la ligne, note précédente / suivante, agrandir,
+ * dossiers repliables, flèches du clavier dans l'arborescence, filtre au-delà de 10 fichiers.
  *   <ExplorateurCode code={code} projet="transcite" />
  */
 import { Code } from "astro:components";
@@ -50,6 +52,7 @@ function arborescence(fichiers: FichierCode[]) {
   return lignes;
 }
 const lignes = arborescence(code.fichiers);
+const avecFiltre = code.fichiers.length > 10;
 
 type Hast = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: Hast[] };
 const texte = (value: string): Hast => ({ type: "text", value });
@@ -58,7 +61,7 @@ const element = (tagName: string, properties: Record<string, unknown>, children:
 /** Bloc de note inséré dans le code, sous la dernière ligne qu'il explique */
 function blocNote(n: NoteLignes): Hast {
   const lignes = n.debut === n.fin ? `Ligne ${n.debut}` : `Lignes ${n.debut} à ${n.fin}`;
-  return element("span", { className: ["code-note"], role: "note" }, [
+  return element("span", { className: ["code-note"], role: "note", "data-debut": String(n.debut) }, [
     element("span", { className: ["code-note__lignes"] }, [texte(lignes)]),
     element("span", { className: ["code-note__texte"] }, [texte(n.texte)]),
     ...(n.lien ? [element("a", { className: ["code-note__lien"], href: n.lien, target: "_blank", rel: "noopener" }, [texte(`Voir sur ${code.origine}`), element("span", { className: ["visually-hidden"] }, [texte(" (nouvel onglet)")])])] : []),
@@ -95,16 +98,27 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
 
 <div class="code" data-explorateur>
   <nav class="code__arbre" aria-label="Fichiers du projet">
+    {
+      avecFiltre && (
+        <label class="code__filtre" hidden data-js>
+          <span class="visually-hidden">Filtrer les fichiers</span>
+          <input type="search" placeholder="Filtrer les fichiers…" autocomplete="off" spellcheck="false" data-filtre />
+        </label>
+      )
+    }
     <ul role="list">
       {
         lignes.map((l) =>
           l.dossier ? (
-            <li class="code__dossier" style={`--niveau: ${l.niveau}`}>
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 3.5h4l1.5 1.5h7v7.75H1.75z" /></svg>
-              {l.nom}
+            <li class="code__dossier" style={`--niveau: ${l.niveau}`} data-niveau={l.niveau}>
+              <button type="button" aria-expanded="true" data-dossier>
+                <svg class="code__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 3.5h4l1.5 1.5h7v7.75H1.75z" /></svg>
+                {l.nom}
+              </button>
             </li>
           ) : (
-            <li style={`--niveau: ${l.niveau}`}>
+            <li style={`--niveau: ${l.niveau}`} data-niveau={l.niveau} data-nom={code.fichiers[l.index!].chemin.toLowerCase()}>
               <a
                 class="code__lien"
                 href={`#${idFichier(l.index!)}`}
@@ -124,6 +138,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
         )
       }
     </ul>
+    <p class="code__vide" hidden data-vide>Aucun fichier ne correspond.</p>
     {code.masques > 0 && <p class="code__masques">+ {code.masques} fichier(s) non affiché(s)</p>}
   </nav>
 
@@ -143,6 +158,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
             </p>
             <p class="code__meta">
               {langueAffichee(f.langue)} · {f.lignes} ligne{f.lignes > 1 ? "s" : ""}
+              {f.notes.length > 0 && <> · {f.notes.length} note{f.notes.length > 1 ? "s" : ""}</>}
             </p>
             {f.lien && (
               <a class="code__distant" href={f.lien} target="_blank" rel="noopener">
@@ -153,6 +169,27 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
             )}
           </header>
           {f.description && <p class="code__description">{f.description}</p>}
+          <div class="code__outils" role="toolbar" aria-label={`Outils pour ${f.chemin}`} hidden data-js>
+            {
+              f.notes.length > 0 && (
+                <div class="code__notes-nav">
+                  <button type="button" class="code__outil" data-note="-1" aria-label="Note précédente">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" /></svg>
+                  </button>
+                  <span class="code__compteur" aria-live="polite" data-compteur>{f.notes.length} note{f.notes.length > 1 ? "s" : ""}</span>
+                  <button type="button" class="code__outil" data-note="1" aria-label="Note suivante">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                  </button>
+                </div>
+              )
+            }
+            <button type="button" class="code__outil code__outil--texte" aria-pressed="false" data-retour>Retour à la ligne</button>
+            <button type="button" class="code__outil code__outil--texte" aria-pressed="false" data-agrandir>Agrandir</button>
+            <button type="button" class="code__outil code__outil--texte code__outil--copier" data-copier>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h7v8h-7z M3.5 10.5v-8h7" /></svg>
+              <span data-copier-texte>Copier</span>
+            </button>
+          </div>
           <div class="code__source" tabindex="0" role="region" aria-label={`Code de ${f.chemin}`}>
             <Code code={f.code} lang={(f.langue === "txt" ? "plaintext" : f.langue) as never} themes={{ light: "github-light-default", dark: "github-dark-default" }} defaultColor={false} transformers={[avecNotes(f)]} />
           </div>
@@ -172,6 +209,103 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
       liens.forEach((l) => (l.dataset.ouvrir === id ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current")));
     };
     racine.classList.add("code--js");
+    racine.querySelectorAll<HTMLElement>("[data-js]").forEach((e) => (e.hidden = false));
+    const arbre = racine.querySelector<HTMLElement>(".code__arbre")!;
+    const items = [...arbre.querySelectorAll<HTMLLIElement>("li")];
+    const niveau = (li: HTMLElement) => Number(li.dataset.niveau);
+
+    // Dossiers repliables : cache les lignes plus profondes qui suivent
+    arbre.addEventListener("click", (e) => {
+      const bouton = (e.target as Element).closest<HTMLButtonElement>("[data-dossier]");
+      if (!bouton) return;
+      const li = bouton.parentElement!;
+      const ouvert = bouton.getAttribute("aria-expanded") !== "true";
+      bouton.setAttribute("aria-expanded", String(ouvert));
+      for (let i = items.indexOf(li as HTMLLIElement) + 1; i < items.length && niveau(items[i]) > niveau(li); i++) {
+        items[i].hidden = !ouvert;
+        items[i].querySelector("[data-dossier]")?.setAttribute("aria-expanded", "true");
+      }
+    });
+
+    // Flèches haut / bas entre les fichiers et dossiers visibles, Début / Fin
+    arbre.addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || (e.target as Element).matches("input")) return;
+      const cibles = items.filter((li) => !li.hidden).map((li) => li.querySelector<HTMLElement>("a, button")!);
+      const i = cibles.indexOf(document.activeElement as HTMLElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const j = e.key === "Home" ? 0 : e.key === "End" ? cibles.length - 1 : Math.min(cibles.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)));
+      cibles[j].focus();
+    });
+
+    // Filtre : garde les fichiers dont le chemin contient le texte, et leurs dossiers
+    const filtre = racine.querySelector<HTMLInputElement>("[data-filtre]");
+    filtre?.addEventListener("input", () => {
+      const q = filtre.value.trim().toLowerCase();
+      let trouves = 0;
+      for (const li of items) {
+        if (li.dataset.nom === undefined) continue;
+        li.hidden = Boolean(q) && !li.dataset.nom.includes(q);
+        if (!li.hidden) trouves++;
+      }
+      // Un dossier reste visible s'il contient au moins un fichier visible
+      items.forEach((li, i) => {
+        if (li.dataset.nom !== undefined) return;
+        let visible = !q;
+        for (let k = i + 1; k < items.length && niveau(items[k]) > niveau(li); k++) if (items[k].dataset.nom !== undefined && !items[k].hidden) visible = true;
+        li.hidden = !visible;
+        li.querySelector("[data-dossier]")?.setAttribute("aria-expanded", "true");
+      });
+      racine.querySelector<HTMLElement>("[data-vide]")!.hidden = trouves > 0;
+    });
+
+    // Outils du fichier affiché
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    racine.addEventListener("click", async (e) => {
+      const cible = e.target as Element;
+      const panneau = cible.closest<HTMLElement>("[data-fichier]");
+      if (!panneau) return;
+      const source = panneau.querySelector<HTMLElement>(".code__source")!;
+
+      const bascule = cible.closest<HTMLButtonElement>("[data-retour], [data-agrandir]");
+      if (bascule) {
+        const actif = bascule.getAttribute("aria-pressed") !== "true";
+        // Le réglage vaut pour tous les fichiers de l'explorateur
+        const attribut = bascule.hasAttribute("data-retour") ? "data-retour" : "data-agrandir";
+        racine.querySelectorAll(`[${attribut}]`).forEach((b) => b.setAttribute("aria-pressed", String(actif)));
+        racine.classList.toggle(attribut === "data-retour" ? "code--retour" : "code--grand", actif);
+        return;
+      }
+
+      const copier = cible.closest<HTMLButtonElement>("[data-copier]");
+      if (copier) {
+        const code = source.querySelector("code")!.cloneNode(true) as HTMLElement;
+        code.querySelectorAll(".code-note").forEach((n) => n.remove());
+        const libelle = copier.querySelector("[data-copier-texte]")!;
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          libelle.textContent = "Copié";
+        } catch {
+          libelle.textContent = "Copie impossible";
+        }
+        setTimeout(() => (libelle.textContent = "Copier"), 2000);
+        return;
+      }
+
+      const saut = cible.closest<HTMLButtonElement>("[data-note]");
+      if (saut) {
+        const notes = [...source.querySelectorAll<HTMLElement>(".code-note")];
+        const actuelle = Number(panneau.dataset.note ?? -1);
+        const n = (actuelle + Number(saut.dataset.note) + notes.length) % notes.length;
+        panneau.dataset.note = String(n);
+        const ligne = source.querySelector<HTMLElement>(`.line[data-ligne="${notes[n].dataset.debut}"]`) ?? notes[n];
+        source.scrollTo({ top: ligne.offsetTop - 12, behavior: reduit ? "auto" : "smooth" });
+        notes[n].classList.remove("is-visee");
+        void notes[n].offsetWidth;
+        notes[n].classList.add("is-visee");
+        panneau.querySelector("[data-compteur]")!.textContent = `Note ${n + 1} / ${notes.length}`;
+      }
+    });
     const depart = panneaux.find((p) => `#${p.id}` === location.hash) ?? panneaux.find((p) => p.classList.contains("code__fichier--ouvert")) ?? panneaux[0];
     if (!depart) continue; // dépôt sans fichier lisible : rien à basculer
     montrer(depart.id);
@@ -239,14 +373,64 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     }
   }
 
-  .code__dossier {
+  .code__dossier button {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding-block: var(--space-1);
-    margin-left: var(--space-2);
+    gap: var(--space-1);
+    width: 100%;
+    padding: 0.3rem var(--space-2) 0.3rem 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
     color: var(--ink-muted);
+    font: inherit;
     font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+  }
+
+  // Sans JavaScript, les dossiers ne se replient pas : pas de chevron
+  .code__chevron {
+    visibility: hidden;
+    transition: transform var(--duration-fast) var(--ease-out);
+
+    .code--js & {
+      visibility: visible;
+    }
+
+    [aria-expanded="true"] > & {
+      transform: rotate(90deg);
+    }
+  }
+
+  .code__filtre input {
+    width: 100%;
+    margin-bottom: var(--space-2);
+    padding: 0.35rem var(--space-2);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-sm);
+    background: var(--paper-raised);
+    color: var(--ink);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+  }
+
+  .code__vide {
+    margin: var(--space-2);
+    color: var(--ink-muted);
   }
 
   .code__lien {
@@ -309,7 +493,8 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     display: block;
   }
 
-  .code__panneaux:has(.code__fichier:target) .code__fichier--ouvert:not(:target) {
+  // Sans JavaScript seulement : avec, :target reste figé (replaceState) et cacherait le fichier choisi
+  .code:not(.code--js) .code__panneaux:has(.code__fichier:target) .code__fichier--ouvert:not(:target) {
     display: none;
   }
 
@@ -380,8 +565,109 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     color: var(--ink);
   }
 
+  // Barre d'outils (ajoutée par le script)
+  .code__outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: var(--rule-width) solid var(--rule);
+    background: var(--paper-sunken);
+    font-size: var(--text-xs);
+  }
+
+  .code__notes-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: auto;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .code__compteur {
+    min-width: 7ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .code__outil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0 var(--space-2);
+    border: var(--rule-width) solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-muted);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+
+    &:hover {
+      background: var(--paper-raised);
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--rule-strong);
+      background: var(--paper-raised);
+      color: var(--ink);
+    }
+
+    svg {
+      width: 0.9rem;
+      height: 0.9rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  // Sans navigation entre notes, les boutons se rangent à droite
+  .code__outil--texte:first-child {
+    margin-left: auto;
+  }
+
+  // Agrandir : plus de hauteur limitée, l'explorateur suit la longueur du code
+  .code--grand {
+    .code__arbre,
+    .code__source {
+      max-height: none;
+    }
+  }
+
+  // Retour à la ligne : les longues lignes passent à la ligne au lieu de défiler
+  .code--retour .code__source {
+    :global(pre code) {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    :global(.line) {
+      padding-left: calc(4ch + var(--space-3) + var(--space-2));
+      text-indent: calc(-1 * (4ch + var(--space-3) + var(--space-2)));
+    }
+  }
+
   // Code
   .code__source {
+    position: relative; // repère de offsetTop pour aller à une note
     max-height: 32rem;
     overflow: auto;
     // Les notes se règlent sur la largeur visible (cqi), pas sur celle des longues lignes de code
@@ -477,6 +763,21 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     line-height: 1.5;
     white-space: normal;
     user-select: none;
+  }
+
+  // Note atteinte avec les flèches : bref éclat de l'accent
+  @media (prefers-reduced-motion: no-preference) {
+    .code__source :global(.code-note.is-visee) {
+      animation-name: note-visee;
+      animation-duration: 1.2s;
+      animation-timing-function: ease-out;
+    }
+  }
+
+  @keyframes note-visee {
+    from {
+      box-shadow: 0 0 0 3px var(--accent);
+    }
   }
 
   .code__source :global(.code-note span) {

@@ -1,0 +1,204 @@
+---
+/**
+ * Ligne d'un projet dans un registre (accueil, page Projets) : date et catégorie à gauche,
+ * titre, résumé et technologies au centre, statut et lien vers le code à droite.
+ * Les lignes se suivent séparées d'un filet, sans carte : la liste se parcourt comme un relevé.
+ * Toute la ligne mène à la fiche (lien du titre étendu) ; le lien vers le code reste un lien
+ * séparé, utilisable au clavier.
+ */
+import TechList from "./TechList.astro";
+import ExternalLink from "./ExternalLink.astro";
+import { dateProjet, dateIso, badgesProjet, type Projet } from "../data/projets";
+
+interface Props {
+  /** Un projet de la liste `projets` (src/data/projets.ts) */
+  projet: Projet;
+  /** Niveau du titre (h2 si la ligne est directement sous le h1) */
+  as?: "h2" | "h3";
+  /** false = catégorie masquée, quand la section porte déjà son nom (page Projets) */
+  categorie?: boolean;
+}
+const { projet, as: Titre = "h3", categorie = true } = Astro.props;
+const titleId = `${projet.id}-titre`;
+const hebergeur = projet.depot?.includes("gitlab") ? "GitLab" : "GitHub";
+// « 8 avr. – 1er mai 2026 » : dans la colonne étroite, la date ne se coupe qu'après le tiret
+const [debut, fin] = dateProjet(projet, true).split(" – ");
+---
+
+<article
+  class="project"
+  id={projet.id}
+  aria-labelledby={titleId}
+  data-cadre={projet.cadre}
+  data-type={projet.type}
+  data-en-cours={projet.enCours || undefined}
+>
+  <p class="project__meta">
+    <time datetime={dateIso(projet.date, projet.precision)}>
+      {fin ? (
+        <>
+          <span class="project__date">{debut} –</span> <span class="project__date">{fin}</span>
+        </>
+      ) : (
+        debut
+      )}
+    </time>
+    {categorie && <span>{projet.categorie}</span>}
+  </p>
+  <div class="project__corps">
+    <Titre class="project__title" id={titleId}>
+      <a class="link-quiet project__link" href={projet.url}>{projet.titre}</a>
+    </Titre>
+    <p class="project__summary">{projet.resume}</p>
+    <TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} />
+  </div>
+  <div class="project__pied">
+    <p class="project__badges">
+      {badgesProjet(projet).map((b) => <span class={`badge badge--${b.classe}`}>{b.texte}</span>)}
+    </p>
+    {
+      projet.depot && (
+        <p class="project__links">
+          <ExternalLink href={projet.depot} precision={projet.titre}>
+            Code sur {hebergeur}
+          </ExternalLink>
+        </p>
+      )
+    }
+  </div>
+</article>
+
+<style lang="scss">
+  @use "../styles/breakpoints" as *;
+
+  .project {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-5);
+
+    & + & {
+      border-top: var(--rule-width) solid var(--rule);
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: 8.5rem minmax(0, 1fr) 10.5rem;
+      column-gap: var(--space-5);
+    }
+
+    // Focus clavier sur le titre : toute la ligne est entourée
+    &:has(.project__link:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  // Repère en chasse fixe : date, puis catégorie
+  .project__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+
+    @media (min-width: $bp-lg) {
+      flex-direction: column;
+      padding-top: 0.3em;
+    }
+  }
+
+  .project__date {
+    white-space: nowrap;
+  }
+
+  .project__corps {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .project__title {
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  // Lien étendu : la ligne entière mène à la fiche
+  .project__link {
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  // Un seul signal au survol : le titre se souligne en vert
+  .project:hover .project__link {
+    text-decoration-line: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .project__summary {
+    max-width: 62ch;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .project__pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+
+    @media (min-width: $bp-lg) {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+  }
+
+  .project__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .project__links {
+    position: relative;
+    z-index: 2; // au-dessus du lien étendu
+    font-size: var(--text-sm);
+    font-weight: 500;
+
+    :global(a) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      text-decoration-color: var(--accent);
+    }
+
+    @media (min-width: $bp-lg) {
+      :global(a) {
+        min-height: 2rem;
+      }
+    }
+  }
+</style>

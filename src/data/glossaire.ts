@@ -114,6 +114,7 @@ export const glossaire: Record<string, string> = {
   assembleur: "Langage très proche du processeur : chaque ligne correspond à une instruction de la machine.",
   "mémoire RAM": "Mémoire de travail de l’ordinateur, rapide mais vidée à l’extinction.",
   Dauphin: "Simulateur d’un petit ordinateur pédagogique, pour apprendre l’assembleur et voir le processeur travailler.",
+  powershell: "Ligne de commande et langage de script de Windows.",
 };
 
 /** Définition d'un mot, insensible à la casse. */

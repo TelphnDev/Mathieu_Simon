@@ -1,5 +1,5 @@
 ---
-import { competences, projetsDe } from "../../data/competences";
+import { competences, preuvesDe, niveauDe, niveaux } from "../../data/competences";
 import { lienFichier, type PageDoc } from "../docs-lecture";
 
 export const page: PageDoc = {
@@ -9,19 +9,23 @@ export const page: PageDoc = {
 };
 ---
 
-<p class="docs__intro">Les compétences sont écrites dans <a href={lienFichier("src/data/competences.ts")}>competences.ts</a>. Les projets de chaque compétence sont trouvés tout seuls : ceux dont la liste <code>technologies</code> contient son nom (ou un des noms de <code>techno</code>).</p>
+<p class="docs__intro">Les compétences sont écrites dans <a href={lienFichier("src/data/competences.ts")}>competences.ts</a>. Les projets de chaque compétence sont trouvés tout seuls : ceux dont la liste <code>technologies</code> contient son nom (ou un des noms de <code>techno</code>). Le niveau en découle (règles ci-dessous) ; <code>niveau</code> le fixe à la main.</p>
+<ul class="liste">
+  {Object.entries(niveaux).map(([cle, n]) => <li><strong>{n.libelle}</strong> (<code>{cle}</code>) : {n.regle}</li>)}
+</ul>
 {competences.map((g) => (
   <>
     <h2>{g.titre}</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Compétence</th><th scope="col">Cherche</th><th scope="col">Projets trouvés</th></tr></thead>
+        <thead><tr><th scope="col">Compétence</th><th scope="col">Cherche</th><th scope="col">Projets trouvés</th><th scope="col">Niveau</th></tr></thead>
         <tbody>
           {g.elements.map((e) => (
             <tr>
               <th scope="row">{e.nom}</th>
               <td><code>{[e.techno ?? e.nom].flat().join(", ")}</code></td>
-              <td>{projetsDe(e).map((p) => p.titre).join(", ") || <span class="manque">aucun</span>}</td>
+              <td>{preuvesDe(e).map((p) => (p.stage ? `stage ${p.titre}` : p.titre)).join(", ") || <span class="manque">aucun</span>}</td>
+              <td>{niveaux[niveauDe(e)].libelle}{e.niveau && " (à la main)"}</td>
             </tr>
           ))}
         </tbody>

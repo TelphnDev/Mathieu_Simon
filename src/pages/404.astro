@@ -18,7 +18,7 @@ import { projetsEnAvant } from "../data/projets";
     <div class="grid">
       <p class="notfound__code" aria-hidden="true">404</p>
       <div class="notfound__body">
-        <h1 id="notfound-titre">Cette page <em class="serif">n’existe pas.</em></h1>
+        <h1 id="notfound-titre">Cette page n’existe pas.</h1>
         <p class="notfound__text">
           L’adresse <code class="notfound__path" data-path>demandée</code> ne mène à aucune page.
           Elle contient peut-être une faute de frappe.
@@ -69,10 +69,9 @@ import { projetsEnAvant } from "../data/projets";
 
   .notfound__code {
     grid-column: 1 / -1;
-    font-family: var(--font-display);
-    font-style: italic;
+    font-family: var(--font-code);
     font-size: calc(var(--text-display) * 1.2);
-    font-weight: 400;
+    font-weight: 500;
     line-height: 0.85;
     letter-spacing: -0.04em;
     color: var(--accent);

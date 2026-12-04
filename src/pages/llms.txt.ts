@@ -4,12 +4,12 @@
  * il se met à jour tout seul quand un projet ou un stage est ajouté.
  */
 import type { APIRoute } from "astro";
-import { personne, presentation, navigation, liens, cv } from "../data/site";
-import { projets, dateProjet } from "../data/projets";
+import { personne, presentation, navigation, liens, cv, sousPagesAPropos } from "../data/site";
+import { projets, dateProjet, cadres } from "../data/projets";
 import { stages, periode } from "../data/stages";
 import { veille } from "../data/veille";
 import { competences } from "../data/competences";
-import { cvGenere, fichierCvGenere } from "../data/cv";
+import { cvGenere, fichierCvGenere, fichierCvAts } from "../data/cv";
 
 export const GET: APIRoute = ({ site }) => {
   const url = (chemin: string) => new URL(chemin, site).href;
@@ -22,13 +22,18 @@ export const GET: APIRoute = ({ site }) => {
     "",
     ...(cv.recherche.length ? ["## Je recherche", ...cv.recherche.map((r) => `- ${r}`), ""] : []),
     "## Pages",
-    ...navigation.map((n) => `- [${n.label}](${url(n.href)})`),
+    // Les sous-pages d'À propos sont rangées sous leur entrée du menu
+    ...navigation.flatMap((n) => [
+      `- [${n.label}](${url(n.href)})`,
+      ...(n.href === "/a_propos/" ? sousPagesAPropos.slice(1).map((s) => `  - [${s.label}](${url(s.href)}) : ${s.resume}`) : []),
+    ]),
     `- [CV en PDF](${url(cvGenere ? fichierCvGenere : cv.fichier)})`,
+    ...(cvGenere ? [`- [CV en PDF, version texte seul (ATS)](${url(fichierCvAts)})`] : []),
     "",
     "## Projets",
     ...projets.map(
       (p) =>
-        `- [${p.titre}](${url(p.url)}) : ${p.resume} Technologies : ${p.technologies.join(", ")}. ${p.cadre === "personnel" ? "Projet personnel" : p.contexte}, ${dateProjet(p)}.` +
+        `- [${p.titre}](${url(p.url)}) : ${p.resume} Technologies : ${p.technologies.join(", ")}. ${p.cadre === "etudiant" ? p.contexte : cadres[p.cadre].long}${p.enCours ? " (en cours)" : ""}, ${dateProjet(p)}.` +
         (p.depot ? ` Code : ${p.depot}` : ""),
     ),
     "",

@@ -1,6 +1,11 @@
 // DESIGN TOKENS
 // Toutes les couleurs, tailles et durées du site sont ici.
 // Changer une valeur la change partout.
+//
+// Direction : une fiche technique de composant et la sérigraphie d’un circuit imprimé
+// (bac pro Systèmes Numériques, puis BTS SIO). Papier blanc cassé, encre, un vert de circuit
+// utilisé sur peu de surface, repères en chasse fixe (Geist Mono), filets nets.
+// Forme : 8 px pour les surfaces et les boutons, 4 px pour les étiquettes (pastilles, badges).
 
 // Thème sombre, partagé par le choix explicite et la préférence système
 @mixin theme-sombre {
@@ -23,7 +28,7 @@
 :root {
   // Couleurs — thème clair
   --paper: #f6f5f1; //        fond : papier blanc cassé chaud
-  --paper-raised: #ffffff; // cartes et surfaces détachées
+  --paper-raised: #ffffff; // surfaces détachées : feuille du CV, explorateur, pastilles
   --paper-sunken: #eceae4; // zones en creux (lecteur PDF, visuels)
   --ink: #151716; //          texte principal
   --ink-muted: #5c605d; //    texte secondaire (contraste 6:1)
@@ -38,15 +43,15 @@
 
   // Typographie
   --font-body: var(--font-sans), system-ui, sans-serif;
-  //            Serif d'accent, réservée aux grands titres
-  --font-display: var(--font-serif), "Iowan Old Style", Georgia, serif;
+  //            Repères, dates, pastilles, chiffres clés et code
+  --font-code: var(--font-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
   --text-xs: 0.8125rem; //  13px
   --text-sm: 0.9375rem; //  15px
   --text-base: 1.0625rem; // 17px
   --text-md: 1.25rem; //    20px
   --text-lg: 1.5625rem; //  25px
   --text-xl: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
-  --text-2xl: clamp(2.5rem, 1.7rem + 3.4vw, 4.25rem);
+  --text-2xl: clamp(2.125rem, 1.5rem + 2.4vw, 3.25rem); // titres de page (34 → 52 px)
   --text-display: clamp(3.5rem, 1.2rem + 10vw, 9.5rem);
   --leading-tight: 1.05;
   --leading-snug: 1.35;
@@ -75,10 +80,10 @@
   --header-offset: var(--header-height); // ce qui est caché sous l'en-tête collant (sommaires, barre du lecteur PDF)
 
   // Formes
-  --radius-sm: 6px;
-  --radius: 12px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
+  --radius-sm: 4px; //   étiquettes : pastilles, badges, code
+  --radius: 8px; //      boutons, menus, champs
+  --radius-lg: 10px; //  panneaux (explorateur de code, lecteur PDF)
+  --radius-pill: 999px; // seulement les poignées rondes (barre de défilement)
   --rule-width: 1px;
 
   // Plans (z-index)

@@ -57,6 +57,8 @@ async function newPage(options = {}) {
   return { page, errors, context };
 }
 
+// axe est injecté comme un script en ligne : la CSP du site le bloquerait. Les contextes qui
+// l'utilisent sont ouverts avec bypassCSP (option de Playwright, sans effet sur le site publié).
 async function axe(page) {
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => {
@@ -81,7 +83,7 @@ try {
 
     for (const scheme of ["light", "dark"]) {
       await test(`${path} : accessibilité axe (thème ${scheme === "light" ? "clair" : "sombre"})`, async () => {
-        const { page, context } = await newPage({ colorScheme: scheme, reducedMotion: "reduce" });
+        const { page, context } = await newPage({ colorScheme: scheme, reducedMotion: "reduce", bypassCSP: true });
         await page.goto(BASE + path);
         const violations = await axe(page);
         assert(violations.length === 0, violations.join("\n"));
@@ -100,7 +102,7 @@ try {
 
   console.log("Page 404");
   await test("adresse inconnue → page 404 avec statut 404 (pas de redirection)", async () => {
-    const { page, context } = await newPage();
+    const { page, context } = await newPage({ bypassCSP: true });
     // Le navigateur signale toujours le statut 404 du document lui-même : on ne
     // vérifie donc que les erreurs JavaScript et les sous-ressources (CSS, police…).
     const errors = [];
@@ -147,7 +149,7 @@ try {
     .filter((f) => f.endsWith(".astro") && !f.startsWith("_"))
     .map((f) => ({ id: f.replace(/\.astro$/, ""), code: readFileSync(new URL(`../src/content/projets/${f}`, import.meta.url), "utf8") }));
   const avecDepot = fiches.filter((f) => /^\s*depot:\s*"https:\/\/github\.com\//m.test(f.code)).length;
-  const persoAttendus = fiches.filter((f) => /^\s*cadre:\s*"personnel"/m.test(f.code)).map((f) => f.id).sort().join();
+  const persoAttendus = fiches.filter((f) => /^\s*cadre:\s*"perso"/m.test(f.code)).map((f) => f.id).sort().join();
 
   await test(`page Projets : ${fiches.length} projets, liens GitHub vers les dépôts, projets personnels signalés`, async () => {
     const { page, context } = await newPage();
@@ -157,7 +159,7 @@ try {
     const hrefs = await page.locator(".project__links a[target=_blank]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     assert(hrefs.length === avecDepot, `liens GitHub : ${hrefs.length} (attendu ${avecDepot})`);
     assert(hrefs.every((h) => h?.startsWith("https://github.com/")), hrefs.join(", "));
-    const perso = await page.locator("article.project:has(.project__kind--perso)").evaluateAll((as) => as.map((a) => a.id));
+    const perso = await page.locator("article.project:has(.badge--perso)").evaluateAll((as) => as.map((a) => a.id));
     assert(perso.sort().join() === persoAttendus, `projets personnels : ${perso.join(", ")} (attendu ${persoAttendus})`);
     if (process.env.CHECK_EXTERNAL) {
       for (const h of hrefs) {
@@ -170,7 +172,7 @@ try {
 
   await test("anciennes adresses des fiches projets et du stage redirigées", async () => {
     const { page, context } = await newPage();
-    for (const [from, to] of [["/projets/casMomi/", "/projets/cas-momi/"], ["/stages/fujimine-it_1/", "/stage/"], ["/parcours/", "/a_propos/"]]) {
+    for (const [from, to] of [["/projets/casMomi/", "/projets/cas-momi/"], ["/stages/fujimine-it_1/", "/stage/"], ["/parcours/", "/a_propos/parcours/"]]) {
       await page.goto(BASE + from);
       await page.waitForURL(BASE + to);
     }
@@ -225,6 +227,27 @@ try {
     }
     await context.close();
   });
+
+  if (cvGenere)
+    await test("page CV : onglet « Version ATS » au clavier, PDF ATS d'une page", async () => {
+      const { page, errors, context } = await newPage();
+      await page.goto(`${BASE}/cv/`);
+      await page.focus("#onglet-graphique");
+      await page.keyboard.press("ArrowRight");
+      assert((await page.getAttribute("#onglet-ats", "aria-selected")) === "true", "l'onglet ATS n'est pas sélectionné");
+      assert(await page.locator("#cv-ats").isVisible(), "version ATS masquée");
+      assert(!(await page.locator("#cv-graphique").isVisible()), "la mise en page reste affichée");
+      assert(page.url().endsWith("#ats"), `adresse : ${page.url()}`);
+      // Les intitulés doivent être des mots entiers dans le texte (pas d'espacement des lettres)
+      const rubriques = await page.locator(".ats__rubrique").allInnerTexts();
+      assert(rubriques.includes("Expérience professionnelle") && rubriques.includes("Formation"), rubriques.join(", "));
+      const r = await fetch(`${BASE}/cv-ats.pdf`);
+      const pdf = Buffer.from(await r.arrayBuffer());
+      const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+      assert(r.ok && pages === 1, `cv-ats.pdf : statut ${r.status}, ${pages} page(s)`);
+      assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
+      await context.close();
+    });
 
   await test("lecteur PDF : rendu des pages (canvas + texte) sur mobile, zoom et repli", async () => {
     // /cv/ n'affiche le lecteur qu'en mode PDF manuel ; la fiche cas MOMI en a toujours un
@@ -337,6 +360,30 @@ try {
     assert(await p2.locator(`#${cible}`).isVisible(), "sans JavaScript, le lien vers un fichier ne l'affiche pas");
     assert((await p2.locator("[data-explorateur] .code__fichier:visible").count()) === 1, "sans JavaScript, plusieurs fichiers visibles");
     await noJs.close();
+  });
+
+  await test("CSP : script injecté bloqué, code toujours coloré, mot de passe des TP masqué", async () => {
+    const { page, context } = await newPage();
+    await page.goto(`${BASE}/projets/conduite-auto/`);
+    const csp = await page.locator('meta[http-equiv="content-security-policy"]').getAttribute("content");
+    assert(/script-src 'self'[^;]*'sha256-/.test(csp ?? ""), `CSP absente ou sans empreintes : ${csp}`);
+    // Un script ajouté dans la page (comme le ferait une faille XSS) ne doit pas s'exécuter
+    const execute = await page.evaluate(async () => {
+      const s = document.createElement("script");
+      s.textContent = "window.__injecte = true";
+      document.body.append(s);
+      await new Promise((r) => setTimeout(r, 50));
+      return "__injecte" in window;
+    });
+    assert(!execute, "un script en ligne injecté s'est exécuté malgré la CSP");
+    // Les couleurs de Shiki passent par des attributs style : ils doivent rester appliqués
+    const couleur = await page.locator("[data-explorateur] pre span[style]").first().evaluate((s) => getComputedStyle(s).getPropertyValue("--shiki-light"));
+    assert(couleur.trim().startsWith("#"), "le code de l'explorateur n'est plus coloré");
+    const lignes = await page.locator("[data-explorateur] pre .line", { hasText: "$mdp =" }).allInnerTexts();
+    assert(lignes.some((l) => l.includes("'********'")), "mot de passe du TP ni affiché ni masqué : le test ne vérifie plus rien");
+    const enClair = lignes.filter((l) => /\$mdp = '[^'*]/.test(l));
+    assert(!enClair.length, `mot de passe affiché en clair : ${enClair[0]?.slice(0, 12)}…`);
+    await context.close();
   });
 
   await test("bouton de thème : bascule et mémorisation après rechargement", async () => {

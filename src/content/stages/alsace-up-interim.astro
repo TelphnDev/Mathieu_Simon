@@ -10,7 +10,7 @@ export const infos: StageInfos = {
   fin: "2026-07-03",
   resume:
     "Cinq semaines sur le site WordPress de l’antenne de Colmar (audit, vitesse, SEO, 404), puis un complément Excel en C# pour suivre les prises de contact avec les entreprises.",
-  technologies: ["WordPress", "HTML", "CSS", "Lighthouse", "Search Console", "Yoast SEO", "C#", "Excel"],
+  technologies: ["WordPress", "HTML", "CSS", "Responsive", "Lighthouse", "Search Console", "Yoast SEO", "C#", "Excel"],
 };
 ---
 
@@ -41,11 +41,15 @@ export const infos: StageInfos = {
   </li>
   <li>adaptation des pages au téléphone (<Terme>responsive</Terme>) en gardant la charte graphique ;</li>
   <li>
-    page de l’antenne de Colmar retravaillée pour le <Terme>SEO</Terme> : titres hiérarchisés, méta-données, adresses
+    page retravaillée pour le <Terme>SEO</Terme> : titres hiérarchisés, méta-données, adresses
     explicites, liens internes vers les pages utiles ;
   </li>
   <li>suppression des pages obsolètes ou en double ;</li>
   <li>rapport technique d’audit remis à l’équipe, puis tests de la page avant sa mise en production.</li>
+  <li>
+    certaines classes CSS ne s’appliquaient pas aux modules Beaver Builder : j’ai repéré les sélecteurs générés par
+    WordPress, puis intégré ces blocs directement en HTML.
+  </li>
 </ul>
 
 <h3>Erreurs 404 et problèmes remontés</h3>
@@ -56,16 +60,13 @@ export const infos: StageInfos = {
   </li>
   <li>
     l’extension de formulaire provoquait des erreurs critiques et des envois ratés : sans accès administrateur, j’ai
-    demandé le contact du prestataire et suivi l’incident avec lui ;
+    demandé le contact du prestataire, suivi l’incident avec lui en le relançant, et fait un rapport à ma tutrice ;
   </li>
   <li>
     le bandeau de cookies de Google Analytics devait être mis en conformité avec le <Terme>RGPD</Terme> : dossier
     transmis au prestataire ;
   </li>
-  <li>
-    certaines classes CSS ne s’appliquaient pas aux modules Beaver Builder : j’ai repéré les sélecteurs générés par
-    WordPress, puis intégré ces blocs directement en HTML.
-  </li>
+
 </ul>
 
 <h3>Complément Excel en C#</h3>

@@ -1,16 +1,19 @@
 ---
 /**
- * Feuille du CV, au format A4 à l'impression.
+ * Feuille du CV « mise en page », au format A4 à l'impression.
  *   <CvDocument donnees={cvSite} />            page /cv/
  *   <CvDocument donnees={cvSite} editable />   éditeur (dev) : textes modifiables,
  *                                              boutons pour déplacer, ajouter, supprimer
- * Mise en page reprise de mon CV papier : colonne latérale à gauche (contact, compétences,
- * langues…), frise chronologique à droite avec une icône par section.
- * Les couleurs sont fixes (papier blanc) : le CV garde le même aspect en thème sombre
- * et à l'impression.
+ * Mise en page reprise de mon CV papier (colonne latérale, frise avec une icône par section),
+ * aux couleurs du portfolio. Les contacts sont en tête : ils arrivent juste après le nom quand
+ * un logiciel de recrutement lit le texte du PDF.
+ * La version sans mise en page, pour ces logiciels, est CvAts.astro (mêmes données).
+ *
+ * Couleurs fixes (papier blanc) : même aspect en thème sombre et à l'impression.
+ * Tailles en em : scripts/cv-pdf.mjs règle --cv-echelle pour que tout tienne sur une page.
  */
 import type { HTMLAttributes } from "astro/types";
-import type { CvDonnees } from "../data/cv";
+import { typeContact, lienContact, type CvDonnees } from "../data/cv";
 
 interface Props {
   donnees: CvDonnees;
@@ -22,28 +25,13 @@ const { donnees, editable = false } = Astro.props;
 const champ = (nom: string, aide: string): HTMLAttributes<"p"> =>
   editable ? { "data-champ": nom, "data-aide": aide, contenteditable: "plaintext-only", spellcheck: true } : {};
 
-// Mêmes règles dans l'éditeur (src/dev/cv-editeur.astro) pour mettre à jour les icônes pendant la saisie
-const typeContact = (c: string) =>
-  c.includes("@") ? "mail"
-  : /^[+\d][\d .]{8,}$/.test(c) ? "tel"
-  : /linkedin/i.test(c) ? "linkedin"
-  : /github/i.test(c) ? "github"
-  : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(c) ? "web"
-  : "lieu";
+// Même règle dans l'éditeur (src/dev/cv-editeur.astro) pour mettre à jour les icônes pendant la saisie
 const iconeSection = (t: string) =>
   /profil/i.test(t) ? "profil"
   : /exp|stage|emploi/i.test(t) ? "experience"
   : /format|étude|diplôme|parcours|éducation/i.test(t) ? "formation"
   : /projet|réalisation/i.test(t) ? "projet"
   : "autre";
-
-/** Lien d'un contact : e-mail, téléphone ou adresse web */
-function lienContact(c: string) {
-  const type = typeContact(c);
-  if (type === "mail") return `mailto:${c}`;
-  if (type === "tel") return `tel:${c.replace(/[ .]/g, "").replace(/^0/, "+33")}`;
-  if (type !== "lieu") return `https://${c.replace(/^https?:\/\//, "")}`;
-}
 
 const principales = donnees.sections.filter((s) => s.colonne === "principale");
 const laterales = donnees.sections.filter((s) => s.colonne === "laterale");
@@ -52,8 +40,22 @@ const recherche = donnees.recherche ?? [];
 
 <article class:list={["cv", { "cv--edition": editable }]} data-cv>
   <header class="cv__entete">
-    <h2 class="cv__nom" {...champ("nom", "Nom")}>{donnees.nom}</h2>
-    {(editable || donnees.titre) && <p class="cv__titre" {...champ("titre", "Titre du CV")}>{donnees.titre}</p>}
+    <div class="cv__identite">
+      <h2 class="cv__nom" {...champ("nom", "Nom")}>{donnees.nom}</h2>
+      {(editable || donnees.titre) && <p class="cv__titre" {...champ("titre", "Titre du CV")}>{donnees.titre}</p>}
+    </div>
+    <ul class="cv__contacts" data-liste="contacts" aria-label="Contact">
+      {
+        (editable && donnees.contacts.length === 0 ? [""] : donnees.contacts).map((c) => {
+          const href = !editable && lienContact(c);
+          return (
+            <li data-icone={typeContact(c)} {...champ("contact", "Ville, e-mail, téléphone, lien…")}>
+              {href ? <a href={href}>{c}</a> : c}
+            </li>
+          );
+        })
+      }
+    </ul>
   </header>
 
   <div class="cv__corps">
@@ -92,7 +94,7 @@ const recherche = donnees.recherche ?? [];
             <span class="cv__icone" data-icone={iconeSection(s.titre)} aria-hidden="true" />
             <h3 class="cv__section-titre" {...champ("section", "Titre de la section")}>{s.titre}</h3>
             {s.entrees.map((e) => (
-              <div class="cv__entree" data-entree>
+              <div class="cv__entree" data-entree data-lien={editable ? e.lien : undefined}>
                 {editable && (
                   <div class="cv__outils cv__outils--entree" data-outil>
                     <button type="button" data-action="monter" title="Monter">↑</button>
@@ -101,7 +103,11 @@ const recherche = donnees.recherche ?? [];
                   </div>
                 )}
                 <div class="cv__ligne">
-                  {(editable || e.titre) && <p class="cv__entree-titre" {...champ("titre", "Titre")}>{e.titre}</p>}
+                  {(editable || e.titre) && (
+                    <p class="cv__entree-titre" {...champ("titre", "Titre")}>
+                      {!editable && e.lien ? <a href={e.lien}>{e.titre}</a> : e.titre}
+                    </p>
+                  )}
                   {(editable || e.periode) && <p class="cv__periode" {...champ("periode", "Période")}>{e.periode}</p>}
                 </div>
                 {(editable || e.sousTitre) && <p class="cv__sous-titre" {...champ("sousTitre", "Lieu, cadre ou outils")}>{e.sousTitre}</p>}
@@ -128,21 +134,6 @@ const recherche = donnees.recherche ?? [];
     </div>
 
     <div class="cv__colonne cv__colonne--laterale" data-colonne="laterale">
-      <section class="cv__section cv__contact">
-        <h3 class="cv__section-titre">Contact</h3>
-        <ul class="cv__contacts" data-liste="contacts">
-          {
-            (editable && donnees.contacts.length === 0 ? [""] : donnees.contacts).map((c) => {
-              const href = !editable && lienContact(c);
-              return (
-                <li data-icone={typeContact(c)} {...champ("contact", "Ville, e-mail, téléphone, lien…")}>
-                  {href ? <a href={href}>{c}</a> : c}
-                </li>
-              );
-            })
-          }
-        </ul>
-      </section>
       {
         laterales.map((s) => (
           <section class="cv__section" data-section>
@@ -158,7 +149,7 @@ const recherche = donnees.recherche ?? [];
             <span class="cv__icone" data-icone={iconeSection(s.titre)} aria-hidden="true" />
             <h3 class="cv__section-titre" {...champ("section", "Titre de la section")}>{s.titre}</h3>
             {s.entrees.map((e) => (
-              <div class="cv__entree" data-entree>
+              <div class="cv__entree" data-entree data-lien={editable ? e.lien : undefined}>
                 {editable && (
                   <div class="cv__outils cv__outils--entree" data-outil>
                     <button type="button" data-action="monter" title="Monter">↑</button>
@@ -238,7 +229,8 @@ const recherche = donnees.recherche ?? [];
 <style lang="scss">
   @use "sass:string";
 
-  // Icônes au trait (dessin repris de Lucide, licence ISC), utilisées en masque CSS
+  // Icônes au trait (dessin repris de Lucide, licence ISC), utilisées en masque CSS :
+  // elles ne mettent aucun caractère dans le texte du PDF.
   @function remplacer($texte, $cherche, $par) {
     $i: string.index($texte, $cherche);
     @if not $i {
@@ -274,14 +266,25 @@ const recherche = donnees.recherche ?? [];
   }
 
   .cv {
-    // Couleurs fixes : une feuille de papier, quel que soit le thème du site
+    // Couleurs fixes : une feuille de papier, quel que soit le thème du site.
+    // Encre et vert repris des tokens du portfolio (thème clair).
     --cv-papier: #ffffff;
-    --cv-encre: #2b313b;
-    --cv-gris: #5d6673;
-    --cv-marine: #263548;
-    --cv-filet: #d5d9df;
-    --cv-fond: #eef1f5;
-    --cv-frise: 2.4rem; // retrait de la colonne principale, où passe la frise
+    --cv-encre: #1d211f;
+    --cv-gris: #565c58; //  6,6:1 sur blanc
+    --cv-accent: #1e6a4e; // vert « circuit » du portfolio
+    --cv-filet: #d8dcd9;
+    --cv-fond: #eef4f0;
+    --cv-frise: 2.1em; //   retrait de la colonne principale, où passe la frise
+    --cv-echelle: 1; //     réduit par scripts/cv-pdf.mjs si le CV dépasse une page
+
+    // Police : la variable du site à l'écran (déjà chargée), la statique à l'impression,
+    // pour que Chrome intègre de vraies polices TrueType au PDF (voir fonts dans astro.config.mjs).
+    // Ses fichiers ne sont donc téléchargés que pour imprimer ou fabriquer le PDF.
+    --cv-police: var(--font-body);
+
+    @media print {
+      --cv-police: var(--font-cv, var(--font-body));
+    }
 
     color-scheme: light;
     print-color-adjust: exact;
@@ -293,8 +296,12 @@ const recherche = donnees.recherche ?? [];
     padding: clamp(1.25rem, 0.5rem + 3vw, 13mm);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-md);
+    font-family: var(--cv-police);
     font-size: 0.875rem;
     line-height: 1.45;
+    // Pas de ligatures ni de variantes : « fi », « fl » restent deux lettres dans le texte extrait
+    font-variant-ligatures: none;
+    font-feature-settings: normal;
 
     a {
       color: inherit;
@@ -307,38 +314,91 @@ const recherche = donnees.recherche ?? [];
     }
   }
 
+  // En-tête : nom et titre à gauche, contacts à droite (en dessous sur téléphone)
   .cv__entete {
-    padding-bottom: 0.9rem;
-    margin-bottom: 1.4rem;
-    border-bottom: 3px solid var(--cv-marine);
+    display: grid;
+    gap: 0.8em 2em;
+    padding-bottom: 1em;
+    margin-bottom: 1.4em;
+    border-bottom: 2px solid var(--cv-encre);
+
+    @media (min-width: 40rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
   }
 
   .cv__nom {
-    font-family: var(--font-body);
-    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
-    font-weight: 800;
+    font-family: var(--cv-police);
+    font-size: 2.6em;
+    font-weight: 700;
     line-height: 1;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
-    color: var(--cv-marine);
+    color: var(--cv-encre);
     margin: 0;
   }
 
+  // Titre précédé du carré vert du portfolio. Espacement des lettres ≤ 0,08 em :
+  // au-delà, le texte extrait du PDF devient « É T U D I A N T ».
   .cv__titre {
-    margin-top: 0.4rem !important;
-    font-size: 1.14em;
-    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    margin-top: 0.45em !important;
+    font-size: 1.1em;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--cv-gris);
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 0.55em;
+      height: 0.55em;
+      border-radius: 1px;
+      background: var(--cv-accent);
+    }
+  }
+
+  // Contacts : une ligne chacun, jamais coupés (une URL coupée devient deux mots pour un ATS)
+  .cv__contacts {
+    display: grid;
+    gap: 0.3em 1.4em;
+    list-style: none;
+    padding: 0;
+    font-size: 0.95em;
+
+    @media (min-width: 40rem) {
+      grid-template-columns: auto auto;
+    }
+
+    li {
+      position: relative;
+      padding-left: 1.45em;
+      white-space: nowrap;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.18em;
+        width: 1em;
+        height: 1em;
+        background: var(--cv-accent);
+        mask: var(--icone) center / contain no-repeat;
+      }
+    }
   }
 
   .cv__corps {
     display: grid;
-    gap: 1.5rem 2rem;
-    grid-template-areas: "cote" "principale";
+    gap: 1.5em 2em;
+    grid-template-areas: "principale" "cote";
 
     @media (min-width: 40rem) {
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
       grid-template-areas: "cote principale";
     }
   }
@@ -346,7 +406,7 @@ const recherche = donnees.recherche ?? [];
   .cv__colonne {
     display: grid;
     align-content: start;
-    gap: 1.3rem;
+    gap: 1.3em;
   }
 
   .cv__colonne--principale {
@@ -358,17 +418,17 @@ const recherche = donnees.recherche ?? [];
     &::before {
       content: "";
       position: absolute;
-      left: 0.85rem;
-      top: 0.9rem;
-      bottom: 0.4rem;
-      width: 1.5px;
-      background: var(--cv-marine);
+      left: 0.75em;
+      top: 0.9em;
+      bottom: 0.4em;
+      width: 1px;
+      background: var(--cv-accent);
     }
   }
 
   .cv__colonne--laterale {
     grid-area: cote;
-    font-size: 0.93em;
+    font-size: 0.94em;
 
     .cv__icone {
       display: none;
@@ -378,35 +438,36 @@ const recherche = donnees.recherche ?? [];
   .cv__section {
     position: relative;
     display: grid;
-    gap: 0.7rem;
+    gap: 0.7em;
   }
 
   .cv__section-titre {
-    font-family: var(--font-body);
-    font-size: 0.93em;
+    font-family: var(--cv-police);
+    font-size: 0.95em;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--cv-marine);
-    padding-bottom: 0.35rem;
-    border-bottom: 1.5px solid var(--cv-marine);
+    color: var(--cv-accent);
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--cv-filet);
     margin: 0;
+    break-after: avoid; // jamais seul en bas de page
   }
 
   // Rond plein avec l'icône de la section, posé sur la frise
   .cv__icone {
     position: absolute;
-    left: calc(0.85rem + 0.75px - 0.875rem - var(--cv-frise));
-    top: -0.2rem;
-    width: 1.75rem;
-    height: 1.75rem;
+    left: calc(0.75em + 0.5px - 0.8em - var(--cv-frise));
+    top: -0.15em;
+    width: 1.6em;
+    height: 1.6em;
     border-radius: 50%;
-    background: var(--cv-marine);
+    background: var(--cv-accent);
 
     &::after {
       content: "";
       position: absolute;
-      inset: 0.4rem;
+      inset: 0.38em;
       background: #fff;
       mask: var(--icone) center / contain no-repeat;
     }
@@ -415,7 +476,7 @@ const recherche = donnees.recherche ?? [];
   .cv__entree {
     position: relative;
     display: grid;
-    gap: 0.15rem;
+    gap: 0.15em;
     break-inside: avoid;
   }
 
@@ -423,11 +484,11 @@ const recherche = donnees.recherche ?? [];
   .cv__colonne--principale .cv__entree::before {
     content: "";
     position: absolute;
-    left: calc(0.85rem + 0.75px - 0.3rem - var(--cv-frise));
-    top: 0.4em;
-    width: 0.6rem;
-    height: 0.6rem;
-    border: 1.5px solid var(--cv-marine);
+    left: calc(0.75em + 0.5px - 0.28em - var(--cv-frise));
+    top: 0.42em;
+    width: 0.56em;
+    height: 0.56em;
+    border: 1px solid var(--cv-accent);
     border-radius: 50%;
     background: var(--cv-papier);
     box-sizing: border-box;
@@ -438,13 +499,20 @@ const recherche = donnees.recherche ?? [];
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0 0.75rem;
+    gap: 0 0.75em;
   }
 
   .cv__entree-titre {
-    font-weight: 700;
-    font-size: 1.07em;
-    color: var(--cv-marine);
+    font-weight: 600;
+    font-size: 1.06em;
+    color: var(--cv-encre);
+
+    // Titre de projet relié à son code : souligné discret, visible à l'impression
+    a {
+      text-decoration: underline;
+      text-decoration-color: var(--cv-filet);
+      text-underline-offset: 0.18em;
+    }
   }
 
   .cv__colonne--laterale .cv__entree-titre {
@@ -459,58 +527,39 @@ const recherche = donnees.recherche ?? [];
 
   .cv__periode {
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .cv__points {
-    padding-left: 1.05rem;
+    padding-left: 1.05em;
 
     li + li {
-      margin-top: 0.1rem;
+      margin-top: 0.1em;
+    }
+
+    li::marker {
+      color: var(--cv-accent);
     }
   }
 
   .cv__recherche {
     display: grid;
-    gap: 0.25rem;
-    padding: 0.55rem 0.8rem;
-    border-left: 3px solid var(--cv-marine);
+    gap: 0.25em;
+    padding: 0.55em 0.8em;
+    border-left: 2px solid var(--cv-accent);
     background: var(--cv-fond);
 
     ul {
-      padding-left: 1.05rem;
+      padding-left: 1.05em;
     }
   }
 
   .cv__recherche-titre {
     font-size: 0.86em;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--cv-marine);
-  }
-
-  .cv__contacts {
-    display: grid;
-    gap: 0.45rem;
-    list-style: none;
-    padding: 0;
-
-    li {
-      position: relative;
-      padding-left: 1.5rem;
-      overflow-wrap: anywhere;
-
-      &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 0.15em;
-        width: 1rem;
-        height: 1rem;
-        background: var(--cv-marine);
-        mask: var(--icone) center / contain no-repeat;
-      }
-    }
+    color: var(--cv-accent);
   }
 
   // Mode édition
@@ -527,17 +576,21 @@ const recherche = donnees.recherche ?? [];
       }
 
       &:focus {
-        outline: 2px solid var(--cv-marine);
+        outline: 2px solid var(--cv-accent);
       }
 
       &:empty::after {
         content: attr(data-aide);
-        color: #9aa1aa;
+        color: #8a918d;
         font-style: italic;
         font-weight: 400;
         letter-spacing: normal;
         text-transform: none;
       }
+    }
+
+    .cv__contacts li {
+      white-space: normal;
     }
 
     // Champs vides : visibles seulement dans la ligne en cours de modification
@@ -583,8 +636,8 @@ const recherche = donnees.recherche ?? [];
       cursor: pointer;
 
       &:hover {
-        border-color: var(--cv-marine);
-        color: var(--cv-marine);
+        border-color: var(--cv-accent);
+        color: var(--cv-accent);
       }
     }
 
@@ -611,12 +664,13 @@ const recherche = donnees.recherche ?? [];
     cursor: pointer;
 
     &:hover {
-      border-color: var(--cv-marine);
-      color: var(--cv-marine);
+      border-color: var(--cv-accent);
+      color: var(--cv-accent);
     }
   }
 
-  // Impression : seule la feuille reste, sans ombre ni marges d'écran
+  // Impression : seule la feuille reste, sans ombre ni marges d'écran.
+  // Les marges de @page servent aussi au calcul de scripts/cv-pdf.mjs (MARGES).
   @media print {
     @page {
       size: A4;
@@ -639,33 +693,43 @@ const recherche = donnees.recherche ?? [];
       padding: 0;
       box-shadow: none;
       border-radius: 0;
-      font-size: 8.8pt;
+      font-size: calc(8.8pt * var(--cv-echelle));
       line-height: 1.36;
     }
 
     .cv__nom {
-      font-size: 24pt;
-    }
-
-    .cv__contacts li {
-      overflow-wrap: normal;
-    }
-
-    .cv__corps {
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 2fr);
-      grid-template-areas: "cote principale";
+      font-size: 2.7em;
     }
 
     .cv__entete {
-      margin-bottom: 1rem;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      margin-bottom: 1.1em;
     }
 
-    .cv__colonne {
-      gap: 0.95rem;
+    .cv__contacts {
+      grid-template-columns: auto auto;
     }
 
+    .cv__corps {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+      grid-template-areas: "cote principale";
+    }
+
+    // En flux normal plutôt qu'en grille : quand le CV passe sur deux pages, Chrome décalait
+    // l'entrée renvoyée en haut de la page 2 sans décaler la rubrique suivante, qui la chevauchait.
+    .cv__colonne,
     .cv__section {
-      gap: 0.5rem;
+      display: block;
+    }
+
+    .cv__colonne > * + * {
+      margin-top: 1.05em;
+    }
+
+    // Le titre suit l'icône, posée en absolu : pas de marge au-dessus
+    .cv__section > * + :not(.cv__section-titre) {
+      margin-top: 0.55em;
     }
 
     [data-outil] {

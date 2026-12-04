@@ -1,0 +1,127 @@
+---
+/**
+ * À propos : présentation (src/data/site.ts) et liens vers les sous-pages
+ * (parcours, en dehors des cours, ce portfolio : liste `sousPagesAPropos` de site.ts).
+ */
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Section from "../../components/Section.astro";
+import { personne, presentation, sousPagesAPropos } from "../../data/site";
+import { idPersonne } from "../../utils";
+
+// Indique aux moteurs et aux agents IA que cette page présente une personne
+const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.site) }, inLanguage: "fr" }];
+const autres = sousPagesAPropos.filter((s) => s.href !== "/a_propos/");
+---
+
+<Layout
+  title="À propos : présentation et formation"
+  description="Mathieu SIMON, à Colmar : un bac pro Systèmes Numériques, un BTS SIO option SLAM, un stage chez Alsace Up’ Intérim et des projets web en PHP et MySQL."
+  breadcrumb={[{ name: "À propos", path: "/a_propos/" }]}
+  schema={schema}
+>
+  <PageHeader
+    title="À propos"
+    intro={`Je vis à ${personne.ville}, en ${personne.region}. Ma formation, ce qui m’attire dans l’informatique et ce que je fais à côté.`}
+  >
+    <nav class="nav-ancres" aria-label="Pages À propos">
+      <ul>
+        {sousPagesAPropos.map((s) => <li><a href={s.href} aria-current={s.href === "/a_propos/" ? "page" : undefined}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+  </PageHeader>
+
+  <Section title="Présentation" id="presentation">
+    <div class="prose story">
+      {presentation.paragraphes.map((p) => <p>{p}</p>)}
+    </div>
+  </Section>
+
+  <Section title="Pour aller plus loin" id="plus-loin">
+    <ul class="suite">
+      {
+        autres.map((s) => (
+          <li>
+            <a class="suite__lien" href={s.href}>
+              <span class="suite__titre">{s.label}</span>
+              <span class="suite__texte">{s.resume}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+</Layout>
+
+<style lang="scss">
+  @use "../../styles/breakpoints" as *;
+
+  .story {
+    font-size: var(--text-md);
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+
+    p:first-child {
+      color: var(--ink);
+    }
+
+    p + p {
+      color: var(--ink-muted);
+    }
+  }
+
+  // Sous-pages : une ligne par page, séparées d'un filet (pas de cartes)
+  .suite {
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      border-top: var(--rule-width) solid var(--rule);
+    }
+  }
+
+  .suite__lien {
+    display: grid;
+    gap: var(--space-1) var(--space-5);
+    padding-block: var(--space-4);
+    color: inherit;
+    text-decoration: none;
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+
+    &:hover .suite__titre {
+      text-decoration-line: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  li:first-child .suite__lien {
+    padding-top: 0;
+  }
+
+  .suite__titre {
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+
+    &::after {
+      content: "\a0 →" / ""; // espace insécable : la flèche reste avec le dernier mot
+      color: var(--accent);
+    }
+  }
+
+  .suite__texte {
+    max-width: 56ch;
+    color: var(--ink-muted);
+  }
+</style>

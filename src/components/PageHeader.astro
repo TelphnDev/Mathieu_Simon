@@ -1,58 +1,71 @@
 ---
 /**
- * En-tête des pages intérieures : petit intitulé, titre (h1) et introduction.
- *   <PageHeader title="Projets" accent="& travaux" intro="…" />
- * `accent` est affiché en serif italique à la suite du titre.
+ * En-tête des pages intérieures : titre (h1), introduction et, si besoin, un petit intitulé.
+ *   <PageHeader title="Projets et travaux pratiques" eyebrow="22 travaux publiés" intro="…" />
+ * Le titre reste sobre : seul le nom de l'accueil est très grand sur le site.
+ * L'introduction et le slot s'alignent sur la colonne de texte des sections (colonne 4 de la grille).
  */
 interface Props {
   /** Titre de la page (h1) */
   title: string;
-  /** Suite du titre en serif italique (facultatif) */
-  accent?: string;
   /** Phrase d'introduction sous le titre (facultatif) */
   intro?: string;
-  /** Petit intitulé au-dessus du titre (facultatif) */
+  /** Petit intitulé au-dessus du titre, seulement s'il apporte une information (facultatif) */
   eyebrow?: string;
 }
-const { title, accent, intro, eyebrow } = Astro.props;
+const { title, intro, eyebrow } = Astro.props;
 ---
 
 <header class="container page-header">
-  {eyebrow && <p class="eyebrow page-header__eyebrow">{eyebrow}</p>}
-  <h1 class="page-header__title">
-    {title}{accent && <> <em class="serif">{accent}</em></>}
-  </h1>
-  {intro && <p class="page-header__intro">{intro}</p>}
-  {Astro.slots.has("default") && <div class="page-header__extra"><slot /></div>}
+  <div class="grid page-header__inner">
+    <div class="page-header__titre">
+      {eyebrow && <p class="eyebrow page-header__eyebrow">{eyebrow}</p>}
+      <h1>{title}</h1>
+    </div>
+    {intro && <p class="page-header__intro">{intro}</p>}
+    {Astro.slots.has("default") && <div class="page-header__extra"><slot /></div>}
+  </div>
 </header>
 
 <style lang="scss">
   @use "../styles/breakpoints" as *;
 
   .page-header {
+    padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  }
+
+  .page-header__inner {
+    row-gap: var(--space-5);
+  }
+
+  .page-header__titre {
+    grid-column: 1 / -1;
     display: grid;
-    gap: var(--space-5);
-    padding-top: clamp(3rem, 2rem + 5vw, 7rem);
+    gap: var(--space-2);
+
+    h1 {
+      font-size: var(--text-2xl);
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      max-width: 22ch;
+    }
   }
 
   .page-header__eyebrow {
     color: var(--accent);
-    margin-bottom: calc(-1 * var(--space-2));
   }
 
-  .page-header__title {
-    font-size: var(--text-2xl);
-    letter-spacing: -0.045em;
-    line-height: 1;
-    max-width: 16ch;
+  .page-header__intro,
+  .page-header__extra {
+    grid-column: 1 / -1;
 
-    .serif {
-      color: var(--ink-muted);
+    @media (min-width: $bp-md) {
+      grid-column: 4 / -1;
     }
   }
 
   .page-header__intro {
-    max-width: 50ch;
+    max-width: 52ch;
     font-size: var(--text-md);
     line-height: var(--leading-snug);
     color: var(--ink-muted);

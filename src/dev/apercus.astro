@@ -6,7 +6,7 @@
  *   <Apercu nom="TechList" />
  */
 import TechList from "../components/TechList.astro";
-import ProjectCard from "../components/ProjectCard.astro";
+import ProjectRow from "../components/ProjectRow.astro";
 import PdfViewer from "../components/PdfViewer.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import Terme from "../components/Terme.astro";
@@ -32,7 +32,7 @@ const partout: Record<string, string> = {
   Fiche: "Ouvrez une fiche projet, par exemple /projets/api-notes-securisee/.",
 };
 
-const apercus = ["TechList", "ExternalLink", "Terme", "ProjectCard", "PdfViewer", "ExplorateurCode", "CvDocument"];
+const apercus = ["TechList", "ExternalLink", "Terme", "ProjectRow", "PdfViewer", "ExplorateurCode", "CvDocument"];
 
 // Explorateur : le premier projet qui a un champ `code` (code lu sur GitHub, ou dans le cache)
 const projetCode = nom === "ExplorateurCode" ? projets.find((p) => p.code) : undefined;
@@ -70,10 +70,10 @@ const code = projetCode?.code ? await chargerCode(projetCode.id, projetCode.code
   </>
 )}
 
-{nom === "ProjectCard" && (
-  <div class="cartes cartes--larges">
-    <ProjectCard projet={projets[0]} />
-    <ProjectCard projet={projets.find((p) => p.images.length) ?? projets[1]} score />
+{nom === "ProjectRow" && (
+  <div>
+    <ProjectRow projet={projets[0]} />
+    <ProjectRow projet={projets.find((p) => p.type === "exercices") ?? projets[1]} />
   </div>
 )}
 

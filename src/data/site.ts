@@ -14,6 +14,8 @@ export interface LienNavigation {
   label: string;
   /** Chemin interne avec le slash final, ex. "/projets/" */
   href: string;
+  /** true = affiché en bouton, à droite du menu (le CV) */
+  bouton?: boolean;
 }
 
 export const personne = {
@@ -33,7 +35,7 @@ export const personne = {
   telephone: "06 21 66 62 88",
   /** Phrase affichée sous le numéro (laisser vide pour ne rien afficher) */
   noteTelephone:
-    "Les appels passent par le filtrage automatique de mon téléphone et sont enregistrés automatiquement.",
+    "Les appels passent par un filtrage automatique et sont enregistrés.",
   /** Centres d'intérêt, repris dans le CV généré (src/data/cv.ts) */
   interets: ["Musculation", "Powerlifting", "Diététique"],
   /** Langues et niveau, repris dans le CV généré */
@@ -48,6 +50,7 @@ export const personne = {
 /** Liens externes (pied de page, accueil, contact, données structurées). */
 export const liens: Lien[] = [
   { label: "GitHub", url: "https://github.com/TelphnDev" },
+  { label: "LinkedIn", url: "https://www.linkedin.com/in/mathieu-simon-17262a389/" },
 ];
 
 /**
@@ -57,10 +60,9 @@ export const liens: Lien[] = [
  */
 export const presentation = {
   accroche:
-    "Je vis à Colmar, j’ai un bac pro Systèmes Numériques et je code surtout des applications web en PHP et MySQL. Mes travaux pratiques sont publiés sur GitHub, avec leur code commenté.",
+    "Je suis en deuxième année de BTS SIO, option SLAM, à Colmar, après un bac pro Systèmes Numériques. Je code surtout des applications web en PHP et MySQL, et mes TP sont publiés sur GitHub avec leur code commenté.",
   paragraphes: [
-    "L’informatique m’intéresse depuis l’enfance, et j’ai choisi toutes mes formations en fonction.",
-    "Mon bac pro Systèmes Numériques (SN) m’a donné une base technique sur les systèmes et les équipements numériques. Je suis maintenant en deuxième année de BTS SIO, option SLAM, au lycée Camille Sée à Colmar. Après le BTS, je vise une licence professionnelle en alternance.",
+    "J’ai choisi mes formations pour faire de l’informatique. Mon bac pro Systèmes Numériques (SN) m’a donné une base technique sur les systèmes, les équipements numériques et les réseaux. Je suis maintenant en deuxième année de BTS SIO, option SLAM, au lycée Camille Sée à Colmar. Après le BTS, je vise une licence professionnelle en alternance.",
     "C’est le développement qui m’attire le plus. Mes travaux pratiques sont sur GitHub : deux applications web en PHP et MySQL, un modèle de base de données et des exercices Python, dans un dépôt où j’explique mes corrections aux camarades qui en ont besoin. Je commente beaucoup mon code, pour m’y retrouver plus tard et pour que d’autres puissent le relire.",
     "En juin 2026, j’ai fait mon stage de première année chez Alsace Up’ Intérim : le site WordPress de l’antenne de Colmar, puis un complément Excel en C#.",
     "J’ai construit ce portfolio moi-même, avec Astro, TypeScript et SCSS.",
@@ -68,16 +70,26 @@ export const presentation = {
   ],
 };
 
-/** Menu principal (ordre d'affichage). Le nom en haut à gauche renvoie à l'accueil. */
+/** Sous-pages de « À propos », dans l'ordre de leur menu (pastilles sous le titre). */
+export const sousPagesAPropos: (LienNavigation & { resume: string })[] = [
+  { label: "Présentation", href: "/a_propos/", resume: "Qui je suis, ma formation et ce qui m’attire dans l’informatique." },
+  { label: "Parcours", href: "/a_propos/parcours/", resume: "Mes formations, mon stage de BTS et la suite que je vise, de la plus récente à la plus ancienne." },
+  { label: "En dehors des cours", href: "/a_propos/engagements/", resume: "Mes engagements de jeune citoyen, les langues que je parle et mes centres d’intérêt." },
+  { label: "Ce portfolio", href: "/a_propos/portfolio/", resume: "Comment j’ai construit ce site : Astro, TypeScript, SCSS, tests automatiques et mise en ligne." },
+];
+
+/**
+ * Menu principal (ordre d'affichage). Le nom en haut à gauche renvoie à l'accueil,
+ * le plan du site en pied de page ajoute « Accueil ».
+ */
 export const navigation: LienNavigation[] = [
-  { label: "Accueil", href: "/" },
   { label: "À propos", href: "/a_propos/" },
-  { label: "CV", href: "/cv/" },
-  { label: "Stages", href: "/stage/" },
   { label: "Projets", href: "/projets/" },
+  { label: "Stages", href: "/stage/" },
   { label: "Compétences", href: "/competences/" },
   { label: "Veille", href: "/veille/" },
   { label: "Contact", href: "/contact/" },
+  { label: "CV", href: "/cv/", bouton: true },
 ];
 
 /**
@@ -90,8 +102,6 @@ export const cv = {
   nomTelechargement: "CV-Mathieu-SIMON.pdf",
   /** Titre sous le nom, dans le CV généré (et intitulé dans les données structurées) */
   titre: "Étudiant en BTS SIO option SLAM",
-  /** Situation actuelle, affichée sur l'accueil */
-  situation: "2e année de BTS SIO, option SLAM, en formation initiale",
   /** Ce que je cherche, affiché en tête du CV généré (liste vide = rien) */
   recherche: ["Alternance pour une licence professionnelle, après le BTS"],
 };
@@ -106,7 +116,7 @@ export const seo = {
   /** Modèle de titre : %s est remplacé par le titre de la page */
   modeleTitre: "%s | Mathieu SIMON",
   description:
-    "Portfolio de Mathieu SIMON, à Colmar : bac pro Systèmes Numériques, applications web en PHP et MySQL, une application C# et des exercices Python.",
+    "Portfolio de Mathieu SIMON, en BTS SIO option SLAM à Colmar : applications web PHP et MySQL, mobile avec Ionic, bases de données, réseaux et cybersécurité.",
   /** Image de partage (1200 × 630) placée dans public/ */
   image: "/og.png",
   imageAlt: "Mathieu SIMON, développement web et systèmes numériques, Colmar",

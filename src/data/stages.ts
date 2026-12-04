@@ -30,16 +30,24 @@ export interface StageInfos {
   brouillon?: boolean;
   /** Rapport, attestation… (PDF dans public/) */
   documents?: { label: string; href: string }[];
+  /**
+   * Points affichés sous le stage dans le CV généré, 3 au plus (facultatif).
+   * Sans eux : les titres <h3> des missions. Une phrase avec le verbe et l'outil vaut mieux qu'un mot.
+   */
+  pointsCv?: string[];
 }
 
-export interface Stage extends Omit<Required<StageInfos>, "site" | "debut" | "fin"> {
+export interface Stage extends Omit<Required<StageInfos>, "site" | "debut" | "fin" | "pointsCv"> {
   site?: string;
+  pointsCv?: string[];
   id: string;
   url: string;
   debut: Date;
   fin: Date;
   /** Titres des missions (les <h3> sous « Missions… ») */
   missions: string[];
+  /** Ce que la page Stages et le CV affichent : `pointsCv` s'il est écrit, sinon les missions (3 au plus) */
+  points: string[];
   Contenu: AstroComponentFactory;
 }
 
@@ -67,6 +75,7 @@ const tous: Stage[] = Object.entries(fichiers).map(([chemin, module]) => {
   const debut = new Date(i.debut);
   const fin = new Date(i.fin);
   if (isNaN(+debut) || isNaN(+fin)) throw new Error(`${chemin} : dates au format AAAA-MM-JJ attendues`);
+  const missions = lireMissions(sources[chemin] ?? "");
   return {
     technologies: [],
     brouillon: false,
@@ -76,7 +85,8 @@ const tous: Stage[] = Object.entries(fichiers).map(([chemin, module]) => {
     fin,
     id,
     url: `/stages/${id}/`,
-    missions: lireMissions(sources[chemin] ?? ""),
+    missions,
+    points: (i.pointsCv?.length ? i.pointsCv : missions).slice(0, 3),
     Contenu: module.default,
   };
 });
