@@ -44,7 +44,7 @@ const projetsTries = [...projets].sort((a, b) => b.date.getTime() - a.date.getTi
           <td>{dateProjet(p)}<span class="muted petit bloc">précision : {p.precision}</span></td>
           <td>{p.categorie}</td>
           <td><a href="/docs/score/">{p.score}</a></td>
-          <td>{[projetsEnAvant.includes(p) && "accueil", p.accueil && `forcé : ${p.accueil}`, p.cadre === "personnel" && "personnel", p.type === "exercices" && "exercices", p.brouillon && "brouillon"].filter(Boolean).join(", ") || "–"}</td>
+          <td>{[projetsEnAvant.includes(p) && "accueil", p.accueil && `forcé : ${p.accueil}`, p.cadre !== "etudiant" && p.cadre, p.enCours && "en cours", p.type === "exercices" && "exercices", p.brouillon && "brouillon"].filter(Boolean).join(", ") || "–"}</td>
         </tr>
       ))}
     </tbody>

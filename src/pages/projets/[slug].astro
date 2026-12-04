@@ -13,7 +13,7 @@ import PdfViewer from "../../components/PdfViewer.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import ExplorateurCode from "../../components/ExplorateurCode.astro";
 import { chargerCode } from "../../data/code";
-import { projets, dateProjet, schemaProjet, type Projet } from "../../data/projets";
+import { projets, dateProjet, schemaProjet, cadres, type Projet } from "../../data/projets";
 import { descriptionCourte } from "../../utils";
 import { personne } from "../../data/site";
 
@@ -55,12 +55,16 @@ const schema = [schemaProjet(projet, Astro.site)];
 >
   <Fiche
     parent={{ name: "Projets", path: "/projets/" }}
-    eyebrow={projet.cadre === "personnel" ? "Projet personnel" : projet.type === "exercices" ? "Série d’exercices" : projet.categorie}
+    eyebrow={projet.type === "exercices" ? "Série d’exercices" : projet.categorie}
+    badges={[
+      ...(projet.enCours ? [{ texte: "En cours", classe: "cours", href: "/projets/?etat=en-cours", titre: "Voir les projets en cours" }] : []),
+      { texte: cadres[projet.cadre].long, classe: projet.cadre, href: `/projets/?cadre=${projet.cadre}`, titre: `Voir tous les projets « ${cadres[projet.cadre].court} »` },
+    ]}
     titre={projet.titre}
     intro={projet.resume}
     sommaire={sommaire}
     faits={[
-      { label: "Cadre", valeur: projet.cadre === "personnel" ? "Projet personnel" : "Scolaire (BTS SIO)" },
+      { label: "Cadre", valeur: cadres[projet.cadre].detail + (projet.enCours ? ", en cours" : "") },
       { label: "Contexte", valeur: projet.contexte },
       { label: projet.debut ? "Période" : "Date", valeur: dateProjet(projet) },
       { label: "Catégorie", valeur: projet.categorie },

@@ -22,10 +22,11 @@ src/
 │   ├── stages.ts         lecture et tri des fichiers stage, calcul des dates
 │   ├── veille.ts         tous les textes de la veille technologique
 │   ├── competences.ts    les compétences par groupe
-│   └── parcours.ts       la chronologie (page À propos)
+│   └── parcours.ts       la chronologie (page À propos › Parcours)
 ├── pages/                une page = un fichier = une adresse
 │   ├── index.astro       /             accueil
-│   ├── a_propos.astro    /a_propos/    présentation + chronologie
+│   ├── a_propos/         /a_propos/…   présentation, parcours, engagements, ce portfolio
+│   │                     (menu des sous-pages : sousPagesAPropos dans site.ts)
 │   ├── cv.astro          /cv/          CV (public/cv.pdf dans le lecteur PDF)
 │   ├── stage.astro       /stage/       liste des stages
 │   ├── stages/[slug].astro  /stages/<fichier>/   apparence de TOUTES les fiches stage

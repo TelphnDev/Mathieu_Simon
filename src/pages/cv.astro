@@ -11,10 +11,14 @@ import PageHeader from "../components/PageHeader.astro";
 import PdfViewer from "../components/PdfViewer.astro";
 import CvDocument from "../components/CvDocument.astro";
 import { cv, personne } from "../data/site";
-import { cvGenere, cvSite, fichierCvGenere } from "../data/cv";
+import { cvGenere, cvSite, cadresCv, fichierCvGenere } from "../data/cv";
+import { cadres } from "../data/projets";
 
 // Le PDF du CV généré n'existe qu'après le build : en dev, le bouton ouvre l'impression
 const pdf = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichier;
+// Lien vers les projets du même type que ceux du CV (filtre de la page Projets)
+const lienProjets = cadresCv.length === 1 ? `/projets/?cadre=${cadresCv[0]}` : "/projets/";
+const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadresCv[0]].court} »` : "Tous mes projets";
 ---
 
 <Layout
@@ -64,6 +68,7 @@ const pdf = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichi
           </button>
         )
       }
+      {cvGenere && <a class="link-arrow" href={lienProjets}>{texteProjets}</a>}
     </div>
   </PageHeader>
 

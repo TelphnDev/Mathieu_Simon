@@ -1,13 +1,14 @@
 /**
  * COMPÉTENCES
  * Pas de pourcentage ni de niveau : chaque compétence dit ce que j'en ai fait,
- * et la page Compétences ajoute toute seule les liens vers les projets qui
+ * et la page Compétences ajoute toute seule les liens vers les stages et les projets qui
  * l'utilisent (ceux dont la liste `technologies` contient son nom).
  *
  * Pour en ajouter une : une ligne { nom, contexte } dans le groupe voulu.
  * Si le nom diffère de celui écrit dans les projets, indiquez-le dans `techno`.
  */
 import { projets, type Projet } from "./projets";
+import { stages } from "./stages";
 
 export interface Competence {
   nom: string;
@@ -51,7 +52,7 @@ export const competences: GroupeCompetences[] = [
     titre: "Bases de données",
     description: "De la conception du modèle aux requêtes.",
     elements: [
-      { nom: "SQL", techno: ["SQL", "MySQL"], contexte: "Requêtes de lecture, d’agrégation (GROUP BY, COUNT) et d’insertion" },
+      { nom: "SQL", contexte: "Requêtes de lecture, d’agrégation (GROUP BY, COUNT) et d’insertion" },
       { nom: "MySQL", contexte: "Bases des applications web, réutilisées par l’application C#" },
       { nom: "PDO", contexte: "Connexion de PHP à la base, requêtes préparées contre l’injection SQL" },
       { nom: "Modélisation (MCD, MLD)", techno: ["MCD", "MLD"], contexte: "Modèles construits à partir d’un cahier des charges, rétroconception" },
@@ -65,6 +66,7 @@ export const competences: GroupeCompetences[] = [
       { nom: "Programmation objet", techno: "POO", contexte: "Classes, constructeurs et accesseurs en JavaScript, Java, TypeScript et PHP" },
       { nom: "Java", contexte: "Jeu en 2D à partir d’images fournies" },
       { nom: "Python", contexte: "Conditions, boucles, listes, dictionnaires, fonctions" },
+      { nom: "PowerShell", contexte: "Script pour automatiser la configuration des postes de travail" },
     ],
   },
   {
@@ -97,10 +99,24 @@ export const competences: GroupeCompetences[] = [
       { nom: "Astro, TypeScript, SCSS", contexte: "Technologies de ce portfolio" },
     ],
   },
+  {
+    titre: "Hardware",
+    description: "Montage, réparation et diagnostic de postes de travail.",
+    elements: [
+      { nom: "Montage et réparation", contexte: "Assemblage d’ordinateurs Desktop, remplacement de composants défectueux" },
+      { nom: "Diagnostic", contexte: "Tests de composants, recherche de panne, remplacement ou réparation" },
+    ],
+  }
 ];
 
+const noms = (c: Competence) => [c.techno ?? c.nom].flat().map((x) => x.toLowerCase());
+const utilise = (c: Competence, technologies: string[]) => technologies.some((t) => noms(c).includes(t.toLowerCase()));
+
 /** Projets dont la liste `technologies` contient cette compétence */
-export const projetsDe = (c: Competence): Projet[] => {
-  const cherche = [c.techno ?? c.nom].flat().map((x) => x.toLowerCase());
-  return projets.filter((p) => p.technologies.some((t) => cherche.includes(t.toLowerCase())));
-};
+export const projetsDe = (c: Competence): Projet[] => projets.filter((p) => utilise(c, p.technologies));
+
+/** Ce qui prouve une compétence : les stages d'abord (expérience en entreprise), puis les projets */
+export const preuvesDe = (c: Competence) => [
+  ...stages.filter((s) => utilise(c, s.technologies)).map((s) => ({ titre: s.entreprise, url: s.url, stage: true })),
+  ...projetsDe(c).map((p) => ({ titre: p.titre, url: p.url, stage: false })),
+];

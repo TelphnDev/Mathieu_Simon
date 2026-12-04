@@ -1,5 +1,5 @@
 ---
-import { competences, projetsDe } from "../../data/competences";
+import { competences, preuvesDe } from "../../data/competences";
 import { lienFichier, type PageDoc } from "../docs-lecture";
 
 export const page: PageDoc = {
@@ -21,7 +21,7 @@ export const page: PageDoc = {
             <tr>
               <th scope="row">{e.nom}</th>
               <td><code>{[e.techno ?? e.nom].flat().join(", ")}</code></td>
-              <td>{projetsDe(e).map((p) => p.titre).join(", ") || <span class="manque">aucun</span>}</td>
+              <td>{preuvesDe(e).map((p) => (p.stage ? `stage ${p.titre}` : p.titre)).join(", ") || <span class="manque">aucun</span>}</td>
             </tr>
           ))}
         </tbody>

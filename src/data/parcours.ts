@@ -55,5 +55,6 @@ export const parcours: EtapeParcours[] = [
     lieu: "Lycée Charles Pointet",
     description:
       "Option Réseaux informatiques et systèmes communicants (RISC) : formation technique sur les systèmes, les équipements numériques et les réseaux.",
+    lien: { label: "Voir le lycée", href: "https://lycee-charlespointet-thann.fr/" },
   },
 ];

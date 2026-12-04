@@ -1,22 +1,27 @@
 ---
-/** Page Compétences : chaque compétence de src/data/competences.ts avec les projets qui l'utilisent. */
+/**
+ * Page Compétences : chaque compétence de src/data/competences.ts avec les stages et projets qui l'utilisent.
+ * Au-delà de VISIBLES preuves, les suivantes sont repliées (« + 3 autres ») pour garder des lignes courtes.
+ */
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Section from "../components/Section.astro";
-import { competences, projetsDe } from "../data/competences";
+import { competences, preuvesDe } from "../data/competences";
 import { slugify } from "../utils";
+
+const VISIBLES = 4;
 ---
 
 <Layout
   title="Compétences techniques"
-  description="PHP, SQL, Ionic et Angular, C#, réseaux, cybersécurité : chaque compétence de Mathieu SIMON est reliée aux projets où il l’a utilisée."
+  description="PHP, SQL, Ionic et Angular, C#, réseaux, cybersécurité : chaque compétence de Mathieu SIMON est reliée aux stages et projets où il l’a utilisée."
   breadcrumb={[{ name: "Compétences", path: "/competences/" }]}
 >
   <PageHeader
     eyebrow="Savoir-faire"
     title="Compétences"
     accent="techniques"
-    intro="Pour chaque technologie : ce que j’en ai fait, et les projets où vous pouvez le vérifier."
+    intro="Pour chaque technologie : ce que j’en ai fait, et les stages ou projets où vous pouvez le vérifier."
   />
 
   {
@@ -29,13 +34,37 @@ import { slugify } from "../utils";
               <dt>{e.nom}</dt>
               <dd>
                 <p>{e.contexte}</p>
-                {projetsDe(e).length > 0 && (
-                  <ul class="proofs" aria-label={`Projets où j’ai utilisé ${e.nom}`}>
-                    {projetsDe(e).map((p) => (
-                      <li><a class="proof" href={p.url}>{p.titre}</a></li>
-                    ))}
-                  </ul>
-                )}
+                {(() => {
+                  const preuves = preuvesDe(e);
+                  if (!preuves.length) return null;
+                  const pastille = (p: (typeof preuves)[number]) => (
+                    <li>
+                      <a class:list={["proof", { "proof--stage": p.stage }]} href={p.url}>
+                        {p.stage && <span class="proof__type">Stage</span>}
+                        {p.titre}
+                      </a>
+                    </li>
+                  );
+                  const reste = preuves.slice(VISIBLES);
+                  return (
+                    <div class="proofs-bloc">
+                      <ul class="proofs" aria-label={`Stages et projets où j’ai utilisé ${e.nom}`}>
+                        {preuves.slice(0, VISIBLES).map(pastille)}
+                      </ul>
+                      {reste.length > 0 && (
+                        <details class="proofs-plus">
+                          <summary>
+                            <span class="proofs-plus__ouvrir">+ {reste.length} autre{reste.length > 1 ? "s" : ""}</span>
+                            <span class="proofs-plus__fermer">Moins</span>
+                          </summary>
+                          <ul class="proofs" aria-label={`Autres projets où j’ai utilisé ${e.nom}`}>
+                            {reste.map(pastille)}
+                          </ul>
+                        </details>
+                      )}
+                    </div>
+                  );
+                })()}
               </dd>
             </div>
           ))}
@@ -79,19 +108,73 @@ import { slugify } from "../utils";
     }
   }
 
-  // Projets qui prouvent la compétence : pastilles cliquables
+  // Stages et projets qui prouvent la compétence : pastilles cliquables, sur la même ligne
+  // que le bouton « + n autres » quand il y a de la place
+  .proofs-bloc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+  }
+
   .proofs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-top: var(--space-1);
     padding: 0;
     list-style: none;
+  }
+
+  .proofs-plus {
+    display: contents;
+
+    summary {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2rem;
+      padding: 0 var(--space-3);
+      border: var(--rule-width) dashed var(--rule-strong);
+      border-radius: var(--radius-pill);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover {
+        border-color: var(--accent);
+        color: var(--ink);
+      }
+    }
+
+    .proofs-plus__fermer {
+      display: none;
+    }
+
+    &[open] {
+      .proofs-plus__ouvrir {
+        display: none;
+      }
+
+      .proofs-plus__fermer {
+        display: inline;
+      }
+
+      summary {
+        order: 2;
+      }
+    }
   }
 
   .proof {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: 2rem;
     padding: 0 var(--space-3);
     border: var(--rule-width) solid var(--rule);
@@ -109,5 +192,19 @@ import { slugify } from "../utils";
       border-color: var(--accent);
       background: var(--accent-soft);
     }
+
+    // Stage : expérience en entreprise, mise en avant
+    &--stage {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+      padding-left: var(--space-1);
+    }
+  }
+
+  .proof__type {
+    padding: 0.05em 0.5em;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.85em;
   }
 </style>

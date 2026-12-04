@@ -1,0 +1,108 @@
+---
+/**
+ * À propos › En dehors des cours : engagements, langues et centres d'intérêt.
+ * Les listes viennent de `personne` (src/data/site.ts), les mêmes que dans le CV généré.
+ */
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Section from "../../components/Section.astro";
+import { personne, sousPagesAPropos } from "../../data/site";
+
+// « Conseil des jeunes de la CEA (2025) » → titre + année affichée à part
+const separer = (texte: string) => {
+  const m = texte.match(/^(.*?)\s*\((\d{4})\)$/);
+  return m ? { titre: m[1], annee: m[2] } : { titre: texte, annee: "" };
+};
+---
+
+<Layout
+  title="En dehors des cours : engagements et centres d’intérêt"
+  description="Mathieu SIMON hors de l’informatique : conseil municipal des jeunes de Habsheim, conseil des jeunes de la CEA, musculation, powerlifting et diététique."
+  breadcrumb={[
+    { name: "À propos", path: "/a_propos/" },
+    { name: "En dehors des cours", path: "/a_propos/engagements/" },
+  ]}
+>
+  <PageHeader
+    eyebrow="À propos"
+    title="En dehors"
+    accent="des cours"
+    intro="Ce que je fais quand je ne code pas : mes engagements, les langues que je parle et ce qui m’occupe le reste du temps."
+  >
+    <nav class="nav-ancres" aria-label="Pages À propos">
+      <ul>
+        {sousPagesAPropos.map((s) => <li><a href={s.href} aria-current={s.href === "/a_propos/engagements/" ? "page" : undefined}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+  </PageHeader>
+
+  {
+    personne.engagements.length > 0 && (
+      <Section title="Engagements" id="engagements">
+        <ol class="liste">
+          {personne.engagements.map(separer).map((e) => (
+            <li class="liste__item">
+              <span class="liste__annee">{e.annee}</span>
+              <span class="liste__titre">{e.titre}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    )
+  }
+
+  {
+    personne.langues.length > 0 && (
+      <Section title="Langues" id="langues">
+        <ul class="chip-list">
+          {personne.langues.map((l) => <li class="chip">{l}</li>)}
+        </ul>
+      </Section>
+    )
+  }
+
+  {
+    personne.interets.length > 0 && (
+      <Section title="Centres d’intérêt" id="interets">
+        <ul class="chip-list">
+          {personne.interets.map((i) => <li class="chip">{i}</li>)}
+        </ul>
+      </Section>
+    )
+  }
+</Layout>
+
+<style lang="scss">
+  @use "../../styles/breakpoints" as *;
+
+  .liste {
+    padding: 0;
+    list-style: none;
+  }
+
+  .liste__item {
+    display: grid;
+    gap: var(--space-1) var(--column-gap);
+    padding-block: var(--space-3);
+    border-bottom: var(--rule-width) solid var(--rule);
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    @media (min-width: $bp-sm) {
+      grid-template-columns: var(--col-date) minmax(0, 1fr);
+    }
+  }
+
+  .liste__annee {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .liste__titre {
+    font-size: var(--text-md);
+    font-weight: 500;
+  }
+</style>

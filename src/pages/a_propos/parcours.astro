@@ -1,36 +1,34 @@
 ---
-/** Page À propos : présentation (src/data/site.ts) et chronologie du parcours (src/data/parcours.ts). */
-import Layout from "../layouts/Layout.astro";
-import PageHeader from "../components/PageHeader.astro";
-import Section from "../components/Section.astro";
-import { personne, presentation } from "../data/site";
-import { parcours } from "../data/parcours";
-import { idPersonne } from "../utils";
+/** À propos › Parcours : chronologie des formations et expériences (src/data/parcours.ts). */
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Section from "../../components/Section.astro";
+import { sousPagesAPropos } from "../../data/site";
+import { parcours } from "../../data/parcours";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
-
-// Indique aux moteurs et aux agents IA que cette page présente une personne
-const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.site) }, inLanguage: "fr" }];
 ---
 
 <Layout
-  title="À propos : parcours et formation"
-  description="Mathieu SIMON, à Colmar : un bac pro Systèmes Numériques, un BTS SIO, un stage chez Alsace Up’ Intérim et des projets web en PHP et MySQL."
-  breadcrumb={[{ name: "À propos", path: "/a_propos/" }]}
-  schema={schema}
+  title="Parcours : bac pro SN, BTS SIO et stages"
+  description="Le parcours de Mathieu SIMON : bac pro Systèmes Numériques, BTS SIO option SLAM à Colmar, stage chez Alsace Up’ Intérim, puis une licence pro en alternance."
+  breadcrumb={[
+    { name: "À propos", path: "/a_propos/" },
+    { name: "Parcours", path: "/a_propos/parcours/" },
+  ]}
 >
   <PageHeader
-    eyebrow="Présentation"
-    title="À propos"
-    accent="de moi"
-    intro={`Je vis à ${personne.ville} (${personne.region}) et j’ai un ${personne.diplome.replace(/^Bac/, "bac")}.`}
-  />
-
-  <Section title="Présentation" id="presentation">
-    <div class="prose story">
-      {presentation.paragraphes.map((p) => <p>{p}</p>)}
-    </div>
-  </Section>
+    eyebrow="À propos"
+    title="Mon"
+    accent="parcours"
+    intro="Du bac pro Systèmes Numériques au BTS SIO, et la suite que je vise. De l’étape la plus récente à la plus ancienne."
+  >
+    <nav class="nav-ancres" aria-label="Pages À propos">
+      <ul>
+        {sousPagesAPropos.map((s) => <li><a href={s.href} aria-current={s.href === Astro.url.pathname ? "page" : undefined}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+  </PageHeader>
 
   <Section title="Chronologie" id="chronologie">
     <ol class="timeline">
@@ -63,21 +61,7 @@ const schema = [{ "@type": "ProfilePage", mainEntity: { "@id": idPersonne(Astro.
 </Layout>
 
 <style lang="scss">
-  @use "../styles/breakpoints" as *;
-
-  .story {
-    font-size: var(--text-md);
-    line-height: 1.55;
-    letter-spacing: -0.005em;
-
-    p:first-child {
-      color: var(--ink);
-    }
-
-    p + p {
-      color: var(--ink-muted);
-    }
-  }
+  @use "../../styles/breakpoints" as *;
 
   .timeline {
     padding: 0;

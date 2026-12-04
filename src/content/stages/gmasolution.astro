@@ -6,6 +6,7 @@
   des missions de la page Stages.
 */
 import type { StageInfos } from "../../data/stages";
+import Terme from "../../components/Terme.astro";
 
 export const infos: StageInfos = {
   entreprise: "GMA Solutions",
@@ -14,24 +15,34 @@ export const infos: StageInfos = {
   debut: "2025-05-26", // AAAA-MM-JJ
   fin: "2025-06-27",
   resume: "J'ai effetuer des missions de dévelloppement de maintenance d'infrastructure et de réseau.",
-  technologies: ["Réseau", "Windows"], // facultatif
+  technologies: ["Réseau", "Windows", "PowerShell", "Montage et réparation", "Diagnostic"], // facultatif
   site: "https://www.gmasolutions.fr/", // facultatif : site de l'entreprise
-  brouillon: true, // facultatif : true = visible seulement avec npm run dev
   // documents: [{ label: "Rapport de stage", href: "/rapport.pdf" }], // facultatif : PDF dans public/
 };
 ---
 
 <h2>L’entreprise</h2>
-<p>Présentation de l’entreprise et du service.</p>
+<p>GMA Solutions est une entreprise spécialisée dans la fourniture de services informatiques et de conseil.</p>
 
 <h2>Missions réalisées</h2>
 
-<h3>Première mission</h3>
-<p>Ce que j’ai fait.</p>
+<h3>Powerhell</h3>
+<p>J'ai réalisé un sript <Terme>powershell</Terme> pour automatiser détecter quelle postes support la migration vers windows 11 a deployer sur leur outils pour controler les infrastructures des entrerpises a distance.</p>
 
-<h3>Deuxième mission</h3>
+<h3>Hardware</h3>
 <ul>
-  <li>un point ;</li>
-  <li>un autre point.</li>
+  <li>J'ai effetué le montage d'ordinateurs type Desktop</li>
+  <li>J'ai effectué des réparations de postes et diagnostique</li>
+</ul>
+
+<h2>Organisation</h2>
+<ul>
+  <li>J'étais sur place chaque jour</li>
+  <li>Un compte rendu est fais le lundi et jeudi, déposé sur Moodle ;</li>
+  <li>Un compte rendu a était déposé sur Moodle ;</li>
+
+  <li>
+    compétences du bloc 1 travaillées : patrimoine informatique (powershell), incidents (diagnostic etréparation), présence en ligne de l’organisation, travail en mode projet et mise à disposition d’un service.
+  </li>
 </ul>
 

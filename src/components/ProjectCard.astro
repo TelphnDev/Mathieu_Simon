@@ -7,7 +7,7 @@
 import { Image } from "astro:assets";
 import TechList from "./TechList.astro";
 import ExternalLink from "./ExternalLink.astro";
-import { dateProjet, dateIso, type Projet } from "../data/projets";
+import { dateProjet, dateIso, cadres, type Projet } from "../data/projets";
 
 interface Props {
   /** Un projet de la liste `projets` (src/data/projets.ts) */
@@ -27,7 +27,7 @@ const cover = projet.images[0];
 const initiale = projet.titre.charAt(0);
 ---
 
-<article class="project reveal" id={projet.id} aria-labelledby={titleId}>
+<article class="project reveal" id={projet.id} aria-labelledby={titleId} data-cadre={projet.cadre} data-en-cours={projet.enCours || undefined}>
   <div class="project__media" aria-hidden="true">
     {
       cover ? (
@@ -54,10 +54,13 @@ const initiale = projet.titre.charAt(0);
       <span>{projet.categorie}</span>
       <span aria-hidden="true">·</span>
       <time datetime={dateIso(projet.date, projet.precision)}>{dateProjet(projet, true)}</time>
-      {projet.cadre === "personnel" && <span class="project__kind project__kind--perso">Projet personnel</span>}
-      {projet.type === "exercices" && <span class="project__kind">Série d’exercices</span>}
-      {projet.brouillon && <span class="project__kind">Brouillon</span>}
       {score && <span class="project__score">Score {projet.score}</span>}
+    </p>
+    <p class="project__badges">
+      {projet.enCours && <span class="badge badge--cours">En cours</span>}
+      <span class={`badge badge--${projet.cadre}`}>{cadres[projet.cadre].long}</span>
+      {projet.type === "exercices" && <span class="badge badge--exercices">Série d’exercices</span>}
+      {projet.brouillon && <span class="badge badge--exercices">Brouillon</span>}
     </p>
     <Titre class="project__title" id={titleId}>
       <a class="link-quiet project__link" href={href}>{projet.titre}</a>
@@ -210,17 +213,11 @@ const initiale = projet.titre.charAt(0);
     font-variant-numeric: tabular-nums;
   }
 
-  .project__kind {
-    margin-left: var(--space-1);
-    padding: 0.1em 0.6em;
-    border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
-
-    &--perso {
-      background: var(--ink);
-      color: var(--paper-raised);
-    }
+  .project__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: calc(-1 * var(--space-1));
   }
 
   .project__score {

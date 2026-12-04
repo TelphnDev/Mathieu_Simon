@@ -1,14 +1,23 @@
 ---
 /**
  * Page Projets : les projets regroupés par catégorie, avec un raccourci vers chaque catégorie.
+ * Filtres par adresse, utilisables depuis les autres pages :
+ *   /projets/?cadre=etudiant | pro | perso   et   /projets/?etat=en-cours
+ * Sans JavaScript, tous les projets restent affichés.
  */
 import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Section from "../../components/Section.astro";
 import ProjectCard from "../../components/ProjectCard.astro";
-import { projets, projetsParCategorie, schemaProjet } from "../../data/projets";
+import { projets, projetsParCategorie, schemaProjet, cadres, type Cadre } from "../../data/projets";
 import { slugify } from "../../utils";
 import { personne } from "../../data/site";
+
+// Filtres affichés seulement s'ils contiennent au moins un projet
+const filtres = [
+  ...(Object.keys(cadres) as Cadre[]).map((c) => ({ param: "cadre", valeur: c, texte: cadres[c].court, n: projets.filter((p) => p.cadre === c).length })),
+  { param: "etat", valeur: "en-cours", texte: "En cours", n: projets.filter((p) => p.enCours).length },
+].filter((f) => f.n > 0);
 
 // Liste des projets pour les moteurs de recherche
 const schema = [
@@ -34,16 +43,31 @@ const schema = [
     eyebrow={`${projets.length} travaux publiés`}
     title="Projets"
     accent="& travaux pratiques"
-    intro="Mes travaux pratiques, un projet de groupe et un projet personnel, avec leur code source quand il est publié."
+    intro="Mes travaux pratiques, un projet de groupe et mes projets personnels, avec leur code source quand il est publié. Filtrez par cadre ou par catégorie."
   >
+    <nav class="cadres" aria-label="Filtrer les projets">
+      <ul>
+        <li><a href="/projets/" data-filtre="" aria-current="true">Tous <span class="filters__count">{projets.length}</span></a></li>
+        {
+          filtres.map((f) => (
+            <li>
+              <a href={`/projets/?${f.param}=${f.valeur}`} data-filtre={`${f.param}=${f.valeur}`}>
+                {f.texte} <span class="filters__count">{f.n}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="cadres__statut visually-hidden" role="status" data-statut></p>
     <nav class="filters nav-ancres" aria-label="Catégories de projets">
       <ul>
         {
           projetsParCategorie.map((g) => (
             <li>
-              <a href={`#${slugify(g.categorie)}`}>
+              <a href={`#${slugify(g.categorie)}`} data-categorie={slugify(g.categorie)}>
                 {g.categorie}
-                <span class="filters__count">
+                <span class="filters__count" data-compte>
                   {g.items.length}
                   <span class="visually-hidden">{g.items.length > 1 ? " travaux" : " travail"}</span>
                 </span>
@@ -67,6 +91,45 @@ const schema = [
     ))
   }
 </Layout>
+
+<script>
+  // Filtre lu dans l'adresse (?cadre=perso, ?etat=en-cours) : cache les cartes, les sections vides
+  // et met à jour les compteurs des catégories. Les liens restent de vrais liens (partageables).
+  const params = new URLSearchParams(location.search);
+  const cadre = params.get("cadre");
+  const enCours = params.get("etat") === "en-cours";
+  const actif = cadre ? `cadre=${cadre}` : enCours ? "etat=en-cours" : "";
+
+  document.querySelectorAll<HTMLAnchorElement>("[data-filtre]").forEach((a) => {
+    if (a.dataset.filtre === actif) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  });
+
+  if (actif) {
+    let total = 0;
+    document.querySelectorAll<HTMLElement>("main section[id]").forEach((section) => {
+      const cartes = [...section.querySelectorAll<HTMLElement>(".project")];
+      if (!cartes.length) return;
+      let visibles = 0;
+      for (const carte of cartes) {
+        const garde = cadre ? carte.dataset.cadre === cadre : carte.hasAttribute("data-en-cours");
+        carte.hidden = !garde;
+        if (garde) visibles++;
+      }
+      section.hidden = visibles === 0;
+      total += visibles;
+      const lien = document.querySelector<HTMLElement>(`[data-categorie="${section.id}"]`);
+      const compte = lien?.querySelector("[data-compte]");
+      if (lien && compte?.firstChild) {
+        lien.parentElement!.hidden = visibles === 0;
+        compte.firstChild.textContent = String(visibles);
+      }
+    });
+    const libelle = document.querySelector(`[data-filtre="${actif}"]`)?.firstChild?.textContent?.trim() ?? "";
+    const statut = document.querySelector("[data-statut]");
+    if (statut) statut.textContent = `${total} projet${total > 1 ? "s" : ""} : ${libelle}`;
+  }
+</script>
 
 <style lang="scss">
   @use "../../styles/breakpoints" as *;
@@ -97,6 +160,47 @@ const schema = [
   @media (max-width: 22.49rem) {
     .filters ul {
       grid-template-columns: 1fr;
+    }
+  }
+
+  // Filtres par cadre : boutons segmentés au-dessus des catégories
+  .cadres ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: var(--space-4);
+    padding: var(--space-1);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--paper-sunken);
+    list-style: none;
+  }
+
+  .cadres a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: 0 var(--space-2) 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &[aria-current] {
+      background: var(--paper-raised);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
     }
   }
 

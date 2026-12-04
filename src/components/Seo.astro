@@ -6,6 +6,7 @@
  */
 import { personne, liens, seo, cv } from "../data/site";
 import { competences } from "../data/competences";
+import { parcours } from "../data/parcours";
 import { idPersonne, lienTelephone } from "../utils";
 
 export interface Props {
@@ -44,6 +45,10 @@ const siteUrl = new URL("/", site).href;
 
 const personId = idPersonne(site);
 
+// Établissements du parcours (« Lycée Camille Sée, Colmar ») : le plus récent est l'actuel
+const ecole = (lieu: string) => ({ "@type": "EducationalOrganization", name: lieu.split(",")[0].trim() });
+const [ecoleActuelle, ...anciennesEcoles] = parcours.filter((e) => !e.objectif && e.lieu?.startsWith("Lycée")).map((e) => ecole(e.lieu!));
+
 // Données structurées communes à toutes les pages
 const graph: Record<string, unknown>[] = [
   {
@@ -67,6 +72,9 @@ const graph: Record<string, unknown>[] = [
       name: personne.diplome,
       credentialCategory: "Baccalauréat professionnel",
     },
+    ...(ecoleActuelle ? { affiliation: ecoleActuelle } : {}),
+    ...(anciennesEcoles.length ? { alumniOf: anciennesEcoles } : {}),
+    knowsLanguage: ["fr", ...personne.langues.map((l) => l.replace(/\s*\(.*\)$/, ""))],
     sameAs: liens.map((l) => l.url),
     ...(personne.email ? { email: `mailto:${personne.email}` } : {}),
     ...(personne.telephone ? { telephone: lienTelephone(personne.telephone).slice(4) } : {}),
@@ -112,6 +120,7 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={imageUrl} />
+<meta property="og:image:type" content={image.endsWith(".jpg") ? "image/jpeg" : "image/png"} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={imageAlt} />

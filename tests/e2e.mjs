@@ -170,7 +170,7 @@ try {
 
   await test("anciennes adresses des fiches projets et du stage redirigées", async () => {
     const { page, context } = await newPage();
-    for (const [from, to] of [["/projets/casMomi/", "/projets/cas-momi/"], ["/stages/fujimine-it_1/", "/stage/"], ["/parcours/", "/a_propos/"]]) {
+    for (const [from, to] of [["/projets/casMomi/", "/projets/cas-momi/"], ["/stages/fujimine-it_1/", "/stage/"], ["/parcours/", "/a_propos/parcours/"]]) {
       await page.goto(BASE + from);
       await page.waitForURL(BASE + to);
     }

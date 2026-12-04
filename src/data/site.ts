@@ -48,6 +48,7 @@ export const personne = {
 /** Liens externes (pied de page, accueil, contact, données structurées). */
 export const liens: Lien[] = [
   { label: "GitHub", url: "https://github.com/TelphnDev" },
+  { label: "LinkedIn", url: "https://www.linkedin.com/in/mathieu-simon-17262a389/" },
 ];
 
 /**
@@ -67,6 +68,14 @@ export const presentation = {
     "En dehors de l’informatique, je fais de la musculation et du powerlifting, et je m’intéresse à la diététique.",
   ],
 };
+
+/** Sous-pages de « À propos », dans l'ordre de leur menu (pastilles sous le titre). */
+export const sousPagesAPropos: (LienNavigation & { resume: string })[] = [
+  { label: "Présentation", href: "/a_propos/", resume: "Qui je suis, ma formation et ce qui m’attire dans l’informatique." },
+  { label: "Parcours", href: "/a_propos/parcours/", resume: "Mes formations, mon stage et la suite que je vise, de la plus récente à la plus ancienne." },
+  { label: "En dehors des cours", href: "/a_propos/engagements/", resume: "Mes engagements de jeune citoyen, les langues que je parle et mes centres d’intérêt." },
+  { label: "Ce portfolio", href: "/a_propos/portfolio/", resume: "Comment j’ai construit ce site : Astro, TypeScript, SCSS, tests automatiques et mise en ligne." },
+];
 
 /** Menu principal (ordre d'affichage). Le nom en haut à gauche renvoie à l'accueil. */
 export const navigation: LienNavigation[] = [
@@ -106,7 +115,7 @@ export const seo = {
   /** Modèle de titre : %s est remplacé par le titre de la page */
   modeleTitre: "%s | Mathieu SIMON",
   description:
-    "Portfolio de Mathieu SIMON, à Colmar : bac pro Systèmes Numériques, applications web en PHP et MySQL, une application C# et des exercices Python.",
+    "Portfolio de Mathieu SIMON, en BTS SIO option SLAM à Colmar : applications web PHP et MySQL, mobile avec Ionic, bases de données, réseaux et cybersécurité.",
   /** Image de partage (1200 × 630) placée dans public/ */
   image: "/og.png",
   imageAlt: "Mathieu SIMON, développement web et systèmes numériques, Colmar",

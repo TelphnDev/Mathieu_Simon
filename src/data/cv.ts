@@ -3,7 +3,7 @@
  *
  * Le CV est construit à partir de ce qui est déjà écrit sur le site :
  * site.ts (identité, accroche, recherche, langues, intérêts, engagements), parcours.ts (formations),
- * les fichiers stages (missions et outils), les 2 premiers projets choisis de l'accueil
+ * les fichiers stages (missions et outils), les 2 meilleurs projets des cadres choisis
  * (contexte, technologies, points clés) et competences.ts.
  * Les stages qui n'ont pas encore de fiche publiée sont dans `stagesSansFiche` plus bas.
  * Ajouter un stage ou un projet met donc le CV à jour tout seul (les brouillons n'y sont jamais).
@@ -11,13 +11,15 @@
  * Le choix est enregistré dans cv.json par l'éditeur (npm run dev, puis /cv/editeur/) :
  * - "genere" : la page /cv/ affiche ce CV, imprimable en PDF ;
  * - "pdf"    : proposition refusée, la page /cv/ affiche public/cv.pdf comme avant.
+ * `cadres` (cv.json) choisit les projets du CV : ["etudiant", "pro", "perso"] par défaut,
+ * ["perso"] pour ne montrer que les projets personnels, etc. (cases à cocher dans l'éditeur).
  * Tant que `contenu` vaut null, le CV suit les pages. Dès qu'il est modifié dans
  * l'éditeur, la version modifiée est gardée telle quelle dans cv.json.
  */
 import { personne, liens, presentation, cv } from "./site";
 import { parcours } from "./parcours";
 import { stages, mois, duree } from "./stages";
-import { projetsEnAvant, type Projet } from "./projets";
+import { projetsParScore, cadres, type Cadre, type Projet } from "./projets";
 import { competences } from "./competences";
 import enregistre from "./cv.json";
 
@@ -56,7 +58,19 @@ export interface CvEnregistre {
   contenu: CvDonnees | null;
   /** Empreinte de la proposition automatique au moment de l'enregistrement */
   empreinte: string | null;
+  /** Cadres des projets repris dans le CV (tous si absent) */
+  cadres?: Cadre[];
 }
+
+export const cvEnregistre = enregistre as CvEnregistre;
+
+/** Cadres retenus pour le CV, dans l'ordre de `cadres` (projets.ts) */
+export const cadresCv = (Object.keys(cadres) as Cadre[]).filter((c) => !cvEnregistre.cadres || cvEnregistre.cadres.includes(c));
+
+/** Projets du CV : épinglés puis meilleurs scores (comme l'accueil), limités aux cadres choisis */
+const projetsCv = [...projetsParScore.filter((p) => p.accueil === "toujours"), ...projetsParScore.filter((p) => !p.accueil)].filter(
+  (p) => !p.brouillon && cadresCv.includes(p.cadre),
+);
 
 const sansProtocole = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
@@ -160,13 +174,12 @@ export const cvAuto: CvDonnees = {
     {
       titre: "Projets",
       colonne: "principale",
-      entrees: projetsEnAvant
-        .filter((p) => !p.brouillon)
+      entrees: projetsCv
         .slice(0, 2)
         .map((p) =>
           entree({
             titre: p.titre,
-            sousTitre: `${p.cadre === "personnel" ? "Projet personnel" : p.contexte} · ${p.technologies.slice(0, 5).join(", ")}`,
+            sousTitre: `${p.cadre === "etudiant" ? p.contexte : cadres[p.cadre].long} · ${p.technologies.slice(0, 5).join(", ")}`,
             periode: String(p.date.getUTCFullYear()),
             texte: p.resume,
             points: pointsProjet(p),
@@ -190,8 +203,6 @@ export function empreinte(d: CvDonnees) {
   for (const c of JSON.stringify(d)) h = ((h << 5) + h + c.charCodeAt(0)) | 0;
   return (h >>> 0).toString(36);
 }
-
-export const cvEnregistre = enregistre as CvEnregistre;
 
 /** Le CV affiché sur le site : la version modifiée si elle existe, sinon la proposition. */
 export const cvSite: CvDonnees = cvEnregistre.contenu ? { ...cvEnregistre.contenu, recherche: cvEnregistre.contenu.recherche ?? [] } : cvAuto;

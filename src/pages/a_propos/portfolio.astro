@@ -1,0 +1,180 @@
+---
+/**
+ * À propos › Ce portfolio : comment le site est construit.
+ * Les chiffres sont calculés au build (projets, stages, glossaire), rien n'est à mettre à jour à la main.
+ */
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Section from "../../components/Section.astro";
+import TechList from "../../components/TechList.astro";
+import { sousPagesAPropos, liens } from "../../data/site";
+import { projets } from "../../data/projets";
+import { stages } from "../../data/stages";
+import { glossaire } from "../../data/glossaire";
+
+const avecCode = projets.filter((p) => p.code).length;
+const github = liens.find((l) => l.label === "GitHub");
+
+const chiffres = [
+  { valeur: projets.length, texte: "projets et séries de TP, un fichier chacun" },
+  { valeur: stages.length, texte: stages.length > 1 ? "stages avec leur fiche" : "stage avec sa fiche" },
+  { valeur: avecCode, texte: "projets dont le code se lit sur leur fiche" },
+  { valeur: Object.keys(glossaire).length, texte: "mots techniques expliqués au survol" },
+];
+
+const etapes = [
+  {
+    titre: "Une page par projet",
+    texte:
+      "Chaque projet est un seul fichier : ses informations en haut (titre, technologies, dates, cadre), son texte en dessous. Le site en tire la carte, la fiche, les liens des compétences et le CV.",
+  },
+  {
+    titre: "Un score calculé depuis GitHub",
+    texte:
+      "Au moment de la compilation, le site compte les commits, étoiles et forks de mes dépôts et choisit tout seul les projets mis en avant sur l’accueil.",
+  },
+  {
+    titre: "Le code lisible sur la fiche",
+    texte:
+      "Pour certains projets, le code est téléchargé depuis GitHub et coloré à la compilation, avec mes notes sous les lignes importantes.",
+  },
+  {
+    titre: "Un CV généré depuis les pages",
+    texte:
+      "Le CV reprend ma formation, mes stages, mes meilleurs projets et mes compétences ; son PDF est fabriqué à chaque mise en ligne. Je choisis le type de projets qu’il montre (étudiant, pro, perso).",
+  },
+  {
+    titre: "Des vérifications avant chaque mise en ligne",
+    texte:
+      "À chaque envoi sur GitHub, une compilation vérifie les liens, les métadonnées et l’accessibilité (axe-core), puis teste les pages dans un vrai navigateur, aussi à la largeur d’un téléphone. Le site n’est publié que si tout passe.",
+  },
+];
+---
+
+<Layout
+  title="Ce portfolio : comment il est construit"
+  description="Comment Mathieu SIMON a construit ce portfolio : Astro, TypeScript et SCSS, une page par projet, un score tiré de GitHub, un CV généré et des tests automatiques."
+  breadcrumb={[
+    { name: "À propos", path: "/a_propos/" },
+    { name: "Ce portfolio", path: "/a_propos/portfolio/" },
+  ]}
+>
+  <PageHeader
+    eyebrow="À propos"
+    title="Ce"
+    accent="portfolio"
+    intro="Je l’ai construit moi-même. Voici comment il fonctionne, pour qui voudrait regarder sous le capot."
+  >
+    <nav class="nav-ancres" aria-label="Pages À propos">
+      <ul>
+        {sousPagesAPropos.map((s) => <li><a href={s.href} aria-current={s.href === "/a_propos/portfolio/" ? "page" : undefined}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+  </PageHeader>
+
+  <Section title="En chiffres" id="chiffres">
+    <dl class="chiffres">
+      {
+        chiffres.map((c) => (
+          <div>
+            <dt>{c.valeur}</dt>
+            <dd>{c.texte}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </Section>
+
+  <Section title="Technologies" id="technologies">
+    <TechList items={["Astro", "TypeScript", "SCSS", "Shiki", "GitHub Actions", "GitHub Pages"]} label="Technologies de ce portfolio" />
+  </Section>
+
+  <Section title="Fonctionnement" id="fonctionnement">
+    <ol class="etapes">
+      {
+        etapes.map((e) => (
+          <li>
+            <h3>{e.titre}</h3>
+            <p>{e.texte}</p>
+          </li>
+        ))
+      }
+    </ol>
+    {github && <p class="plus"><a class="link-arrow" href={github.url} target="_blank" rel="noopener me">Mes dépôts sur GitHub</a></p>}
+  </Section>
+</Layout>
+
+<style lang="scss">
+  @use "../../styles/breakpoints" as *;
+
+  .chiffres {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+
+    @media (min-width: $bp-md) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    dt {
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    dd {
+      margin-top: var(--space-1);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+  }
+
+  .etapes {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+    counter-reset: etape;
+
+    li {
+      display: grid;
+      gap: var(--space-1);
+      padding-left: var(--space-7);
+      position: relative;
+      max-width: var(--measure);
+      counter-increment: etape;
+
+      &::before {
+        content: counter(etape);
+        position: absolute;
+        left: 0;
+        top: 0.1em;
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border: var(--rule-width) solid var(--accent);
+        border-radius: 50%;
+        color: var(--accent);
+        font-size: var(--text-xs);
+        font-weight: 600;
+      }
+    }
+
+    h3 {
+      font-size: var(--text-md);
+      letter-spacing: -0.015em;
+    }
+
+    p {
+      color: var(--ink-muted);
+    }
+  }
+
+  .plus {
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+</style>

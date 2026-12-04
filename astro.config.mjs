@@ -54,10 +54,12 @@ const devPages = {
             if (corps.subarray(0, 5).toString() !== "%PDF-" || corps.length > 10e6) throw new Error("ce fichier n'est pas un PDF (10 Mo maximum)");
             await writeFile(new URL("./public/cv.pdf", import.meta.url), corps);
           } else {
-            const { choix, contenu = null, empreinte = null } = JSON.parse(corps.toString("utf8"));
+            const { choix, contenu = null, empreinte = null, cadres } = JSON.parse(corps.toString("utf8"));
             if (choix !== "genere" && choix !== "pdf") throw new Error(`choix inconnu : ${choix}`);
+            if (cadres !== undefined && (!Array.isArray(cadres) || !cadres.length || cadres.some((c) => !["etudiant", "pro", "perso"].includes(c))))
+              throw new Error("cadres : au moins un parmi etudiant, pro, perso");
             if (contenu !== null && !Array.isArray(contenu.sections)) throw new Error("contenu du CV mal formé");
-            await writeFile(new URL("./src/data/cv.json", import.meta.url), JSON.stringify({ choix, contenu, empreinte }, null, 2) + "\n");
+            await writeFile(new URL("./src/data/cv.json", import.meta.url), JSON.stringify({ choix, contenu, empreinte, ...(cadres && { cadres }) }, null, 2) + "\n");
           }
           res.end("ok");
         } catch (e) {
@@ -108,7 +110,7 @@ if (process.env.ANALYZE === "true") {
 const redirects = {
   "/projet": "/projets/",
   "/competence": "/competences/",
-  "/parcours": "/a_propos/",
+  "/parcours": "/a_propos/parcours/",
   "/projets/casMomi": "/projets/cas-momi/",
   "/projets/conduiteAuto": "/projets/conduite-auto/",
   "/projets/csharp_conduiteAuto": "/projets/conduite-auto-csharp/",
