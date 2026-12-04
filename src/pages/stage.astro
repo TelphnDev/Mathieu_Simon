@@ -1,10 +1,14 @@
 ---
-/** Page Stages : la liste des stages de src/content/stages/ avec leurs dates et missions. */
+/**
+ * Page Stages : les stages de src/content/stages/, du plus récent au plus ancien.
+ * Même registre que la page Projets : une ligne par stage, séparée par un filet.
+ * Les points affichés sont ceux du CV (`pointsCv`), sinon les titres des missions.
+ */
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Section from "../components/Section.astro";
 import TechList from "../components/TechList.astro";
-import { stages, dates, duree } from "../data/stages";
+import { stages, mois, duree } from "../data/stages";
 ---
 
 <Layout
@@ -12,40 +16,36 @@ import { stages, dates, duree } from "../data/stages";
   description="Les stages de Mathieu SIMON en entreprise, dont cinq semaines chez Alsace Up’ Intérim à Colmar : audit et SEO d’un site WordPress, puis un complément Excel en C#."
   breadcrumb={[{ name: "Stages", path: "/stage/" }]}
 >
-  <PageHeader
-    eyebrow="Expérience professionnelle"
-    title="Stages"
-    accent="en entreprise"
-    intro="Ce que j’ai fait pendant mes périodes en entreprise."
-  />
+  <PageHeader title="Stages en entreprise" intro="Ce que j’ai fait pendant mes périodes en entreprise. Chaque stage a sa fiche, avec le détail des missions." />
 
   <Section title={stages.length > 1 ? "Mes stages" : "Mon stage"} id="stages">
     <ol class="stages">
       {
         stages.map((s) => (
-          <li>
-            <article class="stage reveal" aria-labelledby={`${s.id}-titre`}>
-              <div class="stage__when">
-                <p class="stage__date"><time datetime={s.debut.toISOString().slice(0, 10)}>{dates(s)}</time></p>
-                <p class="stage__duration">{duree(s)}</p>
-              </div>
-              <div class="stage__body">
-                <p class="eyebrow">{s.cadre}</p>
+          <li class="stage">
+            <article aria-labelledby={`${s.id}-titre`}>
+              <p class="stage__meta">
+                <time datetime={s.debut.toISOString().slice(0, 10)}>{mois(s)}</time>
+                <span>{duree(s)}</span>
+              </p>
+              <div class="stage__corps">
                 <h3 class="stage__title" id={`${s.id}-titre`}>
                   <a class="link-quiet stage__link" href={s.url}>
-                    {s.entreprise}<span class="stage__city">, {s.ville}</span>
+                    {s.entreprise}
                   </a>
                 </h3>
+                <p class="stage__cadre">
+                  {s.ville} · {s.cadre}
+                </p>
                 <p class="stage__summary">{s.resume}</p>
-                {s.missions.length > 0 && (
-                  <ul class="stage__missions" aria-label="Missions">
-                    {s.missions.map((m) => (
+                {s.points.length > 0 && (
+                  <ul class="stage__missions" aria-label={`Missions chez ${s.entreprise}`}>
+                    {s.points.map((m) => (
                       <li>{m}</li>
                     ))}
                   </ul>
                 )}
                 <TechList items={s.technologies} label={`Technologies utilisées pendant le stage chez ${s.entreprise}`} />
-                <p class="stage__more link-arrow" aria-hidden="true">Lire la fiche du stage</p>
               </div>
             </article>
           </li>
@@ -59,67 +59,74 @@ import { stages, dates, duree } from "../data/stages";
   @use "../styles/breakpoints" as *;
 
   .stages {
-    display: grid;
-    gap: var(--space-5);
     padding: 0;
     list-style: none;
   }
 
   .stage {
     position: relative;
-    display: grid;
-    gap: var(--space-4) var(--space-6);
-    padding: var(--space-5);
-    border: var(--rule-width) solid var(--rule);
-    border-radius: var(--radius-lg);
-    background: var(--paper-raised);
-    transition:
-      border-color var(--duration) var(--ease-out),
-      box-shadow var(--duration) var(--ease-out);
+    padding-block: var(--space-6);
 
-    &:hover {
-      border-color: var(--rule-strong);
-      box-shadow: var(--shadow-md);
+    & + & {
+      border-top: var(--rule-width) solid var(--rule);
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    article {
+      display: grid;
+      gap: var(--space-3);
+
+      @media (min-width: $bp-lg) {
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        column-gap: var(--space-5);
+      }
     }
 
     &:has(.stage__link:focus-visible) {
       outline: 2px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    @media (min-width: $bp-sm) {
-      grid-template-columns: var(--col-date) minmax(0, 1fr);
-      padding: var(--space-6);
+      outline-offset: 4px;
+      border-radius: var(--radius-sm);
     }
   }
 
-  .stage__date {
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  .stage__duration {
-    font-size: var(--text-sm);
+  // Repère en chasse fixe, comme les projets : mois de début puis durée (dates exactes sur la fiche)
+  .stage__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    line-height: 1.5;
     color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+
+    @media (min-width: $bp-lg) {
+      flex-direction: column;
+      padding-top: 0.35em;
+    }
   }
 
-  .stage__body {
+  .stage__corps {
     display: grid;
     gap: var(--space-3);
+    min-width: 0;
   }
 
   .stage__title {
-    font-size: var(--text-xl);
-    letter-spacing: -0.035em;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
   }
 
-  .stage__city {
-    color: var(--ink-muted);
-    font-weight: 500;
-  }
-
-  // Lien étendu : toute la carte mène au détail du stage
+  // Lien étendu : toute la ligne mène à la fiche du stage
   .stage__link {
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+
     &::after {
       content: "";
       position: absolute;
@@ -131,17 +138,31 @@ import { stages, dates, duree } from "../data/stages";
     }
   }
 
-  .stage__summary {
-    max-width: 60ch;
+  .stage:hover .stage__link {
+    text-decoration-line: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .stage__cadre {
+    margin-top: calc(-1 * var(--space-2));
+    font-size: var(--text-sm);
     color: var(--ink-muted);
+  }
+
+  .stage__summary {
+    max-width: 62ch;
+    line-height: 1.55;
   }
 
   .stage__missions {
     display: grid;
     gap: var(--space-1);
+    max-width: 62ch;
     padding: 0;
     list-style: none;
     font-size: var(--text-sm);
+    color: var(--ink-muted);
 
     li {
       position: relative;
@@ -154,21 +175,9 @@ import { stages, dates, duree } from "../data/stages";
         top: 0.62em;
         width: 0.38em;
         height: 0.38em;
-        border-radius: 2px;
+        border-radius: 1px;
         background: var(--accent);
       }
     }
-  }
-
-  // Même lien fléché que sur l'accueil ; la flèche avance au survol de la carte
-  .stage__more {
-    justify-self: start;
-    min-height: 0;
-    margin-top: var(--space-2);
-    font-size: var(--text-sm);
-  }
-
-  .stage:hover .stage__more::after {
-    transform: translateX(3px);
   }
 </style>

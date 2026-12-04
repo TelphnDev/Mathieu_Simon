@@ -17,7 +17,7 @@ export const page: PageDoc = {
   <li><code>src/content/projets/*.astro</code><span>Les infos du projet (<code>export const infos</code>) et le texte de la fiche en HTML.</span></li>
   <li><a href={lienFichier("src/data/projets.ts")}><code>src/data/projets.ts</code></a><span>Lit tous les fichiers avec <code>import.meta.glob</code>, vérifie les champs, calcule dates et score (<a href={lienFichier("src/data/score.ts")}>score.ts</a>, API GitHub), trie.</span></li>
   <li><code>src/pages/…</code><span>Accueil, <code>/projets/</code>, <code>/projets/&lt;nom&gt;/</code>, compétences, 404 et llms.txt lisent la liste <code>projets</code>.</span></li>
-  <li><a href="/docs/composants/"><code>src/components/…</code></a><span>ProjectCard, Fiche, TechList, Terme… mis en page par <a href={lienFichier("src/layouts/Layout.astro")}>Layout.astro</a>.</span></li>
+  <li><a href="/docs/composants/"><code>src/components/…</code></a><span>ProjectRow, Fiche, TechList, Terme… mis en page par <a href={lienFichier("src/layouts/Layout.astro")}>Layout.astro</a>.</span></li>
   <li><code>dist/</code><span>Les fichiers HTML publiés sur GitHub Pages.</span></li>
 </ol>
 <p class="petit muted">Les stages suivent le même chemin avec <code>src/content/stages/</code> et <a href={lienFichier("src/data/stages.ts")}>stages.ts</a>. Le reste du contenu est dans <code>src/data/</code>.</p>

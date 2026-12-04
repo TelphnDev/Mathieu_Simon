@@ -11,6 +11,7 @@ import TechList from "../../components/TechList.astro";
 import PdfViewer from "../../components/PdfViewer.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import { stages, periode, duree, type Stage } from "../../data/stages";
+import { descriptionCourte } from "../../utils";
 
 export function getStaticPaths() {
   return stages.map((stage) => ({ params: { slug: stage.id }, props: { stage } }));
@@ -18,7 +19,6 @@ export function getStaticPaths() {
 
 const { stage } = Astro.props as { stage: Stage };
 const titre = `Stage chez ${stage.entreprise}`;
-const missions = stage.missions;
 
 const autres = stages.filter((s) => s.id !== stage.id);
 
@@ -26,9 +26,13 @@ const sommaire = [
   ...stage.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
 ];
 
-const description = missions.length
-  ? `${titre} (${stage.ville}) : ${missions.map((m) => m.toLowerCase()).join(", ")}.`
-  : `${titre} (${stage.ville}) : ${stage.resume}`;
+// Description : les points du stage qui tiennent en 160 caractères, sinon le résumé
+const debut = `${titre} (${stage.ville}) : `;
+const points = stage.points.map((t) => t.charAt(0).toLowerCase() + t.slice(1));
+const avecPoints = (n: number) => `${debut}${points.slice(0, n).join(", ")}.`;
+let n = points.length;
+while (n > 1 && avecPoints(n).length > 160) n--;
+const description = n && avecPoints(n).length <= 160 ? avecPoints(n) : descriptionCourte([debut + stage.resume]);
 ---
 
 <Layout

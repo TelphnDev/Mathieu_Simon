@@ -227,6 +227,24 @@ export const projetsParCategorie = categories
   .map((categorie) => ({ categorie, items: projets.filter((p) => p.categorie === categorie) }))
   .filter((g) => g.items.length > 0);
 
+/** Un badge de projet : classe = suffixe de .badge--… (global.scss), href = liste filtrée */
+export interface BadgeProjet {
+  texte: string;
+  classe: string;
+  href?: string;
+  titre?: string;
+}
+
+/** Badges d'un projet, dans le même ordre sur la carte et sur la fiche */
+export const badgesProjet = (p: Projet): BadgeProjet[] => [
+  ...(p.enCours ? [{ texte: "En cours", classe: "cours", href: "/projets/?etat=en-cours", titre: "Voir les projets en cours" }] : []),
+  { texte: cadres[p.cadre].long, classe: p.cadre, href: `/projets/?cadre=${p.cadre}`, titre: `Voir tous les projets « ${cadres[p.cadre].court} »` },
+  ...(p.type === "exercices"
+    ? [{ texte: "Série d’exercices", classe: "exercices", href: "/projets/?type=exercices", titre: "Voir toutes les séries d’exercices" }]
+    : []),
+  ...(p.brouillon ? [{ texte: "Brouillon", classe: "exercices" }] : []),
+];
+
 /** Projets du meilleur score au plus faible. */
 export const projetsParScore = [...projets].sort((a, b) => b.score - a.score || a.titre.localeCompare(b.titre, "fr"));
 

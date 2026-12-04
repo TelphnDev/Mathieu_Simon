@@ -9,7 +9,7 @@ import { projets, dateProjet, cadres } from "../data/projets";
 import { stages, periode } from "../data/stages";
 import { veille } from "../data/veille";
 import { competences } from "../data/competences";
-import { cvGenere, fichierCvGenere } from "../data/cv";
+import { cvGenere, fichierCvGenere, fichierCvAts } from "../data/cv";
 
 export const GET: APIRoute = ({ site }) => {
   const url = (chemin: string) => new URL(chemin, site).href;
@@ -28,6 +28,7 @@ export const GET: APIRoute = ({ site }) => {
       ...(n.href === "/a_propos/" ? sousPagesAPropos.slice(1).map((s) => `  - [${s.label}](${url(s.href)}) : ${s.resume}`) : []),
     ]),
     `- [CV en PDF](${url(cvGenere ? fichierCvGenere : cv.fichier)})`,
+    ...(cvGenere ? [`- [CV en PDF, version texte seul (ATS)](${url(fichierCvAts)})`] : []),
     "",
     "## Projets",
     ...projets.map(

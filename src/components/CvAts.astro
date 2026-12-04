@@ -1,0 +1,247 @@
+---
+/**
+ * CV « version ATS » : mêmes données que CvDocument.astro, sans mise en page.
+ *   <CvAts donnees={cvSite} />
+ * Pour les logiciels de recrutement (ATS) qui lisent le texte du PDF : une seule colonne,
+ * contacts en texte juste sous le nom, intitulés de rubrique habituels, aucune icône ni frise,
+ * compétences en lignes « Groupe : A, B, C ». Ordre conseillé pour un étudiant : profil,
+ * compétences, puis expérience, formation et projets, puis le reste.
+ * Format A4, imprimé par scripts/cv-pdf.mjs dans cv-ats.pdf.
+ */
+import { lienContact, type CvDonnees, type CvSection } from "../data/cv";
+
+interface Props {
+  donnees: CvDonnees;
+}
+const { donnees } = Astro.props;
+
+/** Intitulés plus explicites pour un ATS (« Expérience » seule est parfois ignorée) */
+const intitules: Record<string, string> = {
+  "Expérience": "Expérience professionnelle",
+  "Engagement": "Engagements",
+};
+const intitule = (s: CvSection) => intitules[s.titre] ?? s.titre;
+
+const estCompetences = (s: CvSection) => /comp[ée]tence/i.test(s.titre);
+const ordre = [
+  ...donnees.sections.filter(estCompetences),
+  ...donnees.sections.filter((s) => !estCompetences(s) && s.colonne === "principale"),
+  ...donnees.sections.filter((s) => !estCompetences(s) && s.colonne === "laterale"),
+];
+/** Une section de la colonne étroite (compétences, langues…) s'écrit en lignes courtes */
+const enLignes = (s: CvSection) => s.colonne === "laterale";
+// « PHP · HTML et CSS » → « PHP, HTML et CSS » : la virgule est le séparateur que tout lecteur comprend
+const virgules = (t: string) => t.replace(/\s*·\s*/g, ", ");
+const recherche = donnees.recherche ?? [];
+---
+
+<article class="ats" data-cv>
+  <header class="ats__entete">
+    <h2 class="ats__nom">{donnees.nom}</h2>
+    {donnees.titre && <p class="ats__titre">{donnees.titre}</p>}
+    <p class="ats__contacts">
+      {
+        donnees.contacts.map((c, i) => {
+          const href = lienContact(c);
+          return (
+            <>
+              {i > 0 && " | "}
+              <span class="ats__contact">{href ? <a href={href}>{c}</a> : c}</span>
+            </>
+          );
+        })
+      }
+    </p>
+  </header>
+
+  {
+    (donnees.profil || recherche.length > 0) && (
+      <section class="ats__section">
+        <h3 class="ats__rubrique">Profil</h3>
+        {donnees.profil && <p>{donnees.profil}</p>}
+        {recherche.length > 0 && (
+          <p>
+            <strong>Recherche :</strong> {recherche.join(" ; ")}
+          </p>
+        )}
+      </section>
+    )
+  }
+
+  {
+    ordre.map((s) => (
+      <section class="ats__section">
+        <h3 class="ats__rubrique">{intitule(s)}</h3>
+        {enLignes(s) ? (
+          <ul class="ats__lignes">
+            {s.entrees.map((e) => (
+              <li>
+                {e.titre && <strong>{e.titre} : </strong>}
+                {virgules([e.texte, e.points.join(", ")].filter(Boolean).join(" "))}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          s.entrees.map((e) => (
+            <div class="ats__entree">
+              <p class="ats__ligne">
+                <strong>{e.lien ? <a href={e.lien}>{e.titre}</a> : e.titre}</strong>
+                {e.sousTitre && <span> | {e.sousTitre}</span>}
+                {e.periode && <span class="ats__periode"> | {e.periode}</span>}
+              </p>
+              {(e.texte || e.lien) && (
+                <p>
+                  {e.texte}
+                  {e.lien && <span class="ats__lien"> Code : {e.lien.replace(/^https?:\/\//, "")}</span>}
+                </p>
+              )}
+              {e.points.length > 0 && (
+                <ul class="ats__points">
+                  {e.points.map((p) => (
+                    <li>{p}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))
+        )}
+      </section>
+    ))
+  }
+</article>
+
+<style lang="scss">
+  .ats {
+    // Papier blanc et encre noire, quel que soit le thème du site
+    --ats-encre: #111111;
+    --ats-gris: #444444;
+    --cv-echelle: 1; // réduit par scripts/cv-pdf.mjs si le CV dépasse une page
+
+    // Police : la variable du site à l'écran (déjà chargée), la statique à l'impression,
+    // pour que Chrome intègre de vraies polices TrueType au PDF (voir fonts dans astro.config.mjs).
+    // Ses fichiers ne sont donc téléchargés que pour imprimer ou fabriquer le PDF.
+    --cv-police: var(--font-body);
+
+    @media print {
+      --cv-police: var(--font-cv, var(--font-body));
+    }
+
+    color-scheme: light;
+    background: #fff;
+    color: var(--ats-encre);
+    width: 100%;
+    max-width: 210mm;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 0.5rem + 3vw, 14mm);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    font-family: var(--cv-police);
+    font-size: 0.9rem;
+    line-height: 1.4;
+    font-variant-ligatures: none;
+    font-feature-settings: normal;
+    overflow-wrap: break-word;
+
+    p,
+    ul {
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+  }
+
+  .ats__entete {
+    display: grid;
+    gap: 0.25em;
+    padding-bottom: 0.7em;
+    border-bottom: 1px solid var(--ats-encre);
+  }
+
+  .ats__nom {
+    font-family: var(--cv-police);
+    font-size: 2em;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.1;
+    margin: 0;
+  }
+
+  .ats__titre {
+    font-size: 1.1em;
+    font-weight: 500;
+  }
+
+  .ats__contacts {
+    color: var(--ats-gris);
+  }
+
+  // Une adresse n'est jamais coupée en deux (elle deviendrait deux mots pour un ATS)
+  .ats__contact {
+    white-space: nowrap;
+  }
+
+  .ats__section {
+    display: grid;
+    gap: 0.4em;
+    margin-top: 0.85em;
+  }
+
+  // Intitulé en texte simple : pas d'espacement des lettres, pas de majuscules forcées
+  .ats__rubrique {
+    font-family: var(--cv-police);
+    font-size: 1.1em;
+    font-weight: 700;
+    letter-spacing: 0;
+    padding-bottom: 0.15em;
+    border-bottom: 1px solid #bbbbbb;
+    margin: 0;
+    break-after: avoid;
+  }
+
+  .ats__entree {
+    display: grid;
+    gap: 0.15em;
+    break-inside: avoid;
+  }
+
+  .ats__entree + .ats__entree {
+    margin-top: 0.35em;
+  }
+
+  .ats__periode {
+    white-space: nowrap;
+  }
+
+  .ats__points,
+  .ats__lignes {
+    padding-left: 1.2em;
+  }
+
+  .ats__lignes li + li,
+  .ats__points li + li {
+    margin-top: 0.1em;
+  }
+
+  .ats__lien {
+    color: var(--ats-gris);
+  }
+
+  @media print {
+    .ats {
+      max-width: none;
+      padding: 0;
+      box-shadow: none;
+      border-radius: 0;
+      font-size: calc(9.4pt * var(--cv-echelle));
+      line-height: 1.3;
+    }
+  }
+</style>

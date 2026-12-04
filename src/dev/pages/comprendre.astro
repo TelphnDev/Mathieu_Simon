@@ -136,7 +136,7 @@ const titre = "Bonjour";
   <li>Tableau : <code>&lt;div class="table-wrap"&gt;&lt;table&gt;…&lt;/table&gt;&lt;/div&gt;</code> (stylé par <code>.prose</code>, défile sur mobile). Code : <code>&lt;pre&gt;&lt;code&gt;…&lt;/code&gt;&lt;/pre&gt;</code>, en écrivant <code>&amp;lt;</code> à la place de <code>&lt;</code>.</li>
   <li><code>npm run dev</code>, ouvrez la fiche, puis <code>npm run validate</code> avant de publier.</li>
 </ol>
-<p class="petit muted">Rien d’autre à toucher : la fiche, la carte de la page Projets, le lien depuis les compétences, le sitemap et <code>llms.txt</code> se mettent à jour seuls.</p>
+<p class="petit muted">Rien d’autre à toucher : la fiche, la ligne de la page Projets, le lien et le niveau des compétences, le sitemap et <code>llms.txt</code> se mettent à jour seuls.</p>
 
 <h2 id="c-styles">Les fichiers de style</h2>
 <div class="table-wrap">
@@ -153,7 +153,7 @@ const titre = "Bonjour";
 <ul class="liste">
   <li>Le texte d’une fiche est inséré avec <code>set:html</code> : les styles scoped de <code>Fiche.astro</code> ne l’atteignent pas. Il est stylé par <code>.prose</code> dans <code>global.scss</code>, ou par <code>:global(h3)</code> dans un composant.</li>
   <li>Le SCSS est compilé au build, puis Lightning CSS compresse le CSS et ajoute les préfixes navigateur.</li>
-  <li>Les polices (Geist, Instrument Serif) sont déclarées dans <code>fonts</code> de <code>astro.config.mjs</code> et servies par le site lui-même, sans Google Fonts.</li>
+  <li>Les polices (Geist, Geist Mono) sont déclarées dans <code>fonts</code> de <code>astro.config.mjs</code> et servies par le site lui-même, sans Google Fonts.</li>
   <li>Aperçu de tous les tokens : <a href="/docs/tokens/">Design tokens</a>.</li>
 </ul>
 

@@ -6,16 +6,19 @@
  * - CV manuel : public/cv.pdf, affiché avec le lecteur du site (src/components/PdfViewer.astro).
  * Avec npm run dev, l'éditeur est à l'adresse /cv/editeur/.
  */
+import { Font } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "../components/PageHeader.astro";
 import PdfViewer from "../components/PdfViewer.astro";
 import CvDocument from "../components/CvDocument.astro";
+import CvAts from "../components/CvAts.astro";
 import { cv, personne } from "../data/site";
-import { cvGenere, cvSite, cadresCv, fichierCvGenere } from "../data/cv";
+import { cvGenere, cvSite, cadresCv, fichierCvGenere, fichierCvAts } from "../data/cv";
 import { cadres } from "../data/projets";
 
 // Le PDF du CV généré n'existe qu'après le build : en dev, le bouton ouvre l'impression
 const pdf = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichier;
+const pdfAts = cvGenere && !import.meta.env.DEV ? fichierCvAts : null;
 // Lien vers les projets du même type que ceux du CV (filtre de la page Projets)
 const lienProjets = cadresCv.length === 1 ? `/projets/?cadre=${cadresCv[0]}` : "/projets/";
 const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadresCv[0]].court} »` : "Tous mes projets";
@@ -26,6 +29,8 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   description={`Le CV de ${personne.nomComplet}, développement web et systèmes numériques à ${personne.ville}, à lire en ligne ou à télécharger en PDF.`}
   breadcrumb={[{ name: "CV", path: "/cv/" }]}
 >
+  {/* Police statique du CV (voir fonts dans astro.config.mjs) */}
+  {cvGenere && <Font slot="head" cssVariable="--font-cv" />}
   {
     !cvGenere && (
       // Le PDF est demandé dès le début du chargement de la page
@@ -43,10 +48,8 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   }
 
   <PageHeader
-    eyebrow="CV"
-    title="Curriculum"
-    accent="vitae"
-    intro="À lire ci-dessous ou à télécharger en PDF."
+    title="CV"
+    intro={cvGenere ? "Une page, à lire ici ou à télécharger. La version ATS reprend le même contenu sans mise en page, pour les logiciels de recrutement." : "À lire ci-dessous ou à télécharger en PDF."}
   >
     <div class="actions">
       {
@@ -58,9 +61,15 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
               </svg>
               Télécharger le CV (PDF)
             </a>
-            <a class="button button--ghost" href={pdf} target="_blank" rel="noopener">
-              Ouvrir le PDF
-            </a>
+            {pdfAts ? (
+              <a class="button button--ghost" href={pdfAts} download={cv.nomTelechargement.replace(/\.pdf$/, "-ATS.pdf")}>
+                Version ATS (PDF)
+              </a>
+            ) : (
+              <a class="button button--ghost" href={pdf} target="_blank" rel="noopener">
+                Ouvrir le PDF
+              </a>
+            )}
           </>
         ) : (
           <button class="button" type="button" data-imprimer>
@@ -75,7 +84,22 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   <section class="container viewer" aria-label="Aperçu du CV">
     {
       cvGenere ? (
-        <CvDocument donnees={cvSite} />
+        <>
+          <div class="onglets" role="tablist" aria-label="Version du CV" data-cv-masque-impression>
+            <button type="button" role="tab" id="onglet-graphique" aria-controls="cv-graphique" aria-selected="true" data-onglet="">
+              Mise en page
+            </button>
+            <button type="button" role="tab" id="onglet-ats" aria-controls="cv-ats" aria-selected="false" tabindex="-1" data-onglet="ats">
+              Version ATS
+            </button>
+          </div>
+          <div role="tabpanel" id="cv-graphique" aria-labelledby="onglet-graphique">
+            <CvDocument donnees={cvSite} />
+          </div>
+          <div role="tabpanel" id="cv-ats" aria-labelledby="onglet-ats" hidden>
+            <CvAts donnees={cvSite} />
+          </div>
+        </>
       ) : (
         <PdfViewer src={cv.fichier} title={`CV de ${personne.nomComplet} (PDF)`} download={cv.nomTelechargement} eager />
       )
@@ -84,6 +108,29 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
 </Layout>
 
 <script>
+  // Onglets « Mise en page » / « Version ATS » : #ats dans l'adresse ouvre la version ATS
+  // (scripts/cv-pdf.mjs s'en sert pour l'imprimer). Sans JavaScript : la mise en page seule.
+  const onglets = [...document.querySelectorAll<HTMLButtonElement>("[data-onglet]")];
+  const choisir = (bouton: HTMLButtonElement, focus = false) => {
+    for (const o of onglets) {
+      const actif = o === bouton;
+      o.setAttribute("aria-selected", String(actif));
+      o.tabIndex = actif ? 0 : -1;
+      document.getElementById(o.getAttribute("aria-controls")!)!.hidden = !actif;
+    }
+    if (focus) bouton.focus();
+    history.replaceState(null, "", bouton.dataset.onglet ? `#${bouton.dataset.onglet}` : location.pathname + location.search);
+  };
+  onglets.forEach((o, i) => {
+    o.addEventListener("click", () => choisir(o));
+    o.addEventListener("keydown", (e) => {
+      const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (pas) choisir(onglets[(i + pas + onglets.length) % onglets.length], true);
+    });
+  });
+  const depart = onglets.find((o) => o.dataset.onglet && `#${o.dataset.onglet}` === location.hash);
+  if (depart) choisir(depart);
+
   // En dev seulement : « Enregistrer en PDF » ouvre l'impression (la feuille A4 est seule à l'impression)
   document.querySelector("[data-imprimer]")?.addEventListener("click", () => window.print());
 
@@ -136,6 +183,45 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   .viewer {
     padding-top: var(--space-7);
     max-width: calc(62rem + 2 * var(--gutter));
+  }
+
+  // Onglets au-dessus de la feuille (affichés seulement avec JavaScript)
+  .onglets {
+    display: none;
+    gap: var(--space-1);
+    width: fit-content;
+    margin: 0 auto var(--space-4);
+    padding: var(--space-1);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper-sunken);
+
+    :global(.js) & {
+      display: flex;
+    }
+
+    button {
+      min-height: 2.5rem;
+      padding: 0 var(--space-4);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--ink-muted);
+      font: inherit;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--ink);
+      }
+
+      &[aria-selected="true"] {
+        background: var(--paper-raised);
+        color: var(--ink);
+        box-shadow: var(--shadow-sm);
+      }
+    }
   }
 
   // Impression et PDF du build : la feuille seule, sans l'espace au-dessus

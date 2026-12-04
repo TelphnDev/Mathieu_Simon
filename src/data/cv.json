@@ -1,5 +1,10 @@
 {
   "choix": "genere",
   "contenu": null,
-  "empreinte": "1hsd6y"
+  "empreinte": "1wkirm",
+  "cadres": [
+    "etudiant",
+    "pro",
+    "perso"
+  ]
 }

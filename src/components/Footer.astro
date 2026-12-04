@@ -1,61 +1,56 @@
 ---
-/** Pied de page : appel au contact (ancre #contact), liens et mentions. */
+/** Pied de page : moyens de contact (ancre #contact), plan du site et mentions. */
 import { personne, liens, navigation } from "../data/site";
 import ExternalLink from "./ExternalLink.astro";
 import { lienTelephone } from "../utils";
 
 const annee = new Date().getFullYear();
 const surContact = Astro.url.pathname.startsWith("/contact");
+// Le nom en haut à gauche mène à l'accueil : le plan du site le rappelle quand même
+const plan = [{ label: "Accueil", href: "/" }, ...navigation];
 ---
 
 <footer class="footer" id="contact">
   <div class="container">
-    <div class="footer__cta">
-      <h2 class="footer__title">
-        Me <em class="serif">contacter</em>
-      </h2>
-      <p class="footer__lead">
-        Par e-mail, par téléphone ou depuis la page contact.
-      </p>
-      <div class="footer__actions">
-        {!surContact && <a class="button" href="/contact/">Me contacter</a>}
+    <div class="footer__contact">
+      <div class="footer__intro">
+        <h2 class="footer__title">Me contacter</h2>
+        <p class="footer__lead">Par e-mail, par téléphone ou depuis la page contact.</p>
+      </div>
+      <dl class="footer__moyens">
         {
           personne.email && (
-            <a class="button button--ghost" href={`mailto:${personne.email}`}>
-              {personne.email}
-            </a>
+            <div>
+              <dt>E-mail</dt>
+              <dd><a href={`mailto:${personne.email}`}>{personne.email}</a></dd>
+            </div>
           )
         }
         {
           personne.telephone && (
-            <a class="button button--ghost" href={lienTelephone(personne.telephone)}>
-              {personne.telephone}
-            </a>
+            <div>
+              <dt>Téléphone</dt>
+              <dd><a href={lienTelephone(personne.telephone)}>{personne.telephone}</a></dd>
+            </div>
           )
         }
-      </div>
+        {
+          liens.map((lien) => (
+            <div>
+              <dt>{lien.label}</dt>
+              <dd><ExternalLink href={lien.url} me>{lien.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</ExternalLink></dd>
+            </div>
+          ))
+        }
+      </dl>
+      {!surContact && <a class="button button--fleche footer__bouton" href="/contact/">Page contact</a>}
     </div>
 
-    <div class="footer__columns">
-      <nav aria-label="Plan du site">
-        <p class="eyebrow" aria-hidden="true">Navigation</p>
-        <ul class="footer__links">
-          {navigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
-        </ul>
-      </nav>
-      <div>
-        <p class="eyebrow">Ailleurs</p>
-        <ul class="footer__links">
-          {
-            liens.map((lien) => (
-              <li>
-                <ExternalLink href={lien.url} me>{lien.label}</ExternalLink>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </div>
+    <nav class="footer__plan" aria-label="Plan du site">
+      <ul>
+        {plan.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
 
     <div class="footer__meta">
       <p>© {annee} {personne.nomComplet}</p>
@@ -73,63 +68,92 @@ const surContact = Astro.url.pathname.startsWith("/contact");
     background: var(--paper-raised);
   }
 
-  .footer__cta {
+  // Bloc contact : titre à gauche, moyens au centre, bouton à droite (une seule rangée en grand écran)
+  .footer__contact {
     display: grid;
-    gap: var(--space-5);
-    padding-block: clamp(3.5rem, 2rem + 5vw, 7rem) var(--space-8);
+    gap: var(--space-5) var(--space-7);
+    padding-block: var(--space-7);
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) auto;
+      align-items: start;
+    }
+  }
+
+  .footer__intro {
+    display: grid;
+    gap: var(--space-2);
   }
 
   .footer__title {
-    font-size: var(--text-2xl);
-    letter-spacing: -0.045em;
-    line-height: 1;
-    max-width: 14ch;
-
-    .serif {
-      color: var(--ink-muted);
-    }
+    font-size: var(--text-xl);
+    letter-spacing: -0.03em;
   }
 
   .footer__lead {
-    max-width: 46ch;
-    font-size: var(--text-md);
-    line-height: var(--leading-snug);
+    font-size: var(--text-sm);
     color: var(--ink-muted);
   }
 
-  .footer__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  .footer__columns {
+  .footer__moyens {
     display: grid;
-    gap: var(--space-6);
-    padding-block: var(--space-6);
-    border-top: var(--rule-width) solid var(--rule);
+    gap: var(--space-3) var(--space-5);
+    font-size: var(--text-sm);
 
     @media (min-width: $bp-sm) {
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    div {
+      display: grid;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    dt {
+      font-family: var(--font-code);
+      font-size: var(--text-xs);
+      color: var(--ink-muted);
+    }
+
+    dd {
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      display: inline-block;
+      padding-block: 0.35rem; // cible tactile plus haute que le texte
+      text-decoration-color: var(--rule-strong);
     }
   }
 
-  .footer__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-5);
-    margin-top: var(--space-2);
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
+  .footer__bouton {
+    justify-self: start;
+  }
+
+  .footer__plan {
+    padding-block: var(--space-4);
+    border-top: var(--rule-width) solid var(--rule);
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-5);
+      padding: 0;
+      list-style: none;
+      font-size: var(--text-sm);
+    }
 
     a {
       display: inline-flex;
       min-height: 2.75rem;
       align-items: center;
       text-decoration: none;
+      color: var(--ink-muted);
 
       &:hover {
+        color: var(--ink);
         text-decoration: underline;
       }
     }
@@ -140,8 +164,9 @@ const surContact = Astro.url.pathname.startsWith("/contact");
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2) var(--space-5);
-    padding-block: var(--space-5);
+    padding-block: var(--space-4);
     border-top: var(--rule-width) solid var(--rule);
+    font-family: var(--font-code);
     font-size: var(--text-xs);
     color: var(--ink-muted);
   }

@@ -1,10 +1,13 @@
 /**
  * COMPÉTENCES
- * Pas de pourcentage ni de niveau : chaque compétence dit ce que j'en ai fait,
- * et la page Compétences ajoute toute seule les liens vers les stages et les projets qui
- * l'utilisent (ceux dont la liste `technologies` contient son nom).
+ * Pas de pourcentage : chaque compétence dit ce que j'en ai fait, et la page Compétences
+ * ajoute toute seule les liens vers les stages et les projets qui l'utilisent (ceux dont
+ * la liste `technologies` contient son nom).
+ * Le niveau affiché se calcule à partir de ces preuves (voir `niveaux` plus bas) ;
+ * `niveau` permet de le fixer à la main, par exemple « apprentissage » pour une
+ * technologie que je découvre.
  *
- * Pour en ajouter une : une ligne { nom, contexte } dans le groupe voulu.
+ * Pour en ajouter une : une ligne { nom, contexte } dans le groupe voulu.
  * Si le nom diffère de celui écrit dans les projets, indiquez-le dans `techno`.
  */
 import { projets, type Projet } from "./projets";
@@ -16,6 +19,10 @@ export interface Competence {
   contexte: string;
   /** Nom(s) de la technologie dans les fichiers projet, s'il diffère de `nom` */
   techno?: string | string[];
+  /** Autre preuve qu'un projet ou un stage, par exemple une page du site (comptée comme un projet) */
+  liens?: { titre: string; url: string }[];
+  /** Niveau fixé à la main, à la place du niveau calculé (facultatif) */
+  niveau?: Niveau;
 }
 
 export interface GroupeCompetences {
@@ -32,7 +39,7 @@ export const competences: GroupeCompetences[] = [
     elements: [
       { nom: "PHP", contexte: "Pages qui lisent et modifient une base MySQL, puis une API JSON protégée par des tokens JWT" },
       { nom: "HTML et CSS", techno: ["HTML", "CSS"], contexte: "Mon CV, un site fait à trois, mes applications et ce portfolio" },
-      { nom: "Responsive", techno: ["Media queries", "Flexbox", "Grid"], contexte: "Pages qui s’adaptent au téléphone, aussi pendant mon stage" },
+      { nom: "Responsive", techno: ["Responsive", "Media queries", "Flexbox", "Grid"], contexte: "Pages qui s’adaptent au téléphone, aussi pendant mon stage" },
       { nom: "Bootstrap 5", contexte: "Mise en page des applications PHP" },
       { nom: "Formulaires et sessions", techno: "Sessions PHP", contexte: "Ajout de commentaires, inscription d’élèves, confirmation de suppression" },
       { nom: "JavaScript", contexte: "Classe Personne, jeux Pong et Pac-Man, page qui appelle mon API" },
@@ -66,7 +73,7 @@ export const competences: GroupeCompetences[] = [
       { nom: "Programmation objet", techno: "POO", contexte: "Classes, constructeurs et accesseurs en JavaScript, Java, TypeScript et PHP" },
       { nom: "Java", contexte: "Jeu en 2D à partir d’images fournies" },
       { nom: "Python", contexte: "Conditions, boucles, listes, dictionnaires, fonctions" },
-      { nom: "PowerShell", contexte: "Script pour automatiser la configuration des postes de travail" },
+      { nom: "PowerShell", contexte: "Script qui repère les postes compatibles avec Windows 11 (stage), exercices et rendu noté en TP" },
     ],
   },
   {
@@ -75,7 +82,7 @@ export const competences: GroupeCompetences[] = [
     elements: [
       { nom: "Adressage IP", techno: ["Adressage IP", "DHCP", "DNS"], contexte: "Masques, sous-réseaux, serveur DHCP et DNS, réseau segmenté noté" },
       { nom: "Packet Tracer et Wireshark", techno: ["Packet Tracer", "Wireshark"], contexte: "Simulation de réseaux, routage, capture de trames" },
-      { nom: "Linux et PowerShell", techno: ["Linux", "PowerShell"], contexte: "Processus, grep, enchaînement de commandes, droits sudo" },
+      { nom: "Linux", contexte: "Ligne de commande : processus, grep, enchaînement de commandes, droits sudo" },
       { nom: "Gestion de parc", techno: ["GLPI", "OCS Inventory"], contexte: "Inventaire automatique, groupes, habilitations, tickets" },
       { nom: "Architecture des ordinateurs", techno: ["Logisim", "Dauphin"], contexte: "Portes logiques, additionneurs, registres, langage machine" },
     ],
@@ -96,14 +103,19 @@ export const competences: GroupeCompetences[] = [
       { nom: "Git et GitHub", techno: ["Git", "GitHub", "GitHub Actions"], contexte: "Mes corrections pour la classe, branches et pull requests, compilation automatique" },
       { nom: "Looping", contexte: "Modélisation de données" },
       { nom: "uv", contexte: "Gestion d’un projet Python" },
-      { nom: "Astro, TypeScript, SCSS", contexte: "Technologies de ce portfolio" },
+      {
+        nom: "Astro et SCSS",
+        techno: ["Astro", "SCSS"],
+        contexte: "Ce portfolio, avec TypeScript",
+        liens: [{ titre: "Ce portfolio", url: "/a_propos/portfolio/" }],
+      },
     ],
   },
   {
-    titre: "Hardware",
+    titre: "Matériel",
     description: "Montage, réparation et diagnostic de postes de travail.",
     elements: [
-      { nom: "Montage et réparation", contexte: "Assemblage d’ordinateurs Desktop, remplacement de composants défectueux" },
+      { nom: "Montage et réparation", contexte: "Assemblage d’ordinateurs de bureau, remplacement de composants défectueux" },
       { nom: "Diagnostic", contexte: "Tests de composants, recherche de panne, remplacement ou réparation" },
     ],
   }
@@ -115,8 +127,58 @@ const utilise = (c: Competence, technologies: string[]) => technologies.some((t)
 /** Projets dont la liste `technologies` contient cette compétence */
 export const projetsDe = (c: Competence): Projet[] => projets.filter((p) => utilise(c, p.technologies));
 
+/** Une preuve : stage, application complète, série d'exercices ou travail pas encore terminé */
+export interface Preuve {
+  titre: string;
+  url: string;
+  stage: boolean;
+  sorte: "stage" | "projet" | "exercices" | "en-cours";
+}
+
 /** Ce qui prouve une compétence : les stages d'abord (expérience en entreprise), puis les projets */
-export const preuvesDe = (c: Competence) => [
-  ...stages.filter((s) => utilise(c, s.technologies)).map((s) => ({ titre: s.entreprise, url: s.url, stage: true })),
-  ...projetsDe(c).map((p) => ({ titre: p.titre, url: p.url, stage: false })),
+export const preuvesDe = (c: Competence): Preuve[] => [
+  ...stages.filter((s) => utilise(c, s.technologies)).map((s) => ({ titre: s.entreprise, url: s.url, stage: true, sorte: "stage" as const })),
+  ...projetsDe(c).map((p) => ({ titre: p.titre, url: p.url, stage: false, sorte: p.enCours ? ("en-cours" as const) : p.type })),
+  ...(c.liens ?? []).map((l) => ({ ...l, stage: false, sorte: "projet" as const })),
 ];
+
+/**
+ * Niveaux, du plus fort au plus faible. La règle est affichée sur la page Compétences :
+ * le visiteur sait d'où vient chaque niveau et peut le vérifier dans les projets.
+ * « Maîtrisé » n'est jamais calculé : il ne s'affiche que s'il est écrit à la main dans `niveau`.
+ */
+export const niveaux = {
+  maitrise: { libelle: "Maîtrisé", regle: "Indiqué par moi, pas calculé." },
+  souvent: { libelle: "Utilisé souvent", regle: "Dans au moins quatre stages ou travaux, dont au moins un stage ou une application complète." },
+  projet: { libelle: "Utilisé en projet", regle: "Dans au moins un stage ou une application complète." },
+  tp: { libelle: "Pratiqué en TP", regle: "Seulement dans des séries d’exercices de cours." },
+  apprentissage: { libelle: "En cours d’apprentissage", regle: "Seulement dans un travail pas encore terminé." },
+  "sans-preuve": { libelle: "Sans projet publié", regle: "Utilisé, mais aucun travail en ligne ne le montre encore." },
+} as const;
+export type Niveau = keyof typeof niveaux;
+
+/** Niveau d'une compétence : celui écrit à la main, sinon celui qui découle de ses preuves */
+export const niveauDe = (c: Competence, preuves = preuvesDe(c)): Niveau => {
+  if (c.niveau) return c.niveau;
+  const appliquees = preuves.filter((p) => p.sorte === "stage" || p.sorte === "projet").length;
+  if (appliquees > 0) return preuves.length >= 4 ? "souvent" : "projet";
+  if (preuves.some((p) => p.sorte === "exercices")) return "tp";
+  return preuves.length ? "apprentissage" : "sans-preuve";
+};
+
+/** Toutes les compétences avec leur groupe, leurs preuves et leur niveau */
+export const toutesCompetences = competences.flatMap((groupe) =>
+  groupe.elements.map((c) => {
+    const preuves = preuvesDe(c);
+    return { ...c, groupe: groupe.titre, preuves, niveau: niveauDe(c, preuves) };
+  }),
+);
+/**
+ * Les compétences les plus pratiquées : celles qui ont le plus de preuves (stages et projets).
+ * Sert à l'accueil, à la place d'une note ou d'un pourcentage : un chiffre que le visiteur peut vérifier.
+ */
+export const competencesLesPlusUtilisees = (n: number) =>
+  toutesCompetences
+    .filter((c) => c.preuves.length > 0)
+    .sort((a, b) => b.preuves.length - a.preuves.length || a.nom.localeCompare(b.nom, "fr"))
+    .slice(0, n);

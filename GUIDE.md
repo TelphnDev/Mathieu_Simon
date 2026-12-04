@@ -27,7 +27,7 @@ src/
 │   ├── index.astro       /             accueil
 │   ├── a_propos/         /a_propos/…   présentation, parcours, engagements, ce portfolio
 │   │                     (menu des sous-pages : sousPagesAPropos dans site.ts)
-│   ├── cv.astro          /cv/          CV (public/cv.pdf dans le lecteur PDF)
+│   ├── cv.astro          /cv/          CV généré (mise en page et version ATS) ou public/cv.pdf
 │   ├── stage.astro       /stage/       liste des stages
 │   ├── stages/[slug].astro  /stages/<fichier>/   apparence de TOUTES les fiches stage
 │   ├── projets/index.astro  /projets/            liste des projets
@@ -40,12 +40,15 @@ src/
 │   ├── Footer.astro      appel au contact + liens + mentions
 │   ├── Seo.astro         toutes les balises <head> SEO + JSON-LD
 │   ├── PageHeader.astro  titre des pages intérieures
-│   ├── Section.astro     section numérotée « intitulé à gauche, contenu à droite »
-│   ├── ProjectCard.astro carte d'un projet (accueil, page Projets)
+│   ├── Section.astro     section « intitulé à gauche, contenu à droite »
+│   ├── ProjectRow.astro  ligne d'un projet dans un registre (accueil, page Projets)
 │   ├── Fiche.astro       mise en page « étude de cas » des fiches projet et stage
 │   ├── PdfViewer.astro   lecteur PDF (pdf.js), mobile et accessible
 │   ├── ExternalLink.astro lien vers un autre site (nouvel onglet)
-│   └── TechList.astro    technologies en pastilles ou « PHP / MySQL »
+│   ├── TechList.astro    technologies en pastilles ou « PHP / MySQL »
+│   ├── Terme.astro       mot expliqué par une infobulle (définitions : data/glossaire.ts)
+│   ├── ExplorateurCode.astro  code source d'un projet, coloré et annoté
+│   └── CvDocument.astro, CvAts.astro  le CV mis en page et sa version ATS
 ├── scripts/prefetch-fichiers.ts  préchargement des PDF, images… au survol
 ├── styles/
 │   ├── tokens.scss       couleurs, tailles, espacements (thèmes clair et sombre)
@@ -60,9 +63,11 @@ archive/                  ancien contenu retiré du site (non publié)
 ```
 
 Le site est **100 % statique** : `npm run build` produit des fichiers HTML dans `dist/`,
-sans serveur ni base de données. Le seul JavaScript envoyé aux visiteurs sert au bouton
+sans serveur ni base de données. Le JavaScript envoyé aux visiteurs sert au bouton
 de thème, au menu mobile, au formulaire de contact, à la page 404 (afficher l'adresse
-demandée) et au préchargement des liens.
+demandée), au préchargement des liens, aux filtres de la page Projets, aux infobulles, à
+l'explorateur de code, au lecteur PDF et aux onglets du CV. Sans JavaScript, le contenu reste lisible.
+L'architecture complète est décrite dans [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
 
 L'éditeur (VS Code) vérifie vos données grâce aux types écrits en haut de chaque fichier de
 `src/data/` : un champ oublié ou mal orthographié est souligné en rouge.
@@ -71,7 +76,8 @@ L'éditeur (VS Code) vérifie vos données grâce aux types écrits en haut de c
 
 ## 2. Lancer le projet
 
-Prérequis : [Node.js](https://nodejs.org) version 26 ou plus.
+Prérequis : [Node.js](https://nodejs.org) version 26.14 ou plus, et Google Chrome (ou Microsoft
+Edge) pour les tests et la fabrication des PDF du CV.
 
 ```powershell
 npm install
@@ -176,7 +182,7 @@ l'adresse : `cas-momi.astro` → `/projets/cas-momi/`.
 Le fichier a deux parties :
 
 - **en haut**, entre les deux lignes `---`, les infos du projet (`export const infos = { … }`) :
-  elles servent aux cartes, au tri et à l'en-tête de la fiche ;
+  elles servent aux listes de projets, au tri et à l'en-tête de la fiche ;
 - **en bas**, le texte de la fiche, en HTML. Chaque `<h2>` apparaît dans le sommaire
   « Sur cette page ». On peut y mettre n'importe quel composant du site.
 
@@ -192,7 +198,7 @@ export const infos: ProjetInfos = {
   categorie: "Développement web", // voir src/data/projets.ts
   contexte: "Travaux pratiques",
   annee: 2026,
-  date: "2026-03",                 // facultatif : mois ou jour précis, affiché sur les cartes
+  date: "2026-03",                 // facultatif : mois ou jour précis, affiché dans les listes
   debut: "2025-09",                // facultatif : début d’une série (période « sept. 2025 – mars 2026 »)
   type: "projet",                  // facultatif : "projet" | "exercices"
   cadre: "personnel",              // facultatif : "scolaire" (défaut) | "personnel"
@@ -229,7 +235,7 @@ sans espace ni accent) et remplissez-la.
   puis par `ordre`.
 - **Accueil** : les 4 « Projets choisis » sont les meilleurs scores. Pour forcer : `accueil: "toujours"`
   (épinglé, passe devant les scores) ou `accueil: "jamais"` (jamais sur l'accueil). Le score n'est
-  plus affiché sur les cartes, seulement sur `/docs` et dans les chiffres clés des fiches.
+  pas affiché dans les listes, seulement sur `/docs` et dans les chiffres clés des fiches.
 - **Score** : calculé au build depuis le lien `depot` (GitHub) : commits du dossier ou du dépôt,
   plus étoiles, forks et abonnés, le tout × `multiplicateur`, puis + `bonus`. La formule est en haut de
   `src/data/score.ts`. Ça marche aussi pour vos futurs dépôts : il suffit de mettre leur lien dans
@@ -242,6 +248,8 @@ sans espace ni accent) et remplissez-la.
   Pour GitHub et GitLab, chaque fichier et chaque note a un lien « Voir sur GitHub » vers le
   fichier exact. Le code est téléchargé au build ; sans réseau, la dernière version est réutilisée.
   Exemple complet dans `src/content/projets/transcite.astro`, explications en haut de `src/data/code.ts`.
+  Un mot de passe écrit en dur dans un fichier (`$mdp = '…'`, `password: "…"`) est remplacé par
+  `********` à l'affichage ; `npm run verify` échoue si l'un d'eux apparaît en clair.
 - **CV** : `pointsCv` (3 au plus) choisit les points affichés sous le projet dans le CV généré ;
   sans lui, ce sont les `<h3>` de la fiche.
 - **Catégories** : liste `categories` de `src/data/projets.ts`, dans l'ordre d'affichage.
@@ -266,7 +274,20 @@ Fichier : **`src/data/competences.ts`**. Ajoutez une ligne dans le groupe voulu 
   ajoutez `techno: "Nom dans les projets"`.
 - Pour créer un groupe, copiez un bloc `{ titre, description, elements }`.
 
-Il n’y a volontairement ni pourcentage ni niveau : ce sont les projets liés qui servent de preuve.
+Il n’y a volontairement ni pourcentage ni jauge. Le **niveau** affiché se calcule à partir des preuves :
+
+| Niveau | Règle |
+| --- | --- |
+| Utilisé souvent | au moins 4 stages ou travaux, dont au moins un stage ou une application complète |
+| Utilisé en projet | au moins un stage ou une application complète (`type: "projet"`) |
+| Pratiqué en TP | seulement des séries d’exercices (`type: "exercices"`) |
+| En cours d’apprentissage | seulement des travaux marqués `enCours: true` |
+| Sans projet publié | aucun projet ni stage ne l’utilise encore |
+
+Pour le fixer vous-même : `niveau: "apprentissage"` (ou `"maitrise"`, `"souvent"`, `"projet"`, `"tp"`,
+`"sans-preuve"`). « Maîtrisé » n’apparaît que si vous l’écrivez : réservez-le à ce que vous pouvez montrer.
+Une preuve qui n’est ni un projet ni un stage (une page du site, par exemple) s’ajoute avec
+`liens: [{ titre: "Ce portfolio", url: "/a_propos/portfolio/" }]`.
 
 ---
 
@@ -284,16 +305,15 @@ Fichier : **`src/data/parcours.ts`**. Les étapes vont **de la plus récente à 
 },
 ```
 
-> À compléter : l'année d'obtention du bac pro SN (champ `periode`, actuellement « Diplôme »).
-
 ---
 
 ## 7 bis. Stages, veille, CV et contact
 
 - **Stages** : un fichier `.astro` par stage dans `src/content/stages/` (copiez
   `_modele.astro`), sur le même principe que les projets. Dates au format `"AAAA-MM-JJ"`
-  (`debut`, `fin`) : la période et la durée sont calculées automatiquement. Les `<h3>`
-  placés sous le `<h2>Missions réalisées</h2>` apparaissent dans la liste de la page Stages.
+  (`debut`, `fin`) : la période et la durée sont calculées automatiquement. La page Stages et le
+  CV affichent `pointsCv` (3 phrases au plus, verbe et outil) ; sans lui, les `<h3>` placés sous le
+  `<h2>Missions réalisées</h2>`.
   Un rapport ou une attestation en PDF peut être ajouté avec `documents`.
   Apparence : `src/pages/stages/[slug].astro`.
 - **Veille** : tous les textes sont dans `src/data/veille.ts`. Pour ajouter un article lu,
@@ -303,7 +323,9 @@ Fichier : **`src/data/parcours.ts`**. Les étapes vont **de la plus récente à 
 - **CV** : deux possibilités, choisies dans l'éditeur (`npm run dev`, puis `/cv/editeur/`) :
   - CV généré depuis les pages du site (`src/data/cv.ts`) : à la fin de `npm run build`, Chrome
     l'imprime en `cv-genere.pdf` (une page A4) et le bouton « Télécharger le CV » le propose
-    directement. Le build prévient si le CV dépasse une page ;
+    directement. Une version ATS (une colonne, sans décor, pour les logiciels de recrutement) est
+    imprimée en même temps dans `cv-ats.pdf` et s'affiche dans l'onglet « Version ATS ». Le build
+    réduit un peu le texte si le CV dépasse une page, et prévient s'il déborde encore ;
   - votre propre PDF : remplacez `public/cv.pdf` (gardez le nom `cv.pdf`).
   Le nom proposé au téléchargement se règle dans `src/data/site.ts` (`cv.nomTelechargement`).
 - **Flux RSS** : `/rss.xml` (projets, stages et articles de veille), généré tout seul par
@@ -313,7 +335,8 @@ Fichier : **`src/data/parcours.ts`**. Les étapes vont **de la plus récente à 
   nécessaire, compatible GitHub Pages). Sans e-mail, la page affiche seulement vos liens.
 
 > ⚠ Le fichier `public/cv.pdf` vient encore de l'ancienne version du site (CV d'une autre personne).
-> Remplacez-le par votre propre CV avant de rendre le portfolio.
+> Tant que le site affiche le CV généré, il n'est pas publié (`npm run verify` le contrôle).
+> Remplacez-le par votre propre CV avant de choisir le PDF manuel dans l'éditeur.
 
 ---
 
@@ -422,8 +445,11 @@ quand plusieurs liens ont le même libellé (ex. « Code sur GitHub » sur chaqu
 
 - Couleurs, tailles, espacements : **`src/styles/tokens.scss`** (thème clair en haut,
   thème sombre en dessous).
-- Polices : `fonts` dans `astro.config.mjs` (Geist pour le texte, Instrument Serif pour les
-  mots en italique des grands titres : `<em class="serif">…</em>`), auto-hébergées au build.
+- Polices : `fonts` dans `astro.config.mjs`, auto-hébergées au build : Geist pour le texte,
+  Geist Mono pour les dates, repères, pastilles et le code, et Geist en fichiers statiques
+  (`--font-cv`) pour le CV imprimé (le PDF intègre ainsi de vraies polices).
+- Principes (registres plutôt que cartes, vert sur peu de surface, carré du favicon comme repère) :
+  [docs/TECHNIQUE.md](docs/TECHNIQUE.md#4-design-system).
 
 Vérifiez le résultat sur http://localhost:4321/docs#tokens en mode développement.
 
@@ -460,13 +486,31 @@ npm test
 | `npm run validate`| les quatre commandes ci-dessous, dans l'ordre                            |
 | `npm run check`   | erreurs TypeScript et Astro                                              |
 | `npm run build`   | génère le site dans `dist/`                                              |
-| `npm run verify`  | liens internes, métadonnées, sitemap, 404, CNAME, pages de dev absentes  |
+| `npm run verify`  | liens internes, métadonnées, sitemap, 404, pages de dev absentes, mots de passe masqués |
 | `npm test`        | tests dans Chrome : pages, 404, accessibilité (axe), thème, clavier…     |
 | `npm run test:responsive` | (facultatif) chaque page à 8 largeurs, de 320 à 1920 px          |
 | `npm run test:perf` | (facultatif) LCP, CLS, TBT et poids sur mobile simulé                  |
 | `npm run preview` | aperçu de `dist/`                                                        |
 
-`$env:BROWSER="msedge"; npm test` (PowerShell) lance la même suite dans Edge. Les rapports d'audit sont dans `docs/audits/`.
+`$env:BROWSER="msedge"; npm test` (PowerShell) lance la même suite dans Edge. L'audit et le rapport
+de la refonte sont dans `docs/AUDIT.md`.
+
+Lighthouse n'est pas installé dans le projet. Pour une mesure ponctuelle, sur le site servi par
+`node scripts/serve-dist.mjs` :
+
+```powershell
+npx lighthouse@13.7.0 http://localhost:4323/ --view
+```
+
+### Sécurité (Content Security Policy)
+
+Chaque page porte une CSP (`security` dans `astro.config.mjs`) : seuls les scripts du site et ceux
+qu'Astro a lui-même empreintés s'exécutent. Conséquences pratiques :
+
+- un `<script>` écrit dans un composant fonctionne normalement (Astro calcule son empreinte) ;
+- un script, une police, une image ou une iframe venant d'un **autre site** est bloqué : ajoutez son
+  adresse dans `security.csp.directives` (par exemple `"img-src 'self' data: https://exemple.fr"`) ;
+- la CSP ne s'applique pas avec `npm run dev` : testez avec `npm run build` puis `npm test`.
 
 Pour voir le build exactement comme sur GitHub Pages (y compris la 404) :
 

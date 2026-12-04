@@ -172,6 +172,15 @@ function lireDossier(dossier: string): { chemin: string; contenu: Buffer }[] {
 
 type Brut = { commit?: string; fichiers: { chemin: string; code: string }[]; masques: number };
 
+/**
+ * Mot de passe écrit en dur dans le code affiché (connexion à la base d'un TP…) : la valeur est
+ * remplacée par des astérisques. La ligne garde sa place, les notes par ligne restent alignées.
+ * Vise `$mdp = '…'`, `$password = "…"`, `password: "…"` ; une valeur vide ou calculée
+ * (`"PASSWORD=" + password`) n'est pas touchée.
+ */
+const MOT_DE_PASSE = /(\$?\b(?:mdp|motdepasse|pass(?:word|wd)?|pwd)\b\s*[:=]\s*)(['"])([^'"\s+][^'"\n+]*)\2/gi;
+export const masquerSecrets = (code: string) => code.replace(MOT_DE_PASSE, (_t, avant, q) => `${avant}${q}********${q}`);
+
 /** Garde les fichiers texte du dossier voulu, triés, MAX_FICHIERS au plus */
 function filtrer(entrees: { chemin: string; contenu: Buffer }[], dossier: string, infos: CodeInfos): Omit<Brut, "commit"> {
   const prefixe = dossier ? `${dossier}/` : "";
@@ -262,7 +271,7 @@ export async function chargerCode(id: string, infos: CodeInfos): Promise<CodePro
     return {
       chemin: f.chemin,
       langue: langue(f.chemin),
-      code: f.code,
+      code: masquerSecrets(f.code),
       lignes,
       lien,
       description: typeof note === "string" ? note : note?.fichier,

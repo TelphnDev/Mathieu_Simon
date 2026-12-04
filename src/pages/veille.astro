@@ -26,7 +26,7 @@ const periode = `${dateLongue.format(new Date(veille.fil.at(-1)!.date))} au ${da
   description="Ma veille sur la sécurité des applications PHP : OWASP Top 10 2025, alertes du CERT-FR, fin de support des versions de PHP, et ce que je vérifie dans mon code."
   breadcrumb={[{ name: "Veille technologique", path: "/veille/" }]}
 >
-  <PageHeader eyebrow="Veille technologique" title="Sécurité" accent="des applications PHP" intro={veille.intro}>
+  <PageHeader eyebrow="Veille technologique" title="Sécurité des applications PHP" intro={veille.intro}>
     <nav class="toc nav-ancres" aria-label="Sommaire de la veille">
       <ol>
         {sommaire.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
@@ -230,7 +230,7 @@ const periode = `${dateLongue.format(new Date(veille.fil.at(-1)!.date))} au ${da
 
   .article__source {
     padding: 0.1em 0.6em;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--accent-soft);
     color: var(--accent);
   }

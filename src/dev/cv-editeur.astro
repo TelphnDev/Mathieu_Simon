@@ -6,6 +6,7 @@
  * l'acceptent (la page /cv/ l'affiche) ou le refusent (la page /cv/ garde public/cv.pdf).
  * L'enregistrement passe par /__cv (astro.config.mjs), qui écrit src/data/cv.json.
  */
+import { Font } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import CvDocument from "../components/CvDocument.astro";
 import { cvAuto, cvSite, cvEnregistre, cvGenere, cadresCv, empreinte } from "../data/cv";
@@ -19,6 +20,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
 ---
 
 <Layout title="Éditeur du CV (dev)" description="Éditeur du CV généré, visible seulement en développement." noindex>
+  <Font slot="head" cssVariable="--font-cv" />
   <div class="editeur" data-editeur data-empreinte={empreinteAuto} data-choix={cvEnregistre.choix} data-modifie-main={String(modifie)}>
     <div class="editeur__barre" data-cv-masque-impression>
       <div class="container editeur__barre-dedans">
@@ -140,6 +142,8 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
               periode: champ(e, "periode"),
               texte: champ(e, "texte"),
               points: lignes(e, "points"),
+              // Adresse du code d'un projet : gardée telle quelle (non modifiable ici)
+              ...((e as HTMLElement).dataset.lien && { lien: (e as HTMLElement).dataset.lien }),
             }))
             .filter((e) => e.titre || e.sousTitre || e.periode || e.texte || e.points.length),
         })),
@@ -173,7 +177,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
   });
   feuille.addEventListener("focusout", () => (champEnCours = null));
 
-  // Icônes mises à jour pendant la saisie (mêmes règles que src/components/CvDocument.astro)
+  // Icônes mises à jour pendant la saisie (mêmes règles que typeContact dans src/data/cv.ts)
   const typeContact = (c: string) =>
     c.includes("@") ? "mail"
     : /^[+\d][\d .]{8,}$/.test(c) ? "tel"
@@ -373,7 +377,7 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
 
   .pastille {
     padding: 0.2rem 0.65rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     border: 1px solid var(--rule-strong);
     font-weight: 600;
   }

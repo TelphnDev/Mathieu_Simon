@@ -149,6 +149,23 @@ export default defineConfig({
 
   redirects,
 
+  // Content Security Policy, écrite dans une balise <meta> de chaque page (GitHub Pages ne
+  // permet pas d'ajouter des en-têtes HTTP). Les scripts sont limités aux fichiers du site et
+  // aux empreintes (sha256) des scripts en ligne, calculées par Astro au build : un script
+  // injecté dans une page ne s'exécute pas. Les styles en ligne restent permis, parce que
+  // l'explorateur de code (Shiki) colore le code avec des attributs style.
+  // 'inline-speculation-rules' : règles de pré-rendu ajoutées par experimental.clientPrerender.
+  security: {
+    csp: {
+      directives: ["default-src 'self'", "img-src 'self' data:", "object-src 'none'", "base-uri 'self'", "form-action 'self'"],
+      scriptDirective: { resources: ["'self'", "'inline-speculation-rules'"] },
+      styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+    },
+  },
+  // Aucune page en Markdown : pas de coloration Shiki à préparer pour lui (l'explorateur de code
+  // appelle <Code> lui-même). Évite aussi l'avertissement d'Astro sur Shiki et la CSP.
+  markdown: { syntaxHighlight: false },
+
   // Police auto-hébergée (téléchargée au build, servie depuis /_astro)
   fonts: [
     {
@@ -161,14 +178,26 @@ export default defineConfig({
       fallbacks: ["system-ui", "sans-serif"],
     },
     {
-      // Serif d'accent, réservée aux grands titres (mots en italique)
+      // Chasse fixe de la même famille : repères, dates, pastilles de technologies, code
       provider: fontProviders.fontsource(),
-      name: "Instrument Serif",
-      cssVariable: "--font-serif",
-      weights: [400],
-      styles: ["normal", "italic"],
+      name: "Geist Mono",
+      cssVariable: "--font-mono",
+      weights: ["400 600"],
+      styles: ["normal"],
       subsets: ["latin"],
-      fallbacks: ["Georgia", "serif"],
+      fallbacks: ["ui-monospace", "monospace"],
+    },
+    {
+      // Geist en fichiers statiques, pour le CV seulement : Chrome met une police variable dans
+      // le PDF en « Type 3 », que des logiciels de recrutement lisent mal ; une police statique
+      // est embarquée en TrueType. Les fichiers ne sont téléchargés que sur /cv/.
+      provider: fontProviders.fontsource(),
+      name: "Geist",
+      cssVariable: "--font-cv",
+      weights: [400, 500, 600, 700],
+      styles: ["normal"],
+      subsets: ["latin"],
+      fallbacks: ["Arial", "sans-serif"],
     },
   ],
 

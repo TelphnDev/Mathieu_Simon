@@ -30,7 +30,8 @@ Ce guide sert à écrire ou relire un texte du site (accroche, fiche projet, sta
 
 | Avant | Après |
 | --- | --- |
-| J'habite à Colmar et l'informatique m'accompagne depuis l'enfance. | Je vis à Colmar, j'ai un bac pro Systèmes Numériques et je code surtout des applications web en PHP et MySQL. |
+| J'habite à Colmar et l'informatique m'accompagne depuis l'enfance. | Je suis en deuxième année de BTS SIO, option SLAM, à Colmar, après un bac pro Systèmes Numériques. Je code surtout des applications web en PHP et MySQL. |
+| Je l'ai construit moi-même, pour qui voudrait regarder sous le capot. | Je l'ai construit moi-même, avec Astro et TypeScript. |
 | Ce stage m'a permis de travailler à la fois sur des problématiques front-end et back-end. | J'y ai travaillé côté front-end (ergonomie, intégration dans un CMS) et côté back-end (une API qui traite des données). |
 | L'adoption de l'IA constitue un levier puissant mais indissociable d'une formation rigoureuse. | Ces outils font gagner du temps à condition de savoir relire et corriger ce qu'ils produisent. |
 

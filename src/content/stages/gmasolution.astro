@@ -1,10 +1,4 @@
 ---
-/*
-  MODÈLE DE STAGE (ignoré : son nom commence par « _ »).
-  Copiez-le dans le même dossier : nom-entreprise.astro → /stages/nom-entreprise/
-  Chaque <h3> placé sous le <h2> « Missions réalisées » apparaît dans la liste
-  des missions de la page Stages.
-*/
 import type { StageInfos } from "../../data/stages";
 import Terme from "../../components/Terme.astro";
 
@@ -14,10 +8,15 @@ export const infos: StageInfos = {
   cadre: "Période de formation en milieu professionnel (PFMP)",
   debut: "2025-05-26", // AAAA-MM-JJ
   fin: "2025-06-27",
-  resume: "J'ai effetuer des missions de dévelloppement de maintenance d'infrastructure et de réseau.",
+  resume: "J’ai effectué des missions de maintenance d’infrastructure et de réseau.",
   technologies: ["Réseau", "Windows", "PowerShell", "Montage et réparation", "Diagnostic"], // facultatif
   site: "https://www.gmasolutions.fr/", // facultatif : site de l'entreprise
   // documents: [{ label: "Rapport de stage", href: "/rapport.pdf" }], // facultatif : PDF dans public/
+  // Points repris dans le CV (sinon : les titres <h3> des missions)
+  pointsCv: [
+    "Script PowerShell qui détecte les postes compatibles avec la migration vers Windows 11",
+    "Montage d’ordinateurs, réparation et diagnostic de postes",
+  ],
 };
 ---
 
@@ -26,23 +25,23 @@ export const infos: StageInfos = {
 
 <h2>Missions réalisées</h2>
 
-<h3>Powerhell</h3>
-<p>J'ai réalisé un sript <Terme>powershell</Terme> pour automatiser détecter quelle postes support la migration vers windows 11 a deployer sur leur outils pour controler les infrastructures des entrerpises a distance.</p>
+<h3>PowerShell</h3>
+<p>J’ai réalisé un script <Terme>PowerShell</Terme> qui détecte automatiquement quels postes supportent la migration vers Windows 11, à déployer sur leurs outils de contrôle à distance des infrastructures des entreprises.</p>
 
-<h3>Hardware</h3>
+<h3>Matériel</h3>
 <ul>
-  <li>J'ai effetué le montage d'ordinateurs type Desktop</li>
-  <li>J'ai effectué des réparations de postes et diagnostique</li>
+  <li>J’ai effectué le montage d’ordinateurs de bureau ;</li>
+  <li>J’ai effectué des réparations et des diagnostics de postes.</li>
 </ul>
 
 <h2>Organisation</h2>
 <ul>
-  <li>J'étais sur place chaque jour</li>
-  <li>Un compte rendu est fais le lundi et jeudi, déposé sur Moodle ;</li>
-  <li>Un compte rendu a était déposé sur Moodle ;</li>
+  <li>J’étais sur place chaque jour ;</li>
+  <li>Un compte rendu est fait le lundi et le jeudi, déposé sur Moodle ;</li>
+  <li>Un compte rendu a été déposé sur Moodle ;</li>
 
   <li>
-    compétences du bloc 1 travaillées : patrimoine informatique (powershell), incidents (diagnostic etréparation), présence en ligne de l’organisation, travail en mode projet et mise à disposition d’un service.
+    compétences du bloc 1 travaillées : patrimoine informatique (powershell), incidents (diagnostic et réparation), présence en ligne de l’organisation, travail en mode projet et mise à disposition d’un service.
   </li>
 </ul>
 

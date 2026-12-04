@@ -17,7 +17,7 @@ import { lienTelephone } from "../utils";
   description={`Contacter ${personne.nomComplet}, à ${personne.ville}, pour un stage, une alternance ou une question sur un projet : ${[personne.email && "e-mail", personne.telephone && "téléphone", personne.email && "formulaire", "GitHub"].filter(Boolean).join(", ")}.`}
   breadcrumb={[{ name: "Contact", path: "/contact/" }]}
 >
-  <PageHeader eyebrow="Contact" title="Me" accent="contacter" intro={personne.email ? "Écrivez-moi pour une question sur un projet ou pour une proposition." : "Pour une question sur un projet ou une proposition, passez par GitHub."} />
+  <PageHeader title="Contact" intro={personne.email ? "Écrivez-moi pour une question sur un projet ou pour une proposition." : "Pour une question sur un projet ou une proposition, passez par GitHub."} />
 
   {
     cv.recherche.length > 0 && (
@@ -27,7 +27,6 @@ import { lienTelephone } from "../utils";
             <li>{r}</li>
           ))}
         </ul>
-        <p class="recherche__suite">Une proposition qui correspond ? Le formulaire ci-dessous prépare l’e-mail pour vous.</p>
       </Section>
     )
   }
@@ -145,11 +144,6 @@ import { lienTelephone } from "../utils";
       padding-left: var(--space-4);
       border-left: 2px solid var(--accent);
     }
-  }
-
-  .recherche__suite {
-    margin-top: var(--space-4);
-    color: var(--ink-muted);
   }
 
   .form {

@@ -2,13 +2,13 @@
 /**
  * Page Projets : les projets regroupés par catégorie, avec un raccourci vers chaque catégorie.
  * Filtres par adresse, utilisables depuis les autres pages :
- *   /projets/?cadre=etudiant | pro | perso   et   /projets/?etat=en-cours
+ *   /projets/?cadre=etudiant | pro | perso,   /projets/?type=projet | exercices   et   /projets/?etat=en-cours
  * Sans JavaScript, tous les projets restent affichés.
  */
 import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Section from "../../components/Section.astro";
-import ProjectCard from "../../components/ProjectCard.astro";
+import ProjectRow from "../../components/ProjectRow.astro";
 import { projets, projetsParCategorie, schemaProjet, cadres, type Cadre } from "../../data/projets";
 import { slugify } from "../../utils";
 import { personne } from "../../data/site";
@@ -16,6 +16,8 @@ import { personne } from "../../data/site";
 // Filtres affichés seulement s'ils contiennent au moins un projet
 const filtres = [
   ...(Object.keys(cadres) as Cadre[]).map((c) => ({ param: "cadre", valeur: c, texte: cadres[c].court, n: projets.filter((p) => p.cadre === c).length })),
+  { param: "type", valeur: "projet", texte: "Applications", n: projets.filter((p) => p.type === "projet").length },
+  { param: "type", valeur: "exercices", texte: "Exercices", n: projets.filter((p) => p.type === "exercices").length },
   { param: "etat", valeur: "en-cours", texte: "En cours", n: projets.filter((p) => p.enCours).length },
 ].filter((f) => f.n > 0);
 
@@ -41,9 +43,8 @@ const schema = [
 >
   <PageHeader
     eyebrow={`${projets.length} travaux publiés`}
-    title="Projets"
-    accent="& travaux pratiques"
-    intro="Mes travaux pratiques, un projet de groupe et mes projets personnels, avec leur code source quand il est publié. Filtrez par cadre ou par catégorie."
+    title="Projets et travaux pratiques"
+    intro="Mes applications, mes séries d’exercices de cours et mes projets personnels, avec leur code source quand il est publié. Filtrez par cadre, par type ou par catégorie."
   >
     <nav class="cadres" aria-label="Filtrer les projets">
       <ul>
@@ -82,9 +83,9 @@ const schema = [
   {
     projetsParCategorie.map((g) => (
       <Section title={g.categorie} id={slugify(g.categorie)}>
-        <div class="cards">
+        <div class="registre">
           {g.items.map((projet) => (
-            <ProjectCard projet={projet} />
+            <ProjectRow projet={projet} categorie={false} />
           ))}
         </div>
       </Section>
@@ -93,12 +94,13 @@ const schema = [
 </Layout>
 
 <script>
-  // Filtre lu dans l'adresse (?cadre=perso, ?etat=en-cours) : cache les cartes, les sections vides
+  // Filtre lu dans l'adresse (?cadre=perso, ?type=exercices, ?etat=en-cours) : cache les cartes, les sections vides
   // et met à jour les compteurs des catégories. Les liens restent de vrais liens (partageables).
   const params = new URLSearchParams(location.search);
   const cadre = params.get("cadre");
+  const type = params.get("type");
   const enCours = params.get("etat") === "en-cours";
-  const actif = cadre ? `cadre=${cadre}` : enCours ? "etat=en-cours" : "";
+  const actif = cadre ? `cadre=${cadre}` : type ? `type=${type}` : enCours ? "etat=en-cours" : "";
 
   document.querySelectorAll<HTMLAnchorElement>("[data-filtre]").forEach((a) => {
     if (a.dataset.filtre === actif) a.setAttribute("aria-current", "true");
@@ -112,7 +114,7 @@ const schema = [
       if (!cartes.length) return;
       let visibles = 0;
       for (const carte of cartes) {
-        const garde = cadre ? carte.dataset.cadre === cadre : carte.hasAttribute("data-en-cours");
+        const garde = cadre ? carte.dataset.cadre === cadre : type ? carte.dataset.type === type : carte.hasAttribute("data-en-cours");
         carte.hidden = !garde;
         if (garde) visibles++;
       }
@@ -173,7 +175,7 @@ const schema = [
     margin-bottom: var(--space-4);
     padding: var(--space-1);
     border: var(--rule-width) solid var(--rule);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius);
     background: var(--paper-sunken);
     list-style: none;
   }
@@ -184,7 +186,7 @@ const schema = [
     gap: var(--space-2);
     min-height: 2.5rem;
     padding: 0 var(--space-2) 0 var(--space-4);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--ink-muted);
@@ -210,19 +212,11 @@ const schema = [
     min-width: 1.75rem;
     height: 1.75rem;
     padding: 0 0.4rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--paper-sunken);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
     color: var(--ink-muted);
   }
 
-  .cards {
-    display: grid;
-    gap: var(--space-5);
-
-    @media (min-width: $bp-sm) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
 </style>
