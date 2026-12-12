@@ -38,7 +38,7 @@ const {
 
 // Astro.site = constante SITE de astro.config.mjs
 const site = Astro.site!;
-const fullTitle = title ? seo.modeleTitre.replace("%s", title) : `${seo.nomSite}, ${personne.profil.toLowerCase()}`;
+const fullTitle = title ? seo.modeleTitre.replace("%s", title) : seo.titreAccueil;
 const canonical = new URL(Astro.url.pathname, site).href;
 const imageUrl = new URL(image, site).href;
 const siteUrl = new URL("/", site).href;

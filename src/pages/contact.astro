@@ -19,94 +19,100 @@ import { lienTelephone } from "../utils";
 >
   <PageHeader title="Contact" intro={personne.email ? "Écrivez-moi pour une question sur un projet ou pour une proposition." : "Pour une question sur un projet ou une proposition, passez par GitHub."} />
 
-  {
-    cv.recherche.length > 0 && (
-      <Section title="Je recherche" id="recherche">
-        <ul class="recherche">
-          {cv.recherche.map((r) => (
-            <li>{r}</li>
-          ))}
+  <div class="container contact">
+    <div class="contact__infos">
+      {
+        cv.recherche.length > 0 && (
+          <Section title="Je recherche" id="recherche" nue>
+            <ul class="recherche">
+              {cv.recherche.map((r) => (
+                <li>{r}</li>
+              ))}
+            </ul>
+          </Section>
+        )
+      }
+
+      <Section title="Me retrouver" id="liens" nue>
+        <ul class="links">
+          {
+            personne.email && (
+              <li>
+                <span class="links__label">E-mail</span>
+                <a href={`mailto:${personne.email}`}>{personne.email}</a>
+              </li>
+            )
+          }
+          {
+            personne.telephone && (
+              <li>
+                <span class="links__label">Téléphone</span>
+                <span class="links__value">
+                  <a href={lienTelephone(personne.telephone)}>{personne.telephone}</a>
+                  {personne.noteTelephone && <small class="links__note">{personne.noteTelephone}</small>}
+                </span>
+              </li>
+            )
+          }
+          {
+            liens.map((l) => (
+              <li>
+                <span class="links__label">{l.label}</span>
+                <ExternalLink href={l.url} me>{l.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</ExternalLink>
+              </li>
+            ))
+          }
+          <li>
+            <span class="links__label">Lieu</span>
+            <span>{personne.ville}, {personne.region}</span>
+          </li>
         </ul>
       </Section>
-    )
-  }
-
-  {
-    personne.email && (
-      <Section title="Formulaire" id="formulaire">
-        <form
-          class="form"
-          data-contact-form
-          data-email={personne.email}
-          toolname="preparer_email"
-          tooldescription={`Prépare un e-mail à ${personne.nomComplet} dans la messagerie du visiteur, avec son nom, son adresse et son message. Rien n’est envoyé tant que la personne ne l’envoie pas elle-même.`}
-        >
-          <div class="field">
-            <label for="objet">Objet (facultatif)</label>
-            <input type="text" id="objet" name="objet" autocomplete="off" />
-          </div>
-          <div class="form__row">
-            <div class="field">
-              <label for="nom">Nom</label>
-              <input type="text" id="nom" name="nom" autocomplete="family-name" required />
-            </div>
-            <div class="field">
-              <label for="prenom">Prénom</label>
-              <input type="text" id="prenom" name="prenom" autocomplete="given-name" required />
-            </div>
-          </div>
-          <div class="field">
-            <label for="email">Votre adresse e-mail</label>
-            <input type="email" id="email" name="email" autocomplete="email" required />
-          </div>
-          <div class="field">
-            <label for="message">Message</label>
-            <textarea id="message" name="message" rows="6" required />
-          </div>
-          <div>
-            <button class="button" type="submit">Préparer l’e-mail</button>
-            <p class="form__hint muted">Votre messagerie s’ouvre avec le message déjà rempli. Rien n’est envoyé tant que vous ne l’envoyez pas vous-même.</p>
-          </div>
-        </form>
-      </Section>
-    )
-  }
-
-  <Section title="Me retrouver" id="liens">
-    <ul class="links">
+    </div>
+    <div class="contact__form">
       {
         personne.email && (
-          <li>
-            <span class="links__label">E-mail</span>
-            <a href={`mailto:${personne.email}`}>{personne.email}</a>
-          </li>
+          <Section title="Écrire un message" id="formulaire" nue>
+            <form
+              class="form"
+              data-contact-form
+              data-email={personne.email}
+              toolname="preparer_email"
+              tooldescription={`Prépare un e-mail à ${personne.nomComplet} dans la messagerie du visiteur, avec son nom, son adresse et son message. Rien n’est envoyé tant que la personne ne l’envoie pas elle-même.`}
+            >
+              <div class="field">
+                <label for="objet">Objet (facultatif)</label>
+                <input type="text" id="objet" name="objet" autocomplete="off" />
+              </div>
+              <div class="form__row">
+                <div class="field">
+                  <label for="nom">Nom</label>
+                  <input type="text" id="nom" name="nom" autocomplete="family-name" required />
+                </div>
+                <div class="field">
+                  <label for="prenom">Prénom</label>
+                  <input type="text" id="prenom" name="prenom" autocomplete="given-name" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="email">Votre adresse e-mail</label>
+                <input type="email" id="email" name="email" autocomplete="email" required />
+              </div>
+              <div class="field">
+                <label for="message">Message</label>
+                <textarea id="message" name="message" rows="6" required />
+              </div>
+              <div>
+                <button class="button" type="submit">Préparer l’e-mail</button>
+                <p class="form__hint muted">Votre messagerie s’ouvre avec le message déjà rempli. Rien n’est envoyé tant que vous ne l’envoyez pas vous-même.</p>
+              </div>
+            </form>
+          </Section>
         )
       }
-      {
-        personne.telephone && (
-          <li>
-            <span class="links__label">Téléphone</span>
-            <span class="links__value">
-              <a href={lienTelephone(personne.telephone)}>{personne.telephone}</a>
-              {personne.noteTelephone && <small class="links__note">{personne.noteTelephone}</small>}
-            </span>
-          </li>
-        )
-      }
-      {
-        liens.map((l) => (
-          <li>
-            <span class="links__label">{l.label}</span>
-            <ExternalLink href={l.url} me>{l.url.replace(/^https?:\/\//, "")}</ExternalLink>
-          </li>
-        ))
-      }
-      <li>
-        <span class="links__label">Lieu</span>
-        <span>{personne.ville}, {personne.region}</span>
-      </li>
-    </ul>
-  </Section>
+
+    </div>
+  </div>
 </Layout>
 
 <script>
@@ -130,6 +136,35 @@ import { lienTelephone } from "../utils";
 
 <style lang="scss">
   @use "../styles/breakpoints" as *;
+
+  // Deux colonnes : ce que je cherche et mes coordonnées, puis le formulaire dans un panneau
+  .contact {
+    display: grid;
+    gap: var(--space-8) var(--space-8);
+    padding-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+
+  .contact__infos {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .contact__form {
+    padding: clamp(var(--space-5), 1rem + 2vw, var(--space-7));
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+
+    :global(.section__head) {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
 
   // « Je recherche » (cv.recherche dans src/data/site.ts)
   .recherche {
@@ -181,7 +216,7 @@ import { lienTelephone } from "../utils";
       padding: var(--space-3);
       border: var(--rule-width) solid var(--rule-strong);
       border-radius: var(--radius);
-      background: var(--paper-raised);
+      background: var(--paper);
       color: var(--ink);
       transition: border-color var(--duration-fast) var(--ease-out);
 
@@ -213,7 +248,7 @@ import { lienTelephone } from "../utils";
       border-top: var(--rule-width) solid var(--rule);
 
       @media (min-width: $bp-sm) {
-        grid-template-columns: 8rem 1fr;
+        grid-template-columns: 7rem 1fr;
       }
     }
 
@@ -228,7 +263,8 @@ import { lienTelephone } from "../utils";
   }
 
   .links__label {
-    font-size: var(--text-sm);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
     color: var(--ink-muted);
   }
 

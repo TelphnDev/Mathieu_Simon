@@ -1,21 +1,3 @@
-<!-- Todo: Moi: Détaillé les stage et les projets dans le CV (pointsCv dans chaque fichier projet, voir _modele.astro) -->
+<!-- Todo: problème bar de recherche projets -->
 
-<!-- Todo: Moi: ajouter un flux rss pour automatiser la veille -->
-
-<!-- Todo: claude: problème de d'affichage des projets dans les compétences exemple "notes-app" dans mysql et ajouter les compétence de stage-->
-
-<!-- Todo: claude: mettre badge "en cours" sur les projets en cours -->
-
-<!-- Todo: claude: mettre badge "etudiant" sur les projets étudiants -->
-
-<!-- Todo: claude: ameliorer le design UI/UX du code viewer -->
-
-<!-- Todo: claude: revoir toute les metadata etc... -->
-
-<!-- Todo: claude: mettre paramètre par type de projet (etudiant, pro, perso) pour filtrer les projets dans le CV -->
-<!-- Todo: claude: mettre paramètre dans l'url ou autre pour le faire en lien entre les page du portfolio -->
-
-<!-- Todo: claude: crée des sous pages a propos -->
-
-
-<!-- Todo: optimiser pour les ats et bot etc... -->
+<!-- Todo: optimiser pour ATS et bots -->

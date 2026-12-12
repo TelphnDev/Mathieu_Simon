@@ -185,19 +185,9 @@ const pagesChangees = modifie && cvEnregistre.empreinte !== empreinteAuto;
     : /github/i.test(c) ? "github"
     : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(c) ? "web"
     : "lieu";
-  const iconeSection = (t: string) =>
-    /profil/i.test(t) ? "profil"
-    : /exp|stage|emploi/i.test(t) ? "experience"
-    : /format|étude|diplôme|parcours|éducation/i.test(t) ? "formation"
-    : /projet|réalisation/i.test(t) ? "projet"
-    : "autre";
   feuille.addEventListener("input", (ev) => {
     const el = ev.target as HTMLElement;
     if (el.dataset.champ === "contact") el.dataset.icone = typeContact(texte(el));
-    if (el.dataset.champ === "section") {
-      const icone = el.parentElement?.querySelector<HTMLElement>(":scope > .cv__icone");
-      if (icone) icone.dataset.icone = iconeSection(texte(el));
-    }
   });
 
   // Boutons de la feuille : monter, descendre, changer de colonne, ajouter, supprimer

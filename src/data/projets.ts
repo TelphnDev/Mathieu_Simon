@@ -9,9 +9,9 @@
  */
 import type { ImageMetadata } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
-import { statsDepots, calculerScore, lireLienGithub, cleStats, type StatsDepot } from "./score";
+import { statsDepots, calculerScore, lireLienGithub, cleStats, type StatsDepot, type DetailScore } from "./score";
 import type { CodeInfos } from "./code";
-import { idPersonne } from "../utils";
+import { idPersonne, documentsVisibles, type DocumentPdf } from "../utils";
 
 /** Catégories, dans l'ordre d'affichage de la page Projets. */
 export const categories = [
@@ -72,10 +72,10 @@ export interface ProjetInfos {
   depot?: string;
   /** Dépôt d'équipe : ne compter que les commits de ce compte GitHub (ex. "TelphnDev"). */
   auteur?: string;
-  /** Multiplie le score calculé depuis le dépôt (1 par défaut, voir src/data/score.ts). */
-  multiplicateur?: number;
-  /** Points ajoutés (ou retirés si négatif) au score, après le multiplicateur (0 par défaut). */
-  bonus?: number;
+  /** Points ajoutés au score pour faire monter le projet dans les projets choisis (0 par défaut, voir src/data/score.ts). */
+  boost?: number;
+  /** Points retirés au score pour faire descendre le projet des projets choisis (0 par défaut). */
+  shadow?: number;
   /**
    * Place sur la page d'accueil, quel que soit le score :
    * "toujours" = épinglé dans les projets choisis, "jamais" = jamais affiché sur l'accueil.
@@ -85,8 +85,8 @@ export interface ProjetInfos {
   brouillon?: boolean;
   /** Captures : la première sert de couverture. */
   images?: { src: ImageMetadata; alt: string }[];
-  /** PDF placés dans public/, affichés avec le lecteur du site. */
-  documents?: { label: string; href: string }[];
+  /** PDF placés dans public/documents/<id>/, affichés avec le lecteur du site (voir DocumentPdf, utils.ts). */
+  documents?: DocumentPdf[];
   /**
    * Points clés affichés sous le projet dans le CV généré, 3 au plus (facultatif).
    * Sans eux : les titres <h3> de la fiche.
@@ -116,6 +116,8 @@ export interface Projet extends Required<Omit<ProjetInfos, "depot" | "auteur" | 
   date: Date;
   /** Score (voir src/data/score.ts) */
   score: number;
+  /** Détail du calcul du score */
+  detailScore: DetailScore;
   /** Chiffres GitHub qui ont servi au score */
   stats?: StatsDepot;
   /** Nom du fichier, sans .astro */
@@ -177,7 +179,12 @@ for (const u of liens) {
   if (d) parDepot.set(d, (parDepot.get(d) ?? 0) + 1);
 }
 
-const tous: Projet[] = entrees.map(([chemin, module]) => {
+/** Texte brut des fiches, pour estimer le travail des projets (score) */
+const textes = import.meta.glob<string>("../content/projets/[^_]*.astro", { eager: true, query: "?raw", import: "default" });
+
+type SansScore = Omit<Projet, "score" | "detailScore">;
+
+const bruts: SansScore[] = entrees.map(([chemin, module]) => {
   const id = chemin.split("/").pop()!.replace(".astro", "");
   const i = module.infos;
   if (!i) throw new Error(`${chemin} : il manque « export const infos = { … } »`);
@@ -197,19 +204,41 @@ const tous: Projet[] = entrees.map(([chemin, module]) => {
     ordre: 100,
     brouillon: false,
     images: [],
-    documents: [],
-    multiplicateur: 1,
-    bonus: 0,
+    boost: 0,
+    shadow: 0,
     ...i,
+    documents: documentsVisibles(i.documents),
     date,
     debut,
     precision,
     stats: s,
-    score: calculerScore(s, parDepot.get(lireLienGithub(i.depot ?? "")?.depot ?? "") ?? 1, i.multiplicateur ?? 1) + (i.bonus ?? 0),
     id,
     url: `/projets/${id}/`,
     Contenu: module.default,
   };
+});
+
+/** Date de création : début de la série, sinon premier commit, sinon date du projet */
+const creation = (p: SansScore) => p.debut?.date ?? (p.stats?.premierCommit ? new Date(p.stats.premierCommit) : p.date);
+/** Le projet le plus récent sert de référence à la récence (stable d'un build à l'autre) */
+const reference = new Date(Math.max(...bruts.map((p) => +creation(p))));
+
+const tous: Projet[] = bruts.map((p) => {
+  const detailScore = calculerScore({
+    stats: p.stats,
+    partage: parDepot.get(lireLienGithub(p.depot ?? "")?.depot ?? "") ?? 1,
+    source: Object.entries(textes).find(([chemin]) => chemin.endsWith(`/${p.id}.astro`))?.[1] ?? "",
+    images: p.images.length,
+    documents: p.documents.length,
+    code: Boolean(p.code),
+    type: p.type,
+    cadre: p.cadre,
+    creation: creation(p),
+    reference,
+    boost: p.boost,
+    shadow: p.shadow,
+  });
+  return { ...p, score: detailScore.total, detailScore };
 });
 
 /** Projets publiés (les brouillons seulement en dev), triés par catégorie puis par ordre. */
@@ -245,17 +274,22 @@ export const badgesProjet = (p: Projet): BadgeProjet[] => [
   ...(p.brouillon ? [{ texte: "Brouillon", classe: "exercices" }] : []),
 ];
 
-/** Projets du meilleur score au plus faible. */
-export const projetsParScore = [...projets].sort((a, b) => b.score - a.score || a.titre.localeCompare(b.titre, "fr"));
+/** Projets du meilleur score au plus faible (à égalité : le plus récent d'abord). */
+export const projetsParScore = [...projets].sort(
+  (a, b) => b.score - a.score || +b.date - +a.date || a.titre.localeCompare(b.titre, "fr"),
+);
 
 /**
- * Les quatre projets de la page d'accueil : d'abord ceux marqués accueil: "toujours",
- * puis les meilleurs scores, sans ceux marqués accueil: "jamais".
+ * Classement des projets choisis : d'abord ceux marqués accueil: "toujours",
+ * puis les meilleurs scores (boost et shadow compris), sans ceux marqués accueil: "jamais".
  */
-export const projetsEnAvant = [
+export const projetsClasses = [
   ...projetsParScore.filter((p) => p.accueil === "toujours"),
   ...projetsParScore.filter((p) => !p.accueil),
-].slice(0, 4);
+];
+
+/** Les quatre projets choisis de la page d'accueil. */
+export const projetsEnAvant = projetsClasses.slice(0, 4);
 
 /**
  * Données structurées d'un projet : SoftwareSourceCode quand du code est publié,

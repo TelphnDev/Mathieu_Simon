@@ -1,0 +1,220 @@
+---
+/**
+ * Documents PDF d'un projet ou d'un stage (champ `documents` de son fichier).
+ *   <Documents documents={stage.documents} />
+ *
+ * - Un seul document : titre puis lecteur, comme avant.
+ * - Plusieurs : une liste dépliable (<details>, sans JavaScript), un seul ouvert à la fois.
+ *   Le lecteur d'un document fermé ne charge rien : pdf.js attend qu'il soit visible.
+ * - Pour chaque fichier, le nombre de pages et le poids sont lus au build.
+ * - Une adresse #document-2 ouvre le document correspondant.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import PdfViewer from "./PdfViewer.astro";
+import type { DocumentPdf } from "../utils";
+
+interface Props {
+  documents: DocumentPdf[];
+  /** Titre de la section (plusieurs documents) */
+  titre?: string;
+}
+
+const { documents, titre = "Documents" } = Astro.props;
+
+/** « PDF, 4 pages, 98 Ko » : lu dans le fichier de public/ */
+function infos(href: string) {
+  let octets: Buffer;
+  try {
+    octets = readFileSync(join(process.cwd(), "public", decodeURI(href)));
+  } catch {
+    throw new Error(`<Documents> : ${href} introuvable dans public/`);
+  }
+  // Chaque page d'un PDF est un objet « /Type /Page » (à ne pas confondre avec /Pages)
+  const pages = octets.toString("latin1").match(/\/Type\s*\/Page(?!s)/g)?.length ?? 0;
+  const poids = octets.length < 1024 * 1024 ? `${Math.max(1, Math.round(octets.length / 1024))} Ko` : `${(octets.length / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`;
+  return ["PDF", pages ? `${pages} page${pages > 1 ? "s" : ""}` : "", poids].filter(Boolean).join(", ");
+}
+
+const liste = documents.map((d, n) => ({ ...d, id: `document-${n + 1}`, infos: infos(d.href) }));
+const seul = liste.length === 1 ? liste[0] : undefined;
+// Nom du groupe : un seul <details> ouvert à la fois dans cette liste
+const groupe = `documents-${liste[0]?.href.replace(/[^a-z0-9]+/gi, "-")}`;
+---
+
+{
+  seul ? (
+    <section class="docs" aria-labelledby={seul.id}>
+      <div class="docs__entete">
+        <h2 id={seul.id}>{seul.label}</h2>
+        <p class="docs__infos">{seul.infos}</p>
+      </div>
+      {seul.description && <p class="docs__description">{seul.description}</p>}
+      <PdfViewer src={seul.href} title={seul.label} caption={false} />
+    </section>
+  ) : (
+    <section class="docs" aria-labelledby="documents">
+      <div class="docs__entete">
+        <h2 id="documents">{titre}</h2>
+        <p class="docs__infos">{liste.length} documents PDF</p>
+      </div>
+      <div class="docs__liste">
+        {liste.map((d, n) => (
+          <details class="doc" name={groupe} id={d.id} open={n === 0}>
+            <summary class="doc__tete">
+              <h3 class="doc__titre">{d.label}</h3>
+              {d.brouillon && <span class="doc__brouillon">Brouillon, non publié</span>}
+              <span class="doc__infos">{d.infos}</span>
+              <svg class="doc__fleche" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="doc__corps">
+              {d.description && <p class="docs__description">{d.description}</p>}
+              <PdfViewer src={d.href} title={d.label} caption={false} />
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+<script>
+  // #document-3 dans l'adresse (bouton de l'en-tête, lien partagé) : on ouvre ce document
+  const ouvrir = () => {
+    const cible = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const details = cible?.closest<HTMLDetailsElement>("details.doc");
+    if (details && !details.open) {
+      details.open = true;
+      details.scrollIntoView({ block: "start" });
+    }
+  };
+  ouvrir();
+  addEventListener("hashchange", ouvrir);
+</script>
+
+<style lang="scss">
+  .docs {
+    display: grid;
+    gap: var(--space-4);
+
+    h2 {
+      font-size: var(--text-lg);
+      letter-spacing: -0.025em;
+    }
+  }
+
+  .docs__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .docs__infos,
+  .doc__infos {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .docs__description {
+    max-width: var(--measure);
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  // Liste : des lignes sous filets, comme les registres de projets
+  .docs__liste {
+    border-top: var(--rule-width) solid var(--rule-strong);
+  }
+
+  .doc {
+    border-bottom: var(--rule-width) solid var(--rule);
+  }
+
+  .doc__tete {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    min-height: 3.25rem;
+    padding: var(--space-3) var(--space-1);
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration-fast) var(--ease-out);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--paper-sunken);
+
+      .doc__titre {
+        text-decoration-line: underline;
+        text-decoration-color: var(--accent);
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 30rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .doc__infos {
+        grid-row: 2;
+      }
+    }
+  }
+
+  .doc__titre {
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .doc__brouillon {
+    grid-column: 1;
+    justify-self: start;
+    padding: 0.1em 0.5em;
+    border: var(--rule-width) dashed var(--accent);
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .doc__fleche {
+    grid-column: -2;
+    grid-row: 1;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ink-muted);
+  }
+
+  .doc[open] .doc__fleche {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .doc__fleche {
+      transition: transform var(--duration) var(--ease-out);
+    }
+  }
+
+  .doc__corps {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-2) 0 var(--space-6);
+  }
+</style>

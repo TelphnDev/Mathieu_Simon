@@ -7,7 +7,7 @@
   Les champs marqués « facultatif » peuvent être supprimés.
 */
 import type { ProjetInfos } from "../../data/projets";
-// import capture from "../../assets/projets/ma-capture.png";
+// import capture from "../../assets/projets/mon-projet/ma-capture.png"; // un dossier par projet, noms-en-minuscules
 
 export const infos: ProjetInfos = {
   titre: "Mon projet",
@@ -24,12 +24,12 @@ export const infos: ProjetInfos = {
   ordre: 10, // facultatif : ordre dans la catégorie
   depot: "https://github.com/TelphnDev/mon-depot", // facultatif : sert aussi au score
   auteur: "TelphnDev", // facultatif : dépôt d’équipe, ne compter que mes commits
-  multiplicateur: 1, // facultatif : coefficient appliqué au score
-  bonus: 0, // facultatif : points ajoutés au score (négatif = retirés)
+  boost: 0, // facultatif : points ajoutés au score (ex. 30) pour le faire monter dans les projets choisis
+  shadow: 0, // facultatif : points retirés au score (ex. 30) pour le faire descendre des projets choisis
   accueil: "toujours", // facultatif : "toujours" = épinglé sur l’accueil, "jamais" = jamais sur l’accueil
   brouillon: true, // facultatif : true = visible seulement avec npm run dev
   // images: [{ src: capture, alt: "Ce que montre précisément la capture" }], // facultatif
-  // documents: [{ label: "Sujet", href: "/mon-sujet.pdf" }], // facultatif : PDF dans public/
+  // documents: [{ label: "Sujet", href: "/documents/mon-projet/sujet.pdf" }], // facultatif : PDF dans public/documents/<id>/
   // pointsCv: ["Ce que j’ai fait de plus important", "Un deuxième point"], // facultatif : 3 au plus, sous le projet dans le CV généré
   // Facultatif : explorateur de code sur la fiche (détails dans src/data/code.ts)
   // code: {

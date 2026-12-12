@@ -39,7 +39,6 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-body);
-  font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -66,10 +65,19 @@ h2,
 h3,
 h4 {
   margin: 0;
-  font-weight: 600;
-  line-height: var(--leading-tight);
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  font-variation-settings: "wdth" var(--wdth-title);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+// Grand titre élargi (nom de l'accueil, titres de page)
+.display {
+  font-weight: 800;
+  font-variation-settings: "wdth" var(--wdth-display);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
 }
 
 p,
@@ -104,6 +112,32 @@ code {
   padding: 0.1em 0.35em;
   border-radius: var(--radius-sm);
   background: var(--paper-sunken);
+}
+
+// Bloc de code dans un texte (formule, commande) : il défile dans son cadre au lieu de sortir
+// de l'écran sur téléphone. :where() = spécificité nulle : l'explorateur de code (Shiki, .astro-code)
+// et les blocs de /docs gardent leurs propres styles.
+:where(pre:not(.astro-code)) {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-width) solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-sunken);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+
+  code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+}
+
+// Un mot très long dans un grand titre (« SecNumacadémie ») se coupe au lieu d'élargir la page
+h1 {
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 // Grille éditoriale
@@ -251,22 +285,23 @@ a {
   text-decoration: none;
 
   &--etudiant {
+    border-color: var(--rule-strong);
+    color: var(--ink);
+  }
+
+  &--pro {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  &--perso {
     background: var(--accent-soft);
     color: var(--accent);
   }
 
-  &--pro {
-    border-color: var(--ink);
-    color: var(--ink);
-  }
-
-  &--perso {
-    background: var(--ink);
-    color: var(--paper-raised);
-  }
-
   &--exercices {
     border-color: var(--rule-strong);
+    border-style: dashed;
     color: var(--ink-muted);
   }
 
@@ -347,6 +382,13 @@ a {
     }
   }
 
+  // Bouton du pied de page : contraste maximal sur son fond, dans les deux thèmes
+  &--inverse {
+    background: var(--night-ink);
+    border-color: var(--night-ink);
+    color: var(--night);
+  }
+
   svg {
     width: 1.05em;
     height: 1.05em;
@@ -371,44 +413,68 @@ a {
   white-space: nowrap;
 }
 
-// Section éditoriale : intitulé à gauche (collant sur grand écran), contenu à droite
+// Section : filet d'encre épais, titre élargi précédé du repère carré, lien d'action à droite,
+// puis le contenu sur toute la largeur (chaque page compose son contenu)
 .section {
   padding-block: var(--section-gap) 0;
 
   // Première section sous l'en-tête d'une page intérieure : écart réduit
   .page-header + & {
-    padding-top: clamp(3rem, 2rem + 3vw, 5rem);
+    padding-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
   }
 
-  &__inner {
-    border-top: var(--rule-width) solid var(--rule);
-    padding-top: var(--space-5);
-    row-gap: var(--space-6);
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    margin-bottom: clamp(var(--space-5), 1rem + 2vw, var(--space-7));
+    padding-top: var(--space-4);
+    border-top: var(--rule-bold) solid var(--ink);
   }
 
   &__title {
-    grid-column: 1 / -1;
     display: flex;
     align-items: baseline;
-    gap: var(--space-3);
-    font-size: var(--text-md);
-    letter-spacing: -0.015em;
+    gap: 0.45em;
+    font-size: var(--text-xl);
+    letter-spacing: -0.03em;
 
-    @media (min-width: $bp-md) {
-      grid-column: 1 / span 3;
-      position: sticky;
-      top: calc(var(--header-offset) + var(--space-5));
-      align-self: start;
+    // Repère carré : le signal du site
+    &::before {
+      content: "" / "";
+      flex: none;
+      width: 0.32em;
+      height: 0.32em;
+      background: var(--accent);
+      transform: translateY(-0.08em);
     }
   }
 
-  &__body {
-    grid-column: 1 / -1;
-
-    @media (min-width: $bp-md) {
-      grid-column: 4 / -1;
-    }
+  &__intro {
+    flex-basis: 100%;
+    max-width: 62ch;
+    color: var(--ink-muted);
   }
+
+  &__lien {
+    font-size: var(--text-sm);
+  }
+}
+
+// Section placée dans une grille de page : l'écart vient de la grille
+.section--nue {
+  padding-top: 0;
+}
+
+// Repère carré isolé (signature : nom de l'en-tête, puces)
+.repere {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--accent);
 }
 
 // Texte courant (et contenu Markdown des fiches)
@@ -612,6 +678,9 @@ a {
 // le filet de lecture (plus bas) la remplace.
 html {
   scrollbar-gutter: stable; // la page ne « saute » pas quand la barre apparaît
+  // Pas de rebond en haut et en bas de page (pavé tactile, Safari) : il découvrait le fond sous
+  // le pied de page et faisait glisser l'en-tête collant
+  overscroll-behavior-y: none;
 }
 
 ::-webkit-scrollbar {

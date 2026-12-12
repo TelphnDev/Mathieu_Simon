@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <style>
-    .bg { fill: #16191d; } .fg { fill: #f5f6f4; } .ac { fill: #6cc59c; }
+    .bg { fill: #141619; } .fg { fill: #f0eee9; } .ac { fill: #ff8a57; }
   </style>
   <rect class="bg" width="64" height="64" rx="6"/>
   <path class="fg" d="M12 46V18h6l7 14 7-14h6v28h-5.5V28.5L26.6 41h-3.2L17.5 28.5V46z"/>

@@ -1,61 +1,74 @@
 // DESIGN TOKENS
-// Toutes les couleurs, tailles et durées du site sont ici.
-// Changer une valeur la change partout.
+// Toutes les couleurs, tailles et durées du site sont ici. Changer une valeur la change partout.
 //
-// Direction : une fiche technique de composant et la sérigraphie d’un circuit imprimé
-// (bac pro Systèmes Numériques, puis BTS SIO). Papier blanc cassé, encre, un vert de circuit
-// utilisé sur peu de surface, repères en chasse fixe (Geist Mono), filets nets.
-// Forme : 8 px pour les surfaces et les boutons, 4 px pour les étiquettes (pastilles, badges).
+// Direction « carnet d'atelier » : papier neutre, encre presque noire, un seul signal orangé
+// (le minium des repères de chantier), titres en Archivo élargi, repères en chasse fixe.
+// Le signal sert à marquer (repère, survol, focus, état), jamais à remplir de grandes surfaces.
+// Forme : 6 px pour les surfaces et les boutons, 3 px pour les étiquettes.
 
 // Thème sombre, partagé par le choix explicite et la préférence système
 @mixin theme-sombre {
-  --paper: #101211;
-  --paper-raised: #171a19;
-  --paper-sunken: #0b0d0c;
-  --ink: #ecebe6;
-  --ink-muted: #a2a8a4; //    contraste 7,9:1 sur --paper
-  --rule: #252a28;
-  --rule-strong: #3a403d;
-  --accent: #74cba3;
-  --accent-ink: #0d1d16;
-  --accent-soft: #15302a;
-  --selection: #234536;
+  --paper: #0f1113;
+  --paper-raised: #171a1d;
+  --paper-sunken: #0a0b0d;
+  --ink: #eeece7;
+  --ink-muted: #a0a5ab; //    7,6:1 sur --paper
+  --rule: #262a2e;
+  --rule-strong: #3b4046;
+  --accent: #ff8a57; //       8:1 sur --paper
+  --accent-ink: #111315;
+  --accent-soft: #33190d;
+  --selection: #4a2414;
+  // Pied de page : bloc un cran au-dessus du fond
+  --night: #171a1d;
+  --night-ink: #eeece7;
+  --night-muted: #a3a7ad;
+  --night-rule: #2c3035;
+  --night-edge: #2c3035;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 40px -16px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
 
 :root {
   // Couleurs — thème clair
-  --paper: #f6f5f1; //        fond : papier blanc cassé chaud
-  --paper-raised: #ffffff; // surfaces détachées : feuille du CV, explorateur, pastilles
-  --paper-sunken: #eceae4; // zones en creux (lecteur PDF, visuels)
-  --ink: #151716; //          texte principal
-  --ink-muted: #5c605d; //    texte secondaire (contraste 6:1)
-  --rule: #e1dfd8; //         filets de séparation
-  --rule-strong: #c7c4bb;
-  --accent: #1e6a4e; //       vert « circuit imprimé », utilisé avec parcimonie
+  --paper: #f5f4f0; //        fond
+  --paper-raised: #ffffff; // surfaces détachées : panneaux, feuille du CV, explorateur
+  --paper-sunken: #ebe9e3; // zones en creux (lecteur PDF, champs, compteurs)
+  --ink: #111315; //          texte principal
+  --ink-muted: #5a5f66; //    texte secondaire (5,9:1 sur --paper)
+  --rule: #dddad2; //         filets de séparation
+  --rule-strong: #bdb9ae;
+  --accent: #b23d0c; //       signal minium (5,4:1 sur --paper, texte blanc 5,9:1 dessus)
   --accent-ink: #ffffff; //   texte posé sur l'accent
-  --accent-soft: #e2eee7; //  fond teinté (pastilles, survols)
-  --selection: #d6e8de;
-  --shadow-sm: 0 1px 2px rgb(20 23 22 / 0.06);
-  --shadow-md: 0 1px 2px rgb(20 23 22 / 0.05), 0 12px 32px -12px rgb(20 23 22 / 0.18);
+  --accent-soft: #fbe8de; //  fond teinté (état actif, « je recherche »)
+  --selection: #f6d3c1;
+  // Pied de page. En clair : papier en creux (même teinte que --paper-sunken) ouvert par un filet
+  // d'encre, comme les sections ; un bloc noir y était trop dur. En sombre : bloc un cran au-dessus.
+  --night: #ebe9e3;
+  --night-ink: #111315; //    15:1 sur --night
+  --night-muted: #565b62; //  5,6:1 sur --night
+  --night-rule: #d2cfc6;
+  --night-edge: var(--ink); // filet du haut du pied de page
+  --shadow-sm: 0 1px 2px rgb(17 19 21 / 0.06);
+  --shadow-md: 0 1px 2px rgb(17 19 21 / 0.05), 0 16px 40px -16px rgb(17 19 21 / 0.2);
 
   // Typographie
   --font-body: var(--font-sans), system-ui, sans-serif;
-  //            Repères, dates, pastilles, chiffres clés et code
   --font-code: var(--font-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
+  --wdth-display: 118; //    largeur des grands titres (axe wdth d'Archivo, 100 à 125)
+  --wdth-title: 108; //      largeur des titres de section et de carte
   --text-xs: 0.8125rem; //  13px
   --text-sm: 0.9375rem; //  15px
   --text-base: 1.0625rem; // 17px
   --text-md: 1.25rem; //    20px
-  --text-lg: 1.5625rem; //  25px
-  --text-xl: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
-  --text-2xl: clamp(2.125rem, 1.5rem + 2.4vw, 3.25rem); // titres de page (34 → 52 px)
-  --text-display: clamp(3.5rem, 1.2rem + 10vw, 9.5rem);
-  --leading-tight: 1.05;
-  --leading-snug: 1.35;
-  --leading-body: 1.65;
+  --text-lg: 1.5rem; //     24px
+  --text-xl: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem); //  titres de section (28 → 40 px)
+  --text-2xl: clamp(2.25rem, 1.4rem + 3.2vw, 4rem); //    titres de page (36 → 64 px)
+  --text-display: clamp(3rem, 1rem + 8.4vw, 8.5rem); //   nom de l'accueil
+  --leading-tight: 1;
+  --leading-snug: 1.3;
+  --leading-body: 1.6;
   --measure: 66ch; // longueur de ligne maximale du texte courant
 
   // Espacements (échelle de 4px)
@@ -68,23 +81,24 @@
   --space-7: 3rem;
   --space-8: 4rem;
   --space-9: 6rem;
-  --section-gap: clamp(4.5rem, 3rem + 6vw, 9rem);
+  --section-gap: clamp(4rem, 2.5rem + 5vw, 8rem);
 
   // Grille
-  --container: 78rem;
+  --container: 80rem;
   --gutter: clamp(1rem, 0.4rem + 2.8vw, 3rem);
   --columns: 12;
   --column-gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
   --header-height: 4rem;
-  --col-date: 10rem; // colonne des dates (parcours, chronologie, stages)
-  --header-offset: var(--header-height); // ce qui est caché sous l'en-tête collant (sommaires, barre du lecteur PDF)
+  --col-date: 9rem; // colonne des dates (parcours, stages, projets)
+  --header-offset: var(--header-height); // ce qui est caché sous l'en-tête collant
 
   // Formes
-  --radius-sm: 4px; //   étiquettes : pastilles, badges, code
-  --radius: 8px; //      boutons, menus, champs
-  --radius-lg: 10px; //  panneaux (explorateur de code, lecteur PDF)
+  --radius-sm: 3px; //   étiquettes : pastilles, badges, code
+  --radius: 6px; //      boutons, champs, panneaux
+  --radius-lg: 8px; //   grands panneaux (explorateur de code, lecteur PDF, feuille du CV)
   --radius-pill: 999px; // seulement les poignées rondes (barre de défilement)
   --rule-width: 1px;
+  --rule-bold: 2px; //   filet d'ouverture d'une section
 
   // Plans (z-index)
   --z-header: 40;

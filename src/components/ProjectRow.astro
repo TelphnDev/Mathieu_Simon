@@ -75,19 +75,24 @@ const [debut, fin] = dateProjet(projet, true).split(" – ");
     position: relative;
     display: grid;
     gap: var(--space-3);
-    padding-block: var(--space-5);
-
-    & + & {
-      border-top: var(--rule-width) solid var(--rule);
-    }
+    padding: var(--space-5) var(--space-3);
+    margin-inline: calc(-1 * var(--space-3));
+    border-bottom: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration-fast) var(--ease-out);
 
     &:first-child {
-      padding-top: 0;
+      padding-top: var(--space-3);
+    }
+
+    // Survol : la ligne se détache du papier
+    &:hover {
+      background: var(--paper-raised);
     }
 
     @media (min-width: $bp-lg) {
-      grid-template-columns: 8.5rem minmax(0, 1fr) 10.5rem;
-      column-gap: var(--space-5);
+      grid-template-columns: var(--col-date) minmax(0, 1fr) 11rem;
+      column-gap: var(--space-6);
     }
 
     // Focus clavier sur le titre : toute la ligne est entourée
@@ -126,10 +131,9 @@ const [debut, fin] = dateProjet(projet, true).split(" – ");
   }
 
   .project__title {
-    font-size: var(--text-md);
-    font-weight: 600;
+    font-size: var(--text-lg);
     letter-spacing: -0.02em;
-    line-height: 1.25;
+    line-height: 1.15;
   }
 
   // Lien étendu : la ligne entière mène à la fiche
@@ -149,11 +153,9 @@ const [debut, fin] = dateProjet(projet, true).split(" – ");
     }
   }
 
-  // Un seul signal au survol : le titre se souligne en vert
+  // Un seul signal au survol : le titre passe à la couleur signal
   .project:hover .project__link {
-    text-decoration-line: underline;
-    text-decoration-color: var(--accent);
-    text-underline-offset: 0.2em;
+    color: var(--accent);
   }
 
   .project__summary {

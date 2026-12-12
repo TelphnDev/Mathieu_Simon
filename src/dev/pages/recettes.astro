@@ -51,7 +51,8 @@ export const page: PageDoc = {
 <ul class="liste">
   <li><code>accueil: "toujours"</code> : toujours affiché, avant les scores ;</li>
   <li><code>accueil: "jamais"</code> : jamais sur l’accueil ;</li>
-  <li><code>bonus: 30</code> ou <code>multiplicateur: 2</code> : fait monter le projet dans le classement (négatif pour descendre).</li>
+  <li><code>boost: 30</code> : ajoute 30 points au score, le projet monte dans le classement ;</li>
+  <li><code>shadow: 30</code> : retire 30 points, le projet descend (sans être exclu).</li>
 </ul>
 <p class="petit muted">Le résultat se lit dans la colonne « Accueil » de la page <a href="/docs/score/">Score</a>.</p>
 
@@ -81,7 +82,7 @@ export const page: PageDoc = {
 <p>Tout est dans l’objet <code>personne</code> de <a href={lienFichier("src/data/site.ts")}>site.ts</a> (valeurs actuelles : <a href="/docs/reglages/">Identité et réglages</a>). Une valeur vide (<code>""</code>) masque l’e-mail ou le téléphone partout. Le CV : remplacez <code>public/cv.pdf</code>.</p>
 
 <h2 id="r-couleur">Changer une couleur ou une taille</h2>
-<p>Dans <a href={lienFichier("src/styles/tokens.scss")}>tokens.scss</a> : <code>--accent</code> est le vert du site (thème clair dans <code>:root</code>, sombre dans <code>theme-sombre</code>). Changer une valeur la change partout. Liste complète avec aperçus : <a href="/docs/tokens/">Design tokens</a>.</p>
+<p>Dans <a href={lienFichier("src/styles/tokens.scss")}>tokens.scss</a> : <code>--accent</code> est l’orange minium du site (thème clair dans <code>:root</code>, sombre dans <code>theme-sombre</code>). Changer une valeur la change partout. Liste complète avec aperçus : <a href="/docs/tokens/">Design tokens</a>.</p>
 
 <h2 id="r-page">Ajouter une page au menu</h2>
 <ol class="etapes">

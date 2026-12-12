@@ -44,6 +44,8 @@ src/
 │   ├── ProjectRow.astro  ligne d'un projet dans un registre (accueil, page Projets)
 │   ├── Fiche.astro       mise en page « étude de cas » des fiches projet et stage
 │   ├── PdfViewer.astro   lecteur PDF (pdf.js), mobile et accessible
+│   ├── Documents.astro   PDF d'une fiche : un lecteur, ou une liste dépliable s'il y en a plusieurs
+│   ├── Galerie.astro     captures / photos d'une fiche + visionneuse (clavier, glissement, taille réelle)
 │   ├── ExternalLink.astro lien vers un autre site (nouvel onglet)
 │   ├── TechList.astro    technologies en pastilles ou « PHP / MySQL »
 │   ├── Terme.astro       mot expliqué par une infobulle (définitions : data/glossaire.ts)
@@ -56,7 +58,9 @@ src/
 │   └── global.scss       styles communs (grille, boutons, pastilles, prose…)
 ├── dev/docs.astro        documentation (/docs), visible seulement en développement
 └── utils.ts              petites fonctions partagées
-public/                   fichiers copiés tels quels (PDF, favicon, og.png, CNAME)
+public/                   fichiers copiés tels quels : favicon, og.png, CNAME,
+│                          documents/<fiche>/*.pdf (rapports, sujets…)
+src/assets/projets/<fiche>/, src/assets/stages/<fiche>/   captures (converties en WebP au build)
 scripts/                  vérification du build, serveur de test, images
 tests/e2e.mjs             tests dans un vrai navigateur
 archive/                  ancien contenu retiré du site (non publié)
@@ -204,12 +208,12 @@ export const infos: ProjetInfos = {
   cadre: "personnel",              // facultatif : "scolaire" (défaut) | "personnel"
   ordre: 3,                        // facultatif : ordre dans la catégorie
   depot: "https://github.com/…",   // facultatif (sert aussi au score)
-  multiplicateur: 1.5,             // facultatif : coefficient du score (1 par défaut)
-  bonus: 20,                       // facultatif : points ajoutés au score (négatif = retirés)
+  boost: 20,                       // facultatif : points ajoutés au score (fait monter le projet)
+  shadow: 20,                      // facultatif : points retirés au score (fait descendre le projet)
   accueil: "toujours",             // facultatif : "toujours" = épinglé sur l'accueil, "jamais" = exclu
   brouillon: true,                 // facultatif : visible avec npm run dev seulement
   images: [{ src: capture, alt: "Ce que montre la capture" }], // facultatif
-  documents: [{ label: "Sujet", href: "/mon-sujet.pdf" }],     // facultatif
+  documents: [{ label: "Sujet", href: "/documents/mon-projet/sujet.pdf" }], // facultatif
 };
 ---
 
@@ -227,20 +231,33 @@ sans espace ni accent) et remplissez-la.
 
 - Un champ oublié ou mal écrit est **souligné en rouge** dans VS Code. Une catégorie inconnue
   ou un résumé trop long affiche une erreur claire dans le terminal.
-- **Captures** : placez l'image dans `src/assets/projets/` et importez-la en haut du fichier.
+- **Captures** : placez l'image dans `src/assets/projets/<nom de la fiche>/` (noms en minuscules
+  avec tirets : `liste-eleves.png`) et importez-la en haut du fichier.
   Astro la convertit en WebP à plusieurs tailles. La première image sert de couverture.
-- **Documents PDF** : placez le fichier dans `public/`. Il s'affiche dans le lecteur PDF du
-  site, en bas de la fiche, avec un bouton pour y accéder depuis le haut.
+- **Documents PDF** (rapport, comptes rendus, attestation, sujet…) : placez le fichier dans
+  `public/documents/<nom de la fiche>/` et ajoutez une ligne dans `documents`. Un seul document
+  s'affiche directement dans le lecteur ; à partir de deux, une liste dépliable (un ouvert à la fois,
+  nombre de pages et poids lus au build). Même chose pour les stages.
+  Tant qu'un document n'est pas relu, mettez `brouillon: true` : il n'apparaît qu'avec
+  `npm run dev` et son fichier est retiré du site publié (intégration `documents-relus`).
+  Un .odt ou .docx se convertit en PDF avec LibreOffice :
+  `soffice --headless --convert-to pdf --outdir public/documents/<fiche> fichier.odt`.
+- **Mots techniques** : `<Terme>mot</Terme>` affiche la définition de `src/data/glossaire.ts`.
+  Pour un lien « Pour aller plus loin », ajoutez l'adresse de la documentation officielle dans
+  `sources` (même fichier). Pas de page interne par technologie : la page Compétences joue ce rôle.
 - **Tri** : la page Projets (`src/pages/projets/index.astro`) range les projets par catégorie,
   puis par `ordre`.
 - **Accueil** : les 4 « Projets choisis » sont les meilleurs scores. Pour forcer : `accueil: "toujours"`
   (épinglé, passe devant les scores) ou `accueil: "jamais"` (jamais sur l'accueil). Le score n'est
   pas affiché dans les listes, seulement sur `/docs` et dans les chiffres clés des fiches.
-- **Score** : calculé au build depuis le lien `depot` (GitHub) : commits du dossier ou du dépôt,
-  plus étoiles, forks et abonnés, le tout × `multiplicateur`, puis + `bonus`. La formule est en haut de
-  `src/data/score.ts`. Ça marche aussi pour vos futurs dépôts : il suffit de mettre leur lien dans
-  `depot`. Sans connexion, le dernier résultat connu est réutilisé. Pour un quota GitHub plus large,
-  définissez la variable d’environnement `GITHUB_TOKEN`.
+- **Score** (sur 100, calculé au build) : 40 points pour le travail (commits du dossier GitHub,
+  ou, sans dépôt, une estimation tirée de la fiche : longueur du texte, captures, PDF, code
+  montré), 30 pour la récence (date de création, divisée par deux tous les 12 mois), 30 pour la
+  nature (projet complet, pro ou perso), plus jusqu'à 20 points de popularité GitHub (étoiles,
+  forks, abonnés). On ajoute ensuite `boost` et on retire `shadow`. La formule est en haut de
+  `src/data/score.ts`, le détail par projet sur `/docs/score/` (en dev). Sans connexion, le dernier
+  résultat GitHub connu est réutilisé. Pour un quota GitHub plus large, définissez la variable
+  d’environnement `GITHUB_TOKEN`.
 - **Explorateur de code** : avec le champ `code`, la fiche affiche une partie « Code source » :
   l'arborescence des fichiers, le code coloré et vos notes (une phrase par fichier, et/ou une
   note sous des lignes précises : `lignes: { "12-18": "…" }`). `source` est un lien GitHub ou
@@ -445,10 +462,12 @@ quand plusieurs liens ont le même libellé (ex. « Code sur GitHub » sur chaqu
 
 - Couleurs, tailles, espacements : **`src/styles/tokens.scss`** (thème clair en haut,
   thème sombre en dessous).
-- Polices : `fonts` dans `astro.config.mjs`, auto-hébergées au build : Geist pour le texte,
-  Geist Mono pour les dates, repères, pastilles et le code, et Geist en fichiers statiques
-  (`--font-cv`) pour le CV imprimé (le PDF intègre ainsi de vraies polices).
-- Principes (registres plutôt que cartes, vert sur peu de surface, carré du favicon comme repère) :
+- Polices : `fonts` dans `astro.config.mjs`, auto-hébergées au build : Archivo pour le texte et
+  les titres (largeur variable), Geist Mono pour les dates, repères, pastilles et le code, et
+  Archivo en fichiers statiques (`--font-cv`) pour le CV imprimé (le PDF intègre ainsi de vraies polices).
+- Après un changement de couleur : `node scripts/generate-images.mjs` refait l'image de partage
+  (og.png) et les icônes à partir de `public/favicon.svg`.
+- Principes (registres plutôt que cartes, minium sur peu de surface, carré du favicon comme repère) :
   [docs/TECHNIQUE.md](docs/TECHNIQUE.md#4-design-system).
 
 Vérifiez le résultat sur http://localhost:4321/docs#tokens en mode développement.

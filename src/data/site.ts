@@ -25,6 +25,8 @@ export const personne = {
   nomComplet: "Mathieu SIMON",
   /** Courte description affichée sous le nom */
   profil: "Développement web et systèmes numériques",
+  /** Formation en cours, en quelques mots : sous le nom dans l'en-tête */
+  formationCourte: "BTS SIO · option SLAM",
   ville: "Colmar",
   region: "Alsace",
   pays: "France",
@@ -115,6 +117,9 @@ export const seo = {
   nomSite: "Mathieu SIMON",
   /** Modèle de titre : %s est remplacé par le titre de la page */
   modeleTitre: "%s | Mathieu SIMON",
+  /** Titre de l'accueil (environ 55 caractères au plus) : nom, métier visé, formation et ville,
+   *  les mots qu'un recruteur de la région tape dans un moteur de recherche */
+  titreAccueil: "Mathieu SIMON, développement web en BTS SIO à Colmar",
   description:
     "Portfolio de Mathieu SIMON, en BTS SIO option SLAM à Colmar : applications web PHP et MySQL, mobile avec Ionic, bases de données, réseaux et cybersécurité.",
   /** Image de partage (1200 × 630) placée dans public/ */

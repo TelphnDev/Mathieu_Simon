@@ -1,0 +1,546 @@
+---
+/**
+ * Captures ou photos d'un projet ou d'un stage, avec une visionneuse.
+ *   <Galerie images={captures} titre="Captures" />
+ *   <Galerie images={[couverture]} couverture />   → grande image en tête de fiche
+ *
+ * - Sans JavaScript : chaque vignette est un lien vers l'image en grand.
+ * - Avec : la visionneuse s'ouvre dans la page (<dialog> natif : Échap, focus gardé dedans,
+ *   retour au lien à la fermeture). Toutes les images de la page forment une seule série,
+ *   couverture comprise : flèches du clavier, boutons, glissement du doigt sur téléphone.
+ * - « Taille réelle » (ou clic sur l'image) pour lire le détail d'une capture d'écran.
+ * - Les grandes images (WebP, 2000 px au plus) ne sont chargées qu'à l'ouverture.
+ */
+import type { ImageMetadata } from "astro";
+import { Image, getImage } from "astro:assets";
+import { slugify } from "../utils";
+
+interface Props {
+  images: { src: ImageMetadata; alt: string }[];
+  /** Titre de la section (ignoré avec `couverture`) */
+  titre?: string;
+  /** Une seule grande image, sans titre de section, chargée en priorité (image LCP) */
+  couverture?: boolean;
+}
+
+const { images, titre = "Photos", couverture = false } = Astro.props;
+const id = slugify(titre);
+
+const liste = await Promise.all(
+  images.map(async (img) => {
+    const grand = await getImage({ src: img.src, width: Math.min(img.src.width, 2000), format: "webp" });
+    return { ...img, grand: grand.src, largeur: grand.attributes.width ?? img.src.width, hauteur: grand.attributes.height ?? img.src.height };
+  }),
+);
+---
+
+{
+  couverture && liste[0] ? (
+    <figure class="cover">
+      <a class="galerie__lien" href={liste[0].grand} data-visionneuse data-largeur={liste[0].largeur} data-hauteur={liste[0].hauteur} data-legende={liste[0].alt} data-no-prefetch>
+        <Image
+          src={liste[0].src}
+          alt={liste[0].alt}
+          widths={[640, 960, 1280, 1600, 2000]}
+          sizes="(min-width: 78rem) 78rem, 100vw"
+          format="webp"
+          loading="eager"
+          fetchpriority="high"
+        />
+        <span class="visually-hidden"> (agrandir)</span>
+      </a>
+      <figcaption>{liste[0].alt}</figcaption>
+    </figure>
+  ) : (
+    <section class="galerie" aria-labelledby={id}>
+      <h2 id={id}>{titre}</h2>
+      <div class:list={["galerie__grille", { "galerie__grille--seule": liste.length === 1 }]}>
+        {liste.map((img) => (
+          <figure>
+            <a class="galerie__lien" href={img.grand} data-visionneuse data-largeur={img.largeur} data-hauteur={img.hauteur} data-legende={img.alt} data-no-prefetch>
+              <Image src={img.src} alt={img.alt} widths={[480, 800, 1200]} sizes="(min-width: 56rem) 24rem, 100vw" format="webp" />
+              <span class="visually-hidden"> (agrandir)</span>
+            </a>
+            <figcaption>{img.alt}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+<script>
+  // Visionneuse partagée par toutes les galeries de la page, créée au premier clic
+  const liens = [...document.querySelectorAll<HTMLAnchorElement>("a[data-visionneuse]")];
+  const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const icone = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  let dialog: HTMLDialogElement | undefined;
+  let actuelle = 0;
+  let ouvreur: HTMLElement | null = null;
+  let glissement = false;
+
+  function creer() {
+    const d = document.createElement("dialog");
+    d.className = "visionneuse";
+    d.setAttribute("aria-label", "Visionneuse d’images");
+    d.innerHTML = `
+      <div class="visionneuse__barre">
+        <p class="visionneuse__compteur" aria-live="polite" data-v="compteur"></p>
+        <button type="button" class="visionneuse__outil" data-v="zoom" aria-pressed="false">
+          ${icone("M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM13.7 13.7 17.5 17.5M6.5 9h5M9 6.5v5")}<span>Taille réelle</span>
+        </button>
+        <button type="button" class="visionneuse__outil" data-v="fermer" aria-label="Fermer la visionneuse" autofocus>
+          ${icone("M5 5l10 10M15 5 5 15")}<span class="visionneuse__touche" aria-hidden="true">Échap</span>
+        </button>
+      </div>
+      <div class="visionneuse__scene" data-v="scene">
+        <figure class="visionneuse__figure">
+          <img data-v="image" alt="" decoding="async" />
+          <figcaption data-v="legende"></figcaption>
+        </figure>
+      </div>
+      <button type="button" class="visionneuse__nav visionneuse__nav--prec" data-v="prec" aria-label="Image précédente">${icone("M12.5 4.5 7 10l5.5 5.5")}</button>
+      <button type="button" class="visionneuse__nav visionneuse__nav--suiv" data-v="suiv" aria-label="Image suivante">${icone("M7.5 4.5 13 10l-5.5 5.5")}</button>`;
+    document.body.append(d);
+
+    const el = (nom: string) => d.querySelector<HTMLElement>(`[data-v="${nom}"]`)!;
+    d.addEventListener("click", (e) => {
+      const cible = e.target as HTMLElement;
+      const action = cible.closest<HTMLElement>("[data-v]")?.dataset.v;
+      if (glissement) return void (glissement = false); // fin d’un glissement : pas un clic
+      if (cible === d || action === "fermer" || (action === "scene" && !d.classList.contains("is-zoom"))) d.close(); // clic hors de l’image : fermeture
+      else if (action === "prec") montrer(actuelle - 1);
+      else if (action === "suiv") montrer(actuelle + 1);
+      else if (action === "zoom" || action === "image") zoomer();
+    });
+    d.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") montrer(actuelle - 1);
+      else if (e.key === "ArrowRight") montrer(actuelle + 1);
+      else if (e.key === "Home") montrer(0);
+      else if (e.key === "End") montrer(liens.length - 1);
+      else return;
+      e.preventDefault();
+    });
+    d.addEventListener("close", () => {
+      ouvreur?.focus();
+    });
+
+    // Glissement du doigt : l'image suit, puis passe à la suivante au-delà de 60 px
+    const scene = el("scene");
+    let depart: { x: number; y: number; id: number } | null = null;
+    scene.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || d.classList.contains("is-zoom") || liens.length < 2) return;
+      depart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    scene.addEventListener("pointermove", (e) => {
+      if (!depart || e.pointerId !== depart.id) return;
+      const dx = e.clientX - depart.x;
+      if (Math.abs(dx) > Math.abs(e.clientY - depart.y)) el("image").style.translate = `${dx}px 0`;
+    });
+    const finir = (e: PointerEvent) => {
+      if (!depart || e.pointerId !== depart.id) return;
+      const dx = e.clientX - depart.x;
+      depart = null;
+      el("image").style.translate = "";
+      // Un clic peut suivre le glissement (ou pas, selon le navigateur) : ignoré pendant un instant
+      glissement = Math.abs(dx) > 10;
+      if (glissement) setTimeout(() => (glissement = false), 350);
+      if (Math.abs(dx) > 60) montrer(actuelle + (dx < 0 ? 1 : -1));
+    };
+    scene.addEventListener("pointerup", finir);
+    scene.addEventListener("pointercancel", finir);
+    return d;
+  }
+
+  function montrer(n: number) {
+    const d = dialog!;
+    const total = liens.length;
+    actuelle = (n + total) % total;
+    const lien = liens[actuelle];
+    const img = d.querySelector<HTMLImageElement>('[data-v="image"]')!;
+    d.classList.remove("is-zoom");
+    d.querySelector('[data-v="zoom"]')!.setAttribute("aria-pressed", "false");
+    img.classList.add("is-chargement");
+    img.onload = () => img.classList.remove("is-chargement");
+    img.width = Number(lien.dataset.largeur);
+    img.height = Number(lien.dataset.hauteur);
+    img.src = lien.href;
+    img.alt = lien.dataset.legende ?? "";
+    img.dataset.v = "image";
+    d.querySelector('[data-v="legende"]')!.textContent = lien.dataset.legende ?? "";
+    d.querySelector('[data-v="compteur"]')!.textContent = total > 1 ? `${actuelle + 1} / ${total}` : "";
+    d.classList.toggle("is-seule", total < 2);
+    // Les voisines sont préchargées : le passage à la suivante est immédiat
+    if (total > 1) for (const k of [actuelle + 1, actuelle - 1]) new Image().src = liens[(k + total) % total].href;
+  }
+
+  /** Taille réelle : l'image n'est plus réduite à l'écran, on la parcourt en défilant */
+  function zoomer() {
+    const d = dialog!;
+    const img = d.querySelector<HTMLImageElement>('[data-v="image"]')!;
+    const actif = !d.classList.contains("is-zoom");
+    if (actif && img.naturalWidth <= img.clientWidth && img.naturalHeight <= img.clientHeight) return; // déjà en entier
+    d.classList.toggle("is-zoom", actif);
+    d.querySelector('[data-v="zoom"]')!.setAttribute("aria-pressed", String(actif));
+  }
+
+  liens.forEach((lien, n) =>
+    lien.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // nouvel onglet : comportement normal
+      e.preventDefault();
+      dialog ??= creer();
+      ouvreur = lien;
+      montrer(n);
+      dialog.showModal();
+      if (reduit()) dialog.classList.add("sans-animation");
+    }),
+  );
+</script>
+
+<style lang="scss">
+  .galerie {
+    display: grid;
+    gap: var(--space-4);
+
+    h2 {
+      font-size: var(--text-lg);
+      letter-spacing: -0.025em;
+    }
+  }
+
+  // Vignettes : deux par ligne dès que la place le permet, au lieu d'une pile pleine largeur
+  .galerie__grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-5);
+
+    &--seule {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    figcaption {
+      margin-top: var(--space-2);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+  }
+
+  .galerie__lien {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper-sunken);
+    cursor: zoom-in;
+    transition: border-color var(--duration-fast) var(--ease-out);
+
+    :global(img) {
+      width: 100%;
+      height: auto;
+    }
+
+    &:hover {
+      border-color: var(--rule-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    // Repère d'agrandissement, au survol ou au clavier
+    &::after {
+      content: "";
+      position: absolute;
+      right: var(--space-3);
+      bottom: var(--space-3);
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--radius);
+      background: var(--ink)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11.5 8.5M3.5 16.5l5-5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        center / 1.1rem no-repeat;
+      opacity: 0;
+      transition: opacity var(--duration-fast) var(--ease-out);
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+      opacity: 0.85;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .galerie__lien :global(img) {
+      transition: transform var(--duration-slow) var(--ease-out);
+    }
+
+    .galerie__lien:hover :global(img) {
+      transform: scale(1.015);
+    }
+  }
+
+  // Grande image en tête de fiche
+  .cover {
+    overflow: hidden;
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-sunken);
+
+    .galerie__lien {
+      border: 0;
+      border-radius: 0;
+    }
+
+    figcaption {
+      padding: var(--space-3) var(--space-4);
+      border-top: var(--rule-width) solid var(--rule);
+      background: var(--paper-raised);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+  }
+</style>
+
+<style lang="scss" is:global>
+  // Visionneuse : créée par le script hors du composant, d'où ce bloc global (préfixe .visionneuse)
+  // Visionneuse ouverte : la page derrière ne défile pas (aucun état à tenir en JavaScript)
+  html:has(dialog.visionneuse[open]) {
+    overflow: hidden;
+  }
+
+  .visionneuse {
+    // Toujours sombre, quel que soit le thème : les captures claires ressortent mieux sur fond noir
+    --v-fond: #141619;
+    --v-texte: #f0eee9;
+    --v-discret: #a3a7ad; // 7,5:1 sur --v-fond
+    --v-accent: #ff8a57; // minium du thème sombre (8:1 sur ce fond)
+    --v-trait: rgb(255 255 255 / 0.14);
+    --v-trait-fort: rgb(255 255 255 / 0.3);
+    --v-bouton: rgb(255 255 255 / 0.06);
+    --v-bouton-survol: rgb(255 255 255 / 0.14);
+    --v-bouton-flottant: rgb(20 22 25 / 0.75);
+    --v-papier: #fff;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--v-fond);
+    color: var(--v-texte);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    overscroll-behavior: contain;
+  }
+
+  .visionneuse:not([open]) {
+    display: none;
+  }
+
+  .visionneuse::backdrop {
+    background: #141619; // ::backdrop n'hérite pas toujours des variables du <dialog>
+  }
+
+  // Ouverture : fondu court ; la fermeture est instantanée (plus réactif)
+  @media (prefers-reduced-motion: no-preference) {
+    .visionneuse[open] {
+      transition: opacity var(--duration) var(--ease-out);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    .visionneuse [data-v="image"] {
+      transition:
+        opacity var(--duration) var(--ease-out),
+        translate var(--duration-fast) var(--ease-out);
+    }
+  }
+
+  .visionneuse__barre {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+  }
+
+  .visionneuse__compteur {
+    margin-right: auto;
+    padding-left: var(--space-2);
+    font-family: var(--font-code);
+    font-size: var(--text-sm);
+    color: var(--v-discret);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .visionneuse__outil,
+  .visionneuse__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: var(--rule-width) solid var(--v-trait);
+    border-radius: var(--radius);
+    background: var(--v-bouton);
+    color: var(--v-texte);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+
+    &:hover {
+      background: var(--v-bouton-survol);
+      border-color: var(--v-trait-fort);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--v-accent);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--v-accent);
+      color: var(--v-texte);
+    }
+
+    white-space: nowrap;
+
+    svg {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  .visionneuse__touche {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    color: var(--v-discret);
+
+    @media (max-width: 40rem) {
+      display: none;
+    }
+  }
+
+  .visionneuse__scene {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    // Grand écran : de la place sur les côtés pour les flèches, qui ne couvrent pas l'image
+    padding: var(--space-2) 4.5rem var(--space-4);
+    overflow: hidden;
+    // Le défilement vertical et le zoom à deux doigts restent au navigateur
+    touch-action: pan-y pinch-zoom;
+  }
+
+  // Image et légende groupées au centre
+  .visionneuse__figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .visionneuse [data-v="image"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-width: min(100%, 100rem);
+    max-height: calc(100% - 3rem);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    background: var(--v-papier); // captures à fond transparent : lisibles
+    cursor: zoom-in;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .visionneuse [data-v="image"].is-chargement {
+    opacity: 0.35;
+  }
+
+  .visionneuse figcaption {
+    max-width: 60ch;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--v-discret);
+  }
+
+  // Taille réelle : l'image garde ses pixels, la scène défile
+  .visionneuse.is-zoom .visionneuse__scene {
+    display: block;
+    overflow: auto;
+    touch-action: auto;
+  }
+
+  .visionneuse.is-zoom .visionneuse__figure {
+    display: block;
+    width: max-content;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  .visionneuse.is-zoom [data-v="image"] {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+
+  .visionneuse.is-zoom figcaption {
+    display: none;
+  }
+
+  // Précédente / suivante : sur les côtés en grand écran, en bas sur téléphone
+  .visionneuse__nav {
+    position: fixed;
+    top: 50%;
+    translate: 0 -50%;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    background: var(--v-bouton-flottant);
+  }
+
+  .visionneuse__nav--prec {
+    left: var(--space-3);
+  }
+
+  .visionneuse__nav--suiv {
+    right: var(--space-3);
+  }
+
+  @media (max-width: 40rem) {
+    .visionneuse__nav {
+      top: auto;
+      bottom: max(var(--space-3), env(safe-area-inset-bottom));
+      translate: none;
+    }
+
+    .visionneuse__scene {
+      padding: var(--space-2) var(--space-3) 4.5rem;
+    }
+  }
+
+  .visionneuse.is-seule .visionneuse__nav,
+  .visionneuse.is-zoom .visionneuse__nav {
+    display: none;
+  }
+</style>

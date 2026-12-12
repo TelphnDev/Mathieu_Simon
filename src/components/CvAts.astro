@@ -117,14 +117,10 @@ const recherche = donnees.recherche ?? [];
     --ats-gris: #444444;
     --cv-echelle: 1; // réduit par scripts/cv-pdf.mjs si le CV dépasse une page
 
-    // Police : la variable du site à l'écran (déjà chargée), la statique à l'impression,
-    // pour que Chrome intègre de vraies polices TrueType au PDF (voir fonts dans astro.config.mjs).
-    // Ses fichiers ne sont donc téléchargés que pour imprimer ou fabriquer le PDF.
-    --cv-police: var(--font-body);
-
-    @media print {
-      --cv-police: var(--font-cv, var(--font-body));
-    }
+    // Police standard des logiciels de recrutement : Arial (Liberation Sans, aux mêmes mesures,
+    // sur Linux et dans GitHub Actions). Plus étroite qu'Archivo, elle garde le CV sur une page
+    // et c'est une police TrueType installée partout, que tout lecteur de PDF extrait sans erreur.
+    --cv-police: Arial, "Liberation Sans", Helvetica, sans-serif;
 
     color-scheme: light;
     background: #fff;

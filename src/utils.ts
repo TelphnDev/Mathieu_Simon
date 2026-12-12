@@ -33,6 +33,27 @@ export function ajouterIds(html: string) {
 }
 
 /**
+ * Un PDF joint à un projet ou à un stage (champ `documents`), affiché par <Documents>.
+ * Le fichier va dans public/documents/<id du stage ou du projet>/.
+ */
+export interface DocumentPdf {
+  /** Titre affiché : « Rapport de stage », « Compte rendu, semaine 1 »… */
+  label: string;
+  /** Chemin du PDF dans public/, ex. "/documents/mon-stage/rapport.pdf" */
+  href: string;
+  /** Une phrase sur ce que contient le document (facultatif) */
+  description?: string;
+  /**
+   * true = pas encore relu : visible avec npm run dev seulement, et le fichier
+   * n'est pas copié dans le site publié (voir l'intégration documents-relus, astro.config.mjs)
+   */
+  brouillon?: boolean;
+}
+
+/** Documents à afficher : les brouillons seulement en développement */
+export const documentsVisibles = (documents: DocumentPdf[] = []) => documents.filter((d) => import.meta.env.DEV || !d.brouillon);
+
+/**
  * Meta description d'au plus `max` caractères (au-delà, Google la coupe) :
  * les morceaux sont ajoutés tant qu'ils tiennent, le premier est raccourci au mot près si besoin.
  */

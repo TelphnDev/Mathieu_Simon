@@ -1,19 +1,28 @@
 /**
- * SCORE DES PROJETS
+ * SCORE DES PROJETS : choisit les « Projets choisis » de l'accueil (et les projets du CV).
  *
- * Calculé au build à partir du lien `depot` de chaque projet (GitHub uniquement) :
+ * Note sur 100, sur la même échelle avec ou sans dépôt GitHub :
  *
- *   score = (commits + 3 × étoiles + 5 × forks + 2 × abonnés) × multiplicateur
+ *   base   = 40 × travail + 30 × récence + 30 × nature
+ *   score  = base + popularité (0 à 20) + boost − shadow
  *
- * - commits : ceux qui touchent le dossier du projet (ou tout le dépôt), et seulement
- *   ceux du compte `auteur` quand il est renseigné (dépôt d'équipe) ;
- * - étoiles, forks, abonnés : l'« influence » du dépôt. Quand plusieurs projets
- *   partagent un même dépôt (dossiers de exo_cours_detaille), elle est divisée
- *   entre eux pour ne pas compter plusieurs fois les mêmes étoiles ;
- * - multiplicateur : réglé à la main dans chaque fichier projet (1 par défaut) ;
- * - bonus (dans le fichier projet) : points ajoutés ensuite, négatifs pour faire descendre.
+ * - travail (0 à 1) : avec GitHub, le nombre de commits (échelle log, 30 commits ≈ 1),
+ *   seulement ceux du dossier du projet, et seulement ceux du compte `auteur` quand il est
+ *   renseigné (dépôt d'équipe). La fiche sert aussi d'estimation et on garde la meilleure
+ *   des deux : un dépôt avec peu de commits ne passe pas sous un projet sans dépôt.
+ *   Sans GitHub : estimation depuis la fiche seule (longueur du texte, captures, PDF,
+ *   explorateur de code) ;
+ * - récence (0 à 1) : date de création (début de la série, sinon premier commit, sinon
+ *   date du projet), comparée au projet le plus récent : divisée par deux tous les 12 mois ;
+ * - nature (0 à 1) : projet complet plutôt que série d'exercices, pro ou perso plutôt
+ *   que scolaire ;
+ * - popularité (GitHub seulement, 0 à 20 points) : étoiles, forks et abonnés. C'est un
+ *   bonus : un dépôt sans étoile ne perd rien face à un projet sans dépôt. Quand plusieurs
+ *   projets partagent un dépôt (dossiers de exo_cours_detaille), elle est divisée entre eux ;
+ * - boost / shadow (dans le fichier projet) : points ajoutés / retirés à la main.
+ *   boost: 30 fait monter un projet dans les choisis, shadow: 30 le fait descendre.
  *
- * Pour forcer la page d'accueil sans toucher au score : accueil: "toujours" ou "jamais".
+ * Pour forcer sans toucher au score : accueil: "toujours" (épinglé) ou "jamais" (exclu).
  *
  * La date du premier commit sert de date au projet quand il n'en a pas.
  * Sans réseau, le dernier résultat connu est réutilisé (cache d'une heure en dev).
@@ -116,9 +125,90 @@ export async function statsDepots(sources: { url: string; auteur?: string }[]) {
   return resultats;
 }
 
-/** Calcule le score de chaque projet. `partage` = nombre de projets qui utilisent ce dépôt. */
-export function calculerScore(stats: StatsDepot | undefined, partage: number, multiplicateur: number) {
-  if (!stats) return 0;
-  const influence = (3 * stats.etoiles + 5 * stats.forks + 2 * stats.abonnes) / Math.max(1, partage);
-  return Math.round((stats.commits + influence) * multiplicateur);
+/** Poids de la note de base (total 100) et plafond du bonus de popularité */
+export const POIDS = { travail: 40, recence: 30, nature: 30, popularite: 20 } as const;
+/** Demi-vie de la récence, en mois */
+const DEMI_VIE = 12;
+
+/** 0 à 1 sur une échelle logarithmique : `plein` (ou plus) donne 1 */
+const echelleLog = (n: number, plein: number) => Math.min(1, Math.log1p(Math.max(0, n)) / Math.log1p(plein));
+
+/** Ce que le calcul sait d'un projet */
+export interface EntreeScore {
+  stats?: StatsDepot;
+  /** Nombre de projets qui utilisent le même dépôt */
+  partage: number;
+  /** Texte source de la fiche (.astro), pour estimer le travail */
+  source: string;
+  images: number;
+  documents: number;
+  code: boolean;
+  type: "projet" | "exercices";
+  cadre: "etudiant" | "pro" | "perso";
+  /** Date de création */
+  creation: Date;
+  /** Date de création du projet le plus récent (référence de la récence) */
+  reference: Date;
+  boost: number;
+  shadow: number;
+}
+
+/** Détail du score, affiché sur /docs/score/ */
+export interface DetailScore {
+  /** Travail retenu, 0 à 1, et d'où il vient */
+  travail: number;
+  sourceTravail: "commits" | "fiche";
+  /** Estimation depuis la fiche seule, 0 à 1 */
+  fiche: number;
+  /** Nombre de mots de la fiche */
+  mots: number;
+  recence: number;
+  nature: number;
+  /** Points de popularité (0 à POIDS.popularite) */
+  popularite: number;
+  /** Note de base sur 100 */
+  base: number;
+  boost: number;
+  shadow: number;
+  total: number;
+}
+
+/** Nombre de mots du texte d'une fiche (sans l'en-tête, les styles, scripts, balises et expressions) */
+export function motsFiche(source: string) {
+  const corps = source
+    .replace(/^\s*---[\s\S]*?\n---/, "")
+    .replace(/<(style|script)[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\{[^}]*\}/g, " ");
+  return corps.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+}
+
+const arrondi = (n: number) => Math.round(n * 100) / 100;
+
+/** Score d'un projet, avec son détail. */
+export function calculerScore(e: EntreeScore): DetailScore {
+  const mots = motsFiche(e.source);
+  // Estimation depuis la fiche : texte (800 mots ≈ plein), captures (3 ≈ plein), PDF ou code montré
+  const fiche = 0.7 * echelleLog(mots, 800) + (0.15 * Math.min(e.images, 3)) / 3 + 0.15 * (e.documents > 0 || e.code ? 1 : 0);
+  const commits = e.stats ? echelleLog(e.stats.commits, 30) : 0;
+  const travail = Math.max(commits, fiche);
+  const mois = Math.max(0, (+e.reference - +e.creation) / (30.44 * 24 * 3600 * 1000));
+  const recence = 0.5 ** (mois / DEMI_VIE);
+  const nature = 0.6 * (e.type === "projet" ? 1 : 0.4) + 0.4 * { pro: 1, perso: 0.85, etudiant: 0.6 }[e.cadre];
+  const influence = e.stats ? (3 * e.stats.etoiles + 5 * e.stats.forks + 2 * e.stats.abonnes) / Math.max(1, e.partage) : 0;
+  const popularite = POIDS.popularite * echelleLog(influence, 30);
+  const base = POIDS.travail * travail + POIDS.recence * recence + POIDS.nature * nature;
+  return {
+    travail: arrondi(travail),
+    sourceTravail: e.stats && commits >= fiche ? "commits" : "fiche",
+    fiche: arrondi(fiche),
+    mots,
+    recence: arrondi(recence),
+    nature: arrondi(nature),
+    popularite: Math.round(popularite),
+    base: Math.round(base),
+    boost: e.boost,
+    shadow: e.shadow,
+    total: Math.round(base + popularite + e.boost - e.shadow),
+  };
 }

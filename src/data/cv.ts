@@ -19,7 +19,7 @@
 import { personne, liens, presentation, cv } from "./site";
 import { parcours } from "./parcours";
 import { stages, mois, duree } from "./stages";
-import { projetsParScore, cadres, type Cadre, type Projet } from "./projets";
+import { projetsClasses, cadres, type Cadre, type Projet } from "./projets";
 import { competences } from "./competences";
 import enregistre from "./cv.json";
 
@@ -70,7 +70,7 @@ export const cvEnregistre = enregistre as CvEnregistre;
 export const cadresCv = (Object.keys(cadres) as Cadre[]).filter((c) => !cvEnregistre.cadres || cvEnregistre.cadres.includes(c));
 
 /** Projets du CV : épinglés puis meilleurs scores (comme l'accueil), limités aux cadres choisis */
-const projetsCv = [...projetsParScore.filter((p) => p.accueil === "toujours"), ...projetsParScore.filter((p) => !p.accueil)].filter(
+const projetsCv = projetsClasses.filter(
   (p) => !p.brouillon && cadresCv.includes(p.cadre),
 );
 
