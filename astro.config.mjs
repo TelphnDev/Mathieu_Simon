@@ -188,41 +188,47 @@ export default defineConfig({
   // appelle <Code> lui-même). Évite aussi l'avertissement d'Astro sur Shiki et la CSP.
   markdown: { syntaxHighlight: false },
 
-  // Polices auto-hébergées (téléchargées au build, servies depuis /_astro : aucune requête vers
-  // Google chez le visiteur)
+  // Polices auto-hébergées, servies depuis /_astro : aucune requête vers Google chez le visiteur.
+  // Les fichiers sont rangés dans le dépôt (src/assets/fonts, paquets Fontsource 5.3.1, licences
+  // OFL à côté) : le build ne télécharge aucune police. Avec les fournisseurs Google ou Fontsource,
+  // un téléchargement raté sur GitHub Actions faisait échouer le build et le déploiement.
   fonts: [
     {
-      // Texte et titres. Le fournisseur Google est le seul à donner l'axe de largeur (wdth) :
-      // 100 % pour le texte, jusqu'à 125 % pour les grands titres.
-      provider: fontProviders.google(),
-      options: { experimental: { variableAxis: { wdth: [["100", "125"]] } } },
+      // Texte et titres. Police variable à deux axes : graisse (wght 100 à 900) et largeur
+      // (wdth : 100 % pour le texte, jusqu'à 125 % pour les grands titres).
+      provider: fontProviders.local(),
+      options: {
+        variants: [{ src: ["./src/assets/fonts/archivo-variable-latin.woff2"], weight: "100 900", style: "normal" }],
+      },
       name: "Archivo",
       cssVariable: "--font-sans",
-      weights: ["400 800"],
-      styles: ["normal"],
-      subsets: ["latin"],
       fallbacks: ["system-ui", "sans-serif"],
     },
     {
       // Chasse fixe : petits repères (dates, compteurs), pastilles de technologies, code
-      provider: fontProviders.fontsource(),
+      provider: fontProviders.local(),
+      options: {
+        variants: [{ src: ["./src/assets/fonts/geist-mono-variable-latin.woff2"], weight: "100 900", style: "normal" }],
+      },
       name: "Geist Mono",
       cssVariable: "--font-mono",
-      weights: ["400 600"],
-      styles: ["normal"],
-      subsets: ["latin"],
       fallbacks: ["ui-monospace", "monospace"],
     },
     {
       // Archivo en fichiers statiques, pour le CV seulement : Chrome met une police variable dans
       // le PDF en « Type 3 », que des logiciels de recrutement lisent mal ; une police statique
       // est embarquée en TrueType. Les fichiers ne sont téléchargés que sur /cv/.
-      provider: fontProviders.fontsource(),
+      provider: fontProviders.local(),
+      options: {
+        variants: [
+          { src: ["./src/assets/fonts/archivo-cv-latin-400.woff2"], weight: 400, style: "normal" },
+          { src: ["./src/assets/fonts/archivo-cv-latin-500.woff2"], weight: 500, style: "normal" },
+          { src: ["./src/assets/fonts/archivo-cv-latin-600.woff2"], weight: 600, style: "normal" },
+          { src: ["./src/assets/fonts/archivo-cv-latin-700.woff2"], weight: 700, style: "normal" },
+        ],
+      },
       name: "Archivo",
       cssVariable: "--font-cv",
-      weights: [400, 500, 600, 700],
-      styles: ["normal"],
-      subsets: ["latin"],
       fallbacks: ["Arial", "sans-serif"],
     },
   ],
