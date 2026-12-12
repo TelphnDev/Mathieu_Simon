@@ -7,6 +7,8 @@
  * missions affichée sur la page Stages.
  */
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
+import type { ImageMetadata } from "astro";
+import { documentsVisibles, type DocumentPdf } from "../utils";
 
 /** Ce qu'on écrit dans `export const infos` d'un fichier stage. */
 export interface StageInfos {
@@ -28,8 +30,13 @@ export interface StageInfos {
   site?: string;
   /** true = visible avec npm run dev seulement */
   brouillon?: boolean;
-  /** Rapport, attestation… (PDF dans public/) */
-  documents?: { label: string; href: string }[];
+  /**
+   * Rapport, comptes rendus, attestation… : PDF dans public/documents/<id du stage>/.
+   * Le premier est ouvert au départ. `brouillon: true` = pas encore relu, non publié.
+   */
+  documents?: DocumentPdf[];
+  /** Photos ou captures, affichées en galerie (fichiers dans src/assets/stages/) */
+  images?: { src: ImageMetadata; alt: string }[];
   /**
    * Points affichés sous le stage dans le CV généré, 3 au plus (facultatif).
    * Sans eux : les titres <h3> des missions. Une phrase avec le verbe et l'outil vaut mieux qu'un mot.
@@ -79,8 +86,9 @@ const tous: Stage[] = Object.entries(fichiers).map(([chemin, module]) => {
   return {
     technologies: [],
     brouillon: false,
-    documents: [],
+    images: [],
     ...i,
+    documents: documentsVisibles(i.documents),
     debut,
     fin,
     id,

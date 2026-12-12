@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { readFile, writeFile, rm } from "node:fs/promises";
+import { readFile, writeFile, rm, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
 
@@ -96,6 +96,28 @@ const cvPdf = {
   },
 };
 
+/**
+ * Documents de stage ou de projet (public/documents/) : seuls ceux qu’une page affiche sont publiés.
+ * Un document en `brouillon: true` n’est cité par aucune page du build : son PDF est retiré de dist/,
+ * il ne peut donc pas être lu en ligne par son adresse avant d’avoir été relu.
+ * @type {import("astro").AstroIntegration}
+ */
+const documentsRelus = {
+  name: "documents-relus",
+  hooks: {
+    "astro:build:done": async ({ dir, logger }) => {
+      const tous = await readdir(dir, { recursive: true });
+      const pages = await Promise.all(tous.filter((f) => f.endsWith(".html")).map((f) => readFile(new URL(f.replaceAll("\\", "/"), dir), "utf8")));
+      const html = pages.join("\n");
+      for (const f of tous.map((f) => f.replaceAll("\\", "/")).filter((f) => f.startsWith("documents/") && f.endsWith(".pdf"))) {
+        if (html.includes(`/${f}`)) continue;
+        await rm(new URL(f, dir));
+        logger.info(`non publié (aucune page ne l’affiche, brouillon ?) : /${f}`);
+      }
+    },
+  },
+};
+
 /** `astro dev` (et non build / preview) */
 const enDev = process.argv.includes("dev");
 
@@ -166,19 +188,23 @@ export default defineConfig({
   // appelle <Code> lui-même). Évite aussi l'avertissement d'Astro sur Shiki et la CSP.
   markdown: { syntaxHighlight: false },
 
-  // Police auto-hébergée (téléchargée au build, servie depuis /_astro)
+  // Polices auto-hébergées (téléchargées au build, servies depuis /_astro : aucune requête vers
+  // Google chez le visiteur)
   fonts: [
     {
-      provider: fontProviders.fontsource(),
-      name: "Geist",
+      // Texte et titres. Le fournisseur Google est le seul à donner l'axe de largeur (wdth) :
+      // 100 % pour le texte, jusqu'à 125 % pour les grands titres.
+      provider: fontProviders.google(),
+      options: { experimental: { variableAxis: { wdth: [["100", "125"]] } } },
+      name: "Archivo",
       cssVariable: "--font-sans",
-      weights: ["400 700"],
+      weights: ["400 800"],
       styles: ["normal"],
       subsets: ["latin"],
       fallbacks: ["system-ui", "sans-serif"],
     },
     {
-      // Chasse fixe de la même famille : repères, dates, pastilles de technologies, code
+      // Chasse fixe : petits repères (dates, compteurs), pastilles de technologies, code
       provider: fontProviders.fontsource(),
       name: "Geist Mono",
       cssVariable: "--font-mono",
@@ -188,11 +214,11 @@ export default defineConfig({
       fallbacks: ["ui-monospace", "monospace"],
     },
     {
-      // Geist en fichiers statiques, pour le CV seulement : Chrome met une police variable dans
+      // Archivo en fichiers statiques, pour le CV seulement : Chrome met une police variable dans
       // le PDF en « Type 3 », que des logiciels de recrutement lisent mal ; une police statique
       // est embarquée en TrueType. Les fichiers ne sont téléchargés que sur /cv/.
       provider: fontProviders.fontsource(),
-      name: "Geist",
+      name: "Archivo",
       cssVariable: "--font-cv",
       weights: [400, 500, 600, 700],
       styles: ["normal"],
@@ -205,6 +231,7 @@ export default defineConfig({
   integrations: [
     devPages,
     cvPdf,
+    documentsRelus,
     sitemap({
       // Page 404 et redirections exclues du sitemap
       filter: (page) => {

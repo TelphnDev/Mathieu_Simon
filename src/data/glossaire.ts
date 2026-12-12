@@ -117,6 +117,65 @@ export const glossaire: Record<string, string> = {
   powershell: "Ligne de commande et langage de script de Windows.",
 };
 
+/**
+ * Pour aller plus loin : la documentation officielle ou une référence reconnue, en français quand
+ * elle existe. Affichée en lien sous la définition. Seulement quand la source apporte vraiment
+ * plus que la définition : un mot sans source reste une simple infobulle.
+ * Adresses vérifiées le 2026-12-12.
+ */
+export const sources: Record<string, string> = {
+  PHP: "https://www.php.net/manual/fr/introduction.php",
+  PDO: "https://www.php.net/manual/fr/book.pdo.php",
+  "requête préparée": "https://www.php.net/manual/fr/pdo.prepared-statements.php",
+  Composer: "https://getcomposer.org/doc/00-intro.md",
+  API: "https://developer.mozilla.org/fr/docs/Glossary/API",
+  JSON: "https://developer.mozilla.org/fr/docs/Glossary/JSON",
+  JWT: "https://www.jwt.io/introduction",
+  HTTP: "https://developer.mozilla.org/fr/docs/Web/HTTP",
+  CMS: "https://developer.mozilla.org/fr/docs/Glossary/CMS",
+  SEO: "https://developers.google.com/search/docs/fundamentals/seo-starter-guide?hl=fr",
+  responsive: "https://developer.mozilla.org/fr/docs/Glossary/Responsive_web_design",
+  "media queries": "https://developer.mozilla.org/fr/docs/Web/CSS/Guides/Media_queries/Using",
+  Bootstrap: "https://getbootstrap.com/docs/5.3/getting-started/introduction/",
+  Ionic: "https://ionicframework.com/docs",
+  Angular: "https://angular.dev/overview",
+  TypeScript: "https://www.typescriptlang.org/docs/",
+  SQL: "https://developer.mozilla.org/fr/docs/Glossary/SQL",
+  "adresse IP": "https://developer.mozilla.org/fr/docs/Glossary/IP_Address",
+  DNS: "https://developer.mozilla.org/fr/docs/Glossary/DNS",
+  "Packet Tracer": "https://www.netacad.com/cisco-packet-tracer",
+  Wireshark: "https://www.wireshark.org/docs/",
+  PowerShell: "https://learn.microsoft.com/fr-fr/powershell/scripting/overview",
+  GLPI: "https://glpi-project.org/fr/",
+  ANSSI: "https://cyber.gouv.fr/",
+  XSS: "https://owasp.org/www-community/attacks/xss/",
+  "injection SQL": "https://owasp.org/www-community/attacks/SQL_Injection",
+  CORS: "https://developer.mozilla.org/fr/docs/Web/HTTP/Guides/CORS",
+  RGPD: "https://www.cnil.fr/fr/reglement-europeen-protection-donnees",
+  HTML: "https://developer.mozilla.org/fr/docs/Web/HTML",
+  CSS: "https://developer.mozilla.org/fr/docs/Web/CSS",
+  JavaScript: "https://developer.mozilla.org/fr/docs/Web/JavaScript",
+  Flexbox: "https://developer.mozilla.org/fr/docs/Learn_web_development/Core/CSS_layout/Flexbox",
+  Grid: "https://developer.mozilla.org/fr/docs/Web/CSS/Guides/Grid_layout",
+  WordPress: "https://wordpress.org/documentation/",
+  "Search Console": "https://support.google.com/webmasters/answer/9128668?hl=fr",
+  Lighthouse: "https://developer.chrome.com/docs/lighthouse/overview?hl=fr",
+  WCAG: "https://www.w3.org/WAI/standards-guidelines/wcag/fr",
+  accessibilité: "https://developer.mozilla.org/fr/docs/Web/Accessibility",
+  "C#": "https://learn.microsoft.com/fr-fr/dotnet/csharp/tour-of-csharp/",
+  ".NET": "https://learn.microsoft.com/fr-fr/dotnet/core/introduction",
+  Python: "https://docs.python.org/fr/3/tutorial/",
+  Git: "https://git-scm.com/book/fr/v2",
+  GitHub: "https://docs.github.com/fr",
+  Markdown: "https://www.markdownguide.org/basic-syntax/",
+};
+
+/** Source d'un mot du glossaire (clé exacte), avec le nom du site affiché dans le lien */
+export const source = (cle: string) => {
+  const url = sources[cle];
+  return url ? { url, site: new URL(url).hostname.replace(/^www\./, "") } : undefined;
+};
+
 /** Définition d'un mot, insensible à la casse. */
 export const definition = (mot: string) => {
   const cle = cleGlossaire(mot);

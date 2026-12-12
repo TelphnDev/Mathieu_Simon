@@ -11,7 +11,7 @@ lues directement dans le code (paramètres des composants, tokens, liste des tes
 | Générateur | Astro 7, `output: "static"` : des fichiers HTML, aucun serveur |
 | Langages | TypeScript (données, scripts), SCSS compilé par Sass puis Lightning CSS |
 | Hébergement | GitHub Pages, domaine `simon-mathieu.fr` (`public/CNAME`), URL avec slash final |
-| Polices | Geist et Geist Mono (Fontsource), téléchargées au build et servies depuis `/_astro/fonts/` |
+| Polices | Archivo variable avec axe de largeur (Google, via l'API Fonts d'Astro), Geist Mono (Fontsource) ; téléchargées au build et servies depuis `/_astro/fonts/` |
 | JavaScript client | scripts Astro regroupés par Vite, sans framework ; pdf.js pour le lecteur PDF |
 
 Chemin d'une page : un fichier de `src/pages/` lit les données de `src/data/` (et, pour les projets
@@ -89,27 +89,31 @@ Les anciennes adresses (`/projet`, `/projets/casMomi`, `/stages/fujimine-it`…)
 
 ## 4. Design system
 
-**Direction** : une fiche technique de composant et la sérigraphie d'un circuit imprimé (lien avec
-le bac pro Systèmes Numériques). Papier blanc cassé, encre presque noire, un vert « circuit » sur
-peu de surface, repères en chasse fixe, filets fins. Le carré vert du favicon revient comme repère
-(puces, niveaux, logo). Tout est dans `src/styles/tokens.scss`.
+**Direction** (refonte de décembre 2026, détails dans [REFONTE.md](REFONTE.md)) : un carnet
+d'atelier. Papier blanc cassé, encre presque noire, un seul signal couleur minium (orange de
+peinture antirouille) sur peu de surface, grands titres élargis, filets épais en tête de section,
+repères en chasse fixe. Le carré du favicon revient comme repère (titres de section, niveaux, logo).
+Le pied de page est un bloc d'encre (`--night-*`), identique dans les deux thèmes. Tout est dans
+`src/styles/tokens.scss`.
 
 | Token | Clair | Sombre | Usage |
 | --- | --- | --- | --- |
-| `--paper` | `#f6f5f1` | `#101211` | fond |
-| `--paper-raised` | `#ffffff` | `#171a19` | feuille du CV, explorateur, pastilles |
-| `--ink` | `#151716` | `#ecebe6` | texte |
-| `--ink-muted` | `#5c605d` (6:1) | `#a2a8a4` (7,9:1) | texte secondaire |
-| `--rule` | `#e1dfd8` | `#252a28` | filets |
-| `--accent` | `#1e6a4e` | `#74cba3` | vert circuit : liens au survol, puces, focus |
+| `--paper` | `#f5f4f0` | `#0f1113` | fond |
+| `--paper-raised` | `#ffffff` | `#171a1d` | panneaux, feuille du CV, explorateur, pastilles |
+| `--ink` | `#111315` | `#eeece7` | texte |
+| `--ink-muted` | `#5a5f66` (5,9:1) | `#a0a5ab` (7,6:1) | texte secondaire |
+| `--rule` | `#dddad2` | `#262a2e` | filets |
+| `--accent` | `#b23d0c` (5,4:1) | `#ff8a57` (8:1) | minium : repères, survol, focus, soulignés |
 
-- **Typographie** : Geist (texte et titres) et Geist Mono (dates, repères, pastilles, code).
-  Échelle de 13 à 25 px pour le texte, `--text-2xl` (34 → 52 px) pour les titres de page,
-  `--text-display` réservé au nom sur l'accueil. Le CV imprimé utilise Geist en fichiers statiques
-  (`--font-cv`) pour que Chrome intègre de vraies polices TrueType au PDF.
-- **Forme** : 8 px (`--radius`) pour les boutons, 4 px pour les étiquettes, 10 px pour les panneaux.
-- **Grille** : 12 colonnes à partir de 56rem ; intitulés de section sur les colonnes 1 à 3, contenu
-  sur 4 à 12. Points de rupture dans `src/styles/_breakpoints.scss` : 40rem, 56rem, 72rem.
+- **Typographie** : Archivo (texte et titres) et Geist Mono (dates, repères, pastilles, code).
+  Archivo est variable en largeur : 100 % pour le texte, `--wdth-title` (108) pour les titres,
+  `--wdth-display` (118) pour les très grands titres (classe `.display`). `--text-2xl` va de 36 à
+  64 px, `--text-display` jusqu'à 8,5rem. Le CV imprimé utilise Archivo en fichiers statiques
+  (`--font-cv`) pour que Chrome intègre de vraies polices TrueType au PDF ; la version ATS est en Arial.
+- **Forme** : 6 px (`--radius`) pour les boutons et panneaux, 3 px pour les étiquettes, 8 px pour
+  les grands panneaux. Filet de tête de section : `--rule-bold` (2 px, encre).
+- **Sections** : un filet d’encre de 2 px, puis le titre (précédé du carré), un lien éventuel et
+  l’introduction ; le contenu dessous sur toute la largeur (conteneur de 80rem). Points de rupture dans `src/styles/_breakpoints.scss` : 40rem, 56rem, 72rem.
 - **Registres plutôt que cartes** : projets, stages et liens se suivent en lignes séparées par des
   filets. Les surfaces blanches sont réservées aux objets « documents » (CV, code, PDF).
 - **Niveaux de compétence** : libellé en chasse fixe précédé d'un carré plein (utilisé en projet ou

@@ -1,14 +1,14 @@
 ---
 /**
- * En-tête des pages intérieures : titre (h1), introduction et, si besoin, un petit intitulé.
- *   <PageHeader title="Projets et travaux pratiques" eyebrow="22 travaux publiés" intro="…" />
- * Le titre reste sobre : seul le nom de l'accueil est très grand sur le site.
- * L'introduction et le slot s'alignent sur la colonne de texte des sections (colonne 4 de la grille).
+ * En-tête des pages intérieures : petit intitulé, titre élargi (h1), introduction et,
+ * si besoin, un contenu sous l'introduction (filtres, menu de sous-pages…).
+ *   <PageHeader title="Projets" eyebrow="22 travaux publiés" intro="…"> … </PageHeader>
+ * Le titre occupe la largeur ; l'introduction se place à droite sur grand écran.
  */
 interface Props {
   /** Titre de la page (h1) */
   title: string;
-  /** Phrase d'introduction sous le titre (facultatif) */
+  /** Phrase d'introduction (facultatif) */
   intro?: string;
   /** Petit intitulé au-dessus du titre, seulement s'il apporte une information (facultatif) */
   eyebrow?: string;
@@ -17,37 +17,42 @@ const { title, intro, eyebrow } = Astro.props;
 ---
 
 <header class="container page-header">
-  <div class="grid page-header__inner">
+  <div class="page-header__haut">
     <div class="page-header__titre">
       {eyebrow && <p class="eyebrow page-header__eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
+      <h1 class="display">{title}</h1>
     </div>
     {intro && <p class="page-header__intro">{intro}</p>}
-    {Astro.slots.has("default") && <div class="page-header__extra"><slot /></div>}
   </div>
+  {Astro.slots.has("default") && <div class="page-header__extra"><slot /></div>}
 </header>
 
 <style lang="scss">
   @use "../styles/breakpoints" as *;
 
   .page-header {
-    padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    display: grid;
+    gap: var(--space-6);
+    padding-top: clamp(2.5rem, 1.5rem + 4vw, 5.5rem);
   }
 
-  .page-header__inner {
-    row-gap: var(--space-5);
+  .page-header__haut {
+    display: grid;
+    gap: var(--space-5) var(--column-gap);
+    align-items: end;
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
   }
 
   .page-header__titre {
-    grid-column: 1 / -1;
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
 
     h1 {
       font-size: var(--text-2xl);
-      letter-spacing: -0.035em;
-      line-height: 1.05;
-      max-width: 22ch;
+      max-width: 16ch;
     }
   }
 
@@ -55,17 +60,8 @@ const { title, intro, eyebrow } = Astro.props;
     color: var(--accent);
   }
 
-  .page-header__intro,
-  .page-header__extra {
-    grid-column: 1 / -1;
-
-    @media (min-width: $bp-md) {
-      grid-column: 4 / -1;
-    }
-  }
-
   .page-header__intro {
-    max-width: 52ch;
+    max-width: 48ch;
     font-size: var(--text-md);
     line-height: var(--leading-snug);
     color: var(--ink-muted);

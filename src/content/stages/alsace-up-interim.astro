@@ -11,6 +11,20 @@ export const infos: StageInfos = {
   resume:
     "Cinq semaines sur le site WordPress de l’antenne de Colmar (audit, vitesse, SEO, 404), puis un complément Excel en C# pour suivre les prises de contact avec les entreprises.",
   technologies: ["WordPress", "HTML", "CSS", "Responsive", "Lighthouse", "Search Console", "Yoast SEO", "C#", "Excel"],
+  // brouillon: false = publié. brouillon: true = visible avec npm run dev seulement, fichier
+  // retiré du site publié (voir docs/REFONTE.md, § 9).
+  documents: [
+    {
+      label: "Rapport de stage",
+      href: "/documents/alsace-up-interim/rapport-de-stage.pdf",
+      description: "Les deux missions, ce que j’ai fait pour chacune et les compétences du bloc 1 travaillées.",
+      brouillon: false,
+    },
+    { label: "Compte rendu, semaine 1", href: "/documents/alsace-up-interim/compte-rendu-semaine-1.pdf", brouillon: false },
+    { label: "Compte rendu, semaine 2", href: "/documents/alsace-up-interim/compte-rendu-semaine-2.pdf", brouillon: false },
+    { label: "Compte rendu, semaine 3", href: "/documents/alsace-up-interim/compte-rendu-semaine-3.pdf", brouillon: false },
+    { label: "Compte rendu, semaine 4", href: "/documents/alsace-up-interim/compte-rendu-semaine-4.pdf", brouillon: false },
+  ],
 };
 ---
 

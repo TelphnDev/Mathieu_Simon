@@ -11,8 +11,8 @@ export const GET: APIRoute = () =>
       lang: seo.langue,
       start_url: "/",
       display: "browser",
-      background_color: "#f5f6f4",
-      theme_color: "#f5f6f4",
+      background_color: "#f5f4f0",
+      theme_color: "#f5f4f0",
       icons: [
         { src: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
         { src: "/icon-512.png", type: "image/png", sizes: "512x512" },

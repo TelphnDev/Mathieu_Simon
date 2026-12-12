@@ -1,13 +1,14 @@
 ---
 /**
- * Mot technique avec sa définition en infobulle (src/data/glossaire.ts).
+ * Mot technique avec sa définition en infobulle (src/data/glossaire.ts), et un lien vers la
+ * documentation officielle quand le glossaire en donne une (`sources`).
  * Au survol (souris), au clavier (Tab puis Entrée) et au toucher, sans bibliothèque :
  * attribut HTML `popover`. Sans prise en charge, la définition reste lisible en `title`.
  *   <Terme>MCD</Terme>
  *   <Terme mot="requête préparée">requêtes préparées</Terme>
  *   <Terme pastille>PHP</Terme>       → pastille de technologie (TechList), même infobulle
  */
-import { definition, idTerme } from "../data/glossaire";
+import { definition, idTerme, cleGlossaire, source } from "../data/glossaire";
 
 interface Props {
   /** Clé du glossaire, si le texte affiché est différent (pluriel, accord…) */
@@ -26,18 +27,27 @@ const cle = Astro.props.mot ?? texte;
 const def = definition(cle);
 if (!def) throw new Error(`<Terme> : « ${cle} » n’est pas dans src/data/glossaire.ts`);
 const id = idTerme();
+const lien = source(cleGlossaire(cle) ?? cle);
 ---
 
 <span class:list={["terme", { "terme--pastille": pastille }]} style={`--ancre: --${id}`}
-  ><button class:list={["terme__mot", { chip: pastille }]} type="button" popovertarget={id} aria-describedby={id} title={def}><slot /></button
-  ><span class:list={["terme__def", { "terme__def--pastille": pastille }]} id={id} popover="auto" role="tooltip">
+  ><button class:list={["terme__mot", { chip: pastille }]} type="button" popovertarget={id} aria-describedby={`${id}-texte`} title={def}><slot /></button
+  ><span class:list={["terme__def", { "terme__def--pastille": pastille }]} id={id} popover="auto" role={lien ? undefined : "tooltip"}>
     <strong>{cle}</strong>
-    {def}
+    <span id={`${id}-texte`}>{def}</span>
+    {
+      lien && (
+        <a class="terme__source" href={lien.url} target="_blank" rel="noopener">
+          Pour aller plus loin : {lien.site}<span class="visually-hidden"> (nouvel onglet)</span>
+        </a>
+      )
+    }
   </span></span
 >
 
 <script>
-  // Souris : la définition s'ouvre au survol et se ferme en sortant (le clic reste possible)
+  // Souris : la définition s'ouvre après un court arrêt sur le mot (pas en passant dessus) et se
+  // ferme en sortant, avec assez de marge pour atteindre le lien de la bulle. Le clic reste possible.
   document.querySelectorAll<HTMLButtonElement>(".terme__mot").forEach((bouton) => {
     const bulle = document.getElementById(bouton.getAttribute("popovertarget")!);
     if (!bulle || !("showPopover" in bulle)) return;
@@ -45,10 +55,11 @@ const id = idTerme();
     let minuteur = 0;
     const ouvrir = () => {
       clearTimeout(minuteur);
-      if (!bulle.matches(":popover-open")) bulle.showPopover();
+      minuteur = window.setTimeout(() => !bulle.matches(":popover-open") && bulle.showPopover(), 150);
     };
     const fermer = () => {
-      minuteur = window.setTimeout(() => bulle.matches(":popover-open") && bulle.hidePopover(), 120);
+      clearTimeout(minuteur);
+      minuteur = window.setTimeout(() => bulle.matches(":popover-open") && bulle.hidePopover(), 250);
     };
     bouton.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && ouvrir());
     bouton.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && fermer());
@@ -129,6 +140,51 @@ const id = idTerme();
       display: block;
       color: var(--ink);
       font-weight: 600;
+    }
+  }
+
+  .terme__source {
+    display: inline-block;
+    margin-top: var(--space-2);
+    padding-block: var(--space-1);
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+
+  // Apparition : fondu et léger glissement ; la disparition est plus courte (réponse immédiate)
+  @media (prefers-reduced-motion: no-preference) {
+    .terme__def {
+      opacity: 0;
+      translate: 0 0.25rem;
+      transition:
+        opacity 100ms var(--ease-out),
+        translate 100ms var(--ease-out),
+        overlay 100ms allow-discrete,
+        display 100ms allow-discrete;
+    }
+
+    .terme__def:popover-open {
+      opacity: 1;
+      translate: 0;
+      transition-duration: var(--duration-fast);
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 0.25rem;
+      }
     }
   }
 

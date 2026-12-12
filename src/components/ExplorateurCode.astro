@@ -187,7 +187,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
             <button type="button" class="code__outil code__outil--texte" aria-pressed="false" data-agrandir>Agrandir</button>
             <button type="button" class="code__outil code__outil--texte code__outil--copier" data-copier>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h7v8h-7z M3.5 10.5v-8h7" /></svg>
-              <span data-copier-texte>Copier</span>
+              <span data-copier-texte aria-live="polite">Copier</span>
             </button>
           </div>
           <div class="code__source" tabindex="0" role="region" aria-label={`Code de ${f.chemin}`}>
@@ -285,10 +285,14 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
         try {
           await navigator.clipboard.writeText(code.textContent ?? "");
           libelle.textContent = "Copié";
+          copier.classList.add("is-copie");
         } catch {
           libelle.textContent = "Copie impossible";
         }
-        setTimeout(() => (libelle.textContent = "Copier"), 2000);
+        setTimeout(() => {
+          libelle.textContent = "Copier";
+          copier.classList.remove("is-copie");
+        }, 2000);
         return;
       }
 
@@ -306,6 +310,12 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
         panneau.querySelector("[data-compteur]")!.textContent = `Note ${n + 1} / ${notes.length}`;
       }
     });
+    // Téléphone : les longues lignes passent à la ligne d’office (défiler de côté dans un cadre
+    // étroit fait perdre le fil) ; le bouton reste là pour revenir au défilement.
+    if (matchMedia("(max-width: 48rem)").matches) {
+      racine.classList.add("code--retour");
+      racine.querySelectorAll("[data-retour]").forEach((b) => b.setAttribute("aria-pressed", "true"));
+    }
     const depart = panneaux.find((p) => `#${p.id}` === location.hash) ?? panneaux.find((p) => p.classList.contains("code__fichier--ouvert")) ?? panneaux[0];
     if (!depart) continue; // dépôt sans fichier lisible : rien à basculer
     montrer(depart.id);
@@ -464,7 +474,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     }
   }
 
-  // Petit point vert : le fichier a des notes
+  // Petit point de couleur : le fichier a des notes
   .code__pastille {
     flex: none;
     width: 0.4rem;
@@ -627,6 +637,11 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
       color: var(--ink);
     }
 
+    // Copie réussie : l'accent confirme, le temps du libellé « Copié »
+    &.is-copie {
+      color: var(--accent);
+    }
+
     svg {
       width: 0.9rem;
       height: 0.9rem;
@@ -682,7 +697,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
       margin: 0;
       padding: var(--space-3) 0;
       background: transparent !important;
-      font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+      font-family: var(--font-code); // même chasse fixe que les pastilles et les dates du site
       font-size: 0.8125rem;
       line-height: 1.65;
       counter-reset: ligne;

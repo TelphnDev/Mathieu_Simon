@@ -9,14 +9,17 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
 
 <header class="header">
   <div class="container header__inner">
-    <a class="header__name link-quiet" href="/" aria-label={`${personne.prenom} ${personne.nom}, accueil`}>
+    <a class="header__name link-quiet" href="/">
       <span class="header__mark" aria-hidden="true"></span>
-      <span>{personne.prenom} {personne.nom}</span>
+      <span class="header__ident">
+        <span>{personne.nomComplet}<span class="visually-hidden">, accueil</span></span>
+        <span class="header__role">{personne.formationCourte}</span>
+      </span>
     </a>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal" data-menu-toggle>
       <span class="menu-toggle__icon" aria-hidden="true"></span>
-      Menu
+      <span class="menu-toggle__texte">Menu</span>
     </button>
 
     <nav class="header__nav" id="menu-principal" aria-label="Menu principal">
@@ -128,15 +131,10 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     top: 0;
     z-index: var(--z-header);
     background: var(--paper);
-    border-bottom: var(--rule-width) solid transparent;
+    border-bottom: var(--rule-width) solid var(--rule);
     transition:
       border-color var(--duration) var(--ease-out),
       box-shadow var(--duration) var(--ease-out);
-
-    &.is-scrolled,
-    &.is-open {
-      border-bottom-color: var(--rule);
-    }
 
     // Après un peu de défilement : ombre douce, l'en-tête se détache du contenu
     &.is-scrolled {
@@ -146,7 +144,7 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
 
   .header__inner {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
       "name menu toggle"
       "nav nav nav";
@@ -168,9 +166,6 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     gap: var(--space-3);
     min-height: 2.75rem;
     justify-self: start;
-    font-weight: 600;
-    font-size: var(--text-base);
-    letter-spacing: -0.02em;
     white-space: nowrap;
 
     &:hover {
@@ -182,13 +177,29 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     }
   }
 
-  // Signature : le carré vert du favicon
+  // Signature : le repère carré du favicon
   .header__mark {
     width: 0.7rem;
     height: 0.7rem;
-    border-radius: 2px;
     background: var(--accent);
     transition: transform var(--duration) var(--ease-out);
+  }
+
+  .header__ident {
+    display: grid;
+    line-height: 1.15;
+
+    > :first-child {
+      font-weight: 700;
+      font-variation-settings: "wdth" var(--wdth-title);
+      letter-spacing: -0.01em;
+    }
+  }
+
+  .header__role {
+    font-family: var(--font-code);
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
   }
 
   .menu-toggle {
@@ -209,6 +220,23 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
 
     &:hover {
       border-color: var(--ink);
+    }
+  }
+
+  // Très petits écrans (320 px) : le nom, « Menu » et le thème ne tenaient pas sur une ligne et le
+  // bouton de thème sortait de l'écran. Le mot reste lu par les lecteurs d'écran.
+  @media (max-width: 22.49rem) {
+    .menu-toggle {
+      padding: 0 var(--space-3);
+    }
+
+    .menu-toggle__texte {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -285,10 +313,11 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
         background: var(--paper-sunken);
       }
 
+      // Page courante : texte plein et trait signal dessous
       &[aria-current="page"] {
         color: var(--ink);
-        background: var(--paper-raised);
-        box-shadow: inset 0 0 0 var(--rule-width) var(--rule);
+        box-shadow: inset 0 -2px 0 var(--accent);
+        border-radius: var(--radius) var(--radius) 0 0;
       }
     }
 
@@ -308,7 +337,6 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
           content: "" / "";
           width: 0.45rem;
           height: 0.45rem;
-          border-radius: 1px;
           background: var(--accent);
         }
 

@@ -6,6 +6,11 @@ ci-dessous ne servent plus que de référence. Rien ici n'est lu par
 Astro ni publié : il peut être supprimé une fois vérifié. Tout reste aussi disponible
 dans l'historique Git (commit `3469b31`).
 
+## `stages/alsace-up-interim/`
+
+Comptes rendus originaux (.odt) des semaines 1, 3 et 4, autrefois publiés à `/up-interim/`.
+Leur version PDF est dans `public/documents/alsace-up-interim/`.
+
 ## `ancien-contenu/`
 
 Contenu de l'ancienne version, rédigé au nom de **Merve YASAR** (BTS SIO SLAM, Strasbourg) :

@@ -1,7 +1,7 @@
 ---
 /**
  * Page Compétences : chaque compétence de src/data/competences.ts avec son niveau et les stages
- * et projets qui l'utilisent. En tête, les compétences rangées par niveau, avec la règle de calcul.
+ * et projets qui l'utilisent. La règle de calcul des libellés est repliée sous l'en-tête.
  * Au-delà de VISIBLES preuves, les suivantes sont repliées (« + 3 autres ») pour garder des lignes courtes.
  */
 import Layout from "../layouts/Layout.astro";
@@ -26,37 +26,33 @@ const ancre = (nom: string) => `c-${slugify(nom)}`;
 >
   <PageHeader
     title="Compétences"
-    intro="Pour chaque technologie : ce que j’en ai fait, où vous pouvez le vérifier, et un niveau qui découle de ces preuves."
-  />
-
-  <Section title="Par niveau" id="niveaux">
-    <dl class="niveaux">
-      {
-        parNiveau.map((n) => (
-          <div class="niveaux__ligne">
-            <dt>
-              <span class:list={["niveau", `niveau--${n.niveau}`]}>{n.libelle}</span>
-              <span class="niveaux__regle">{n.regle}</span>
-            </dt>
-            <dd>
-              <ul class="niveaux__noms">
-                {n.elements.map((c) => (
-                  <li>
-                    <a href={`#${ancre(c.nom)}`}>{c.nom}</a>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        ))
-      }
-    </dl>
-  </Section>
+    intro="Pour chaque technologie : ce que j’en ai fait et le stage ou le projet où vous pouvez le vérifier."
+  >
+    <nav class="nav-ancres" aria-label="Domaines de compétences">
+      <ul>
+        {competences.map((g) => <li><a href={`#${slugify(g.titre)}`}>{g.titre}</a></li>)}
+      </ul>
+    </nav>
+    <!-- Pas de note que je me donne : le libellé de chaque ligne décrit l'usage, calculé à partir
+         des stages et projets publiés. La règle reste consultable sans prendre une section entière. -->
+    <details class="legende">
+      <summary>Comment se lit le libellé sous chaque compétence</summary>
+      <dl>
+        {
+          parNiveau.map((n) => (
+            <div>
+              <dt><span class:list={["niveau", `niveau--${n.niveau}`]}>{n.libelle}</span></dt>
+              <dd>{n.regle} <span class="legende__nb">({n.elements.length})</span></dd>
+            </div>
+          ))
+        }
+      </dl>
+    </details>
+  </PageHeader>
 
   {
     competences.map((groupe) => (
-      <Section title={groupe.titre} id={slugify(groupe.titre)}>
-        <p class="group-intro muted">{groupe.description}</p>
+      <Section title={groupe.titre} id={slugify(groupe.titre)} intro={groupe.description}>
         <dl class="skills">
           {groupe.elements.map((e) => (
             <div class="skills__row" id={ancre(e.nom)}>
@@ -109,58 +105,56 @@ const ancre = (nom: string) => `c-${slugify(nom)}`;
 <style lang="scss">
   @use "../styles/breakpoints" as *;
 
-  .group-intro {
-    margin-bottom: var(--space-4);
+  // Règle des libellés, repliée sous les domaines : elle reste lisible sans occuper un écran
+  .legende {
+    max-width: 48rem;
     font-size: var(--text-sm);
-  }
 
-  // Vue par niveau : le niveau et sa règle à gauche, les compétences à droite
-  .niveaux__ligne {
-    display: grid;
-    gap: var(--space-2) var(--column-gap);
-    padding-block: var(--space-4);
-    border-top: var(--rule-width) solid var(--rule);
+    summary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 2.75rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: var(--rule-strong);
+      text-underline-offset: 0.2em;
 
-    &:first-child {
-      padding-top: 0;
-      border-top: 0;
+      &:hover {
+        color: var(--ink);
+        text-decoration-color: var(--accent);
+      }
     }
 
-    @media (min-width: $bp-sm) {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-
-    dt {
+    dl {
       display: grid;
-      gap: var(--space-1);
-      align-content: start;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+      padding: var(--space-4);
+      border-left: var(--rule-bold) solid var(--accent);
+      background: var(--paper-raised);
+    }
+
+    div {
+      display: grid;
+      gap: var(--space-1) var(--space-4);
+
+      @media (min-width: $bp-sm) {
+        grid-template-columns: 13rem minmax(0, 1fr);
+        align-items: baseline;
+      }
     }
 
     dd {
       margin: 0;
+      color: var(--ink-muted);
     }
   }
 
-  .niveaux__regle {
-    max-width: 34ch;
-    font-size: var(--text-sm);
-    color: var(--ink-muted);
-  }
-
-  .niveaux__noms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    padding: 0;
-    list-style: none;
-
-    a {
-      text-decoration-color: var(--rule-strong);
-
-      &:hover {
-        text-decoration-color: var(--accent);
-      }
-    }
+  .legende__nb {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
   }
 
   // Libellé du niveau, en chasse fixe, précédé d'un carré : plein = utilisé en projet ou en stage,
@@ -180,7 +174,6 @@ const ancre = (nom: string) => `c-${slugify(nom)}`;
       width: 0.55em;
       height: 0.55em;
       border: 1.5px solid var(--accent);
-      border-radius: 1px;
     }
 
     &--maitrise,
@@ -205,19 +198,22 @@ const ancre = (nom: string) => `c-${slugify(nom)}`;
     }
   }
 
-  .niveaux__ligne .niveau {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
 
   .skills__row {
     display: grid;
     gap: var(--space-1) var(--column-gap);
-    padding-block: var(--space-3);
+    padding-block: var(--space-4);
     border-top: var(--rule-width) solid var(--rule);
 
+    // Arrivée depuis l'accueil (#c-php) : la ligne visée est marquée
+    &:target {
+      background: linear-gradient(90deg, var(--accent-soft), transparent 70%);
+      box-shadow: inset 2px 0 0 var(--accent);
+      padding-left: var(--space-3);
+    }
+
     @media (min-width: $bp-sm) {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       align-items: baseline;
     }
 
@@ -226,7 +222,8 @@ const ancre = (nom: string) => `c-${slugify(nom)}`;
       gap: var(--space-1);
       justify-items: start;
       font-size: var(--text-md);
-      font-weight: 500;
+      font-weight: 700;
+      font-variation-settings: "wdth" var(--wdth-title);
       letter-spacing: -0.015em;
     }
 

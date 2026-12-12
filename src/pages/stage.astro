@@ -25,6 +25,7 @@ import { stages, mois, duree } from "../data/stages";
           <li class="stage">
             <article aria-labelledby={`${s.id}-titre`}>
               <p class="stage__meta">
+                <span class="stage__annee" aria-hidden="true">{s.debut.getUTCFullYear()}</span>
                 <time datetime={s.debut.toISOString().slice(0, 10)}>{mois(s)}</time>
                 <span>{duree(s)}</span>
               </p>
@@ -46,6 +47,7 @@ import { stages, mois, duree } from "../data/stages";
                   </ul>
                 )}
                 <TechList items={s.technologies} label={`Technologies utilisées pendant le stage chez ${s.entreprise}`} />
+                <span class="stage__suite link-arrow" aria-hidden="true">Lire la fiche du stage</span>
               </div>
             </article>
           </li>
@@ -63,25 +65,22 @@ import { stages, mois, duree } from "../data/stages";
     list-style: none;
   }
 
+  // Une étape par stage, reliées par le trait de la frise (comme le parcours de l'accueil)
   .stage {
     position: relative;
-    padding-block: var(--space-6);
+    padding-bottom: var(--space-7);
 
-    & + & {
-      border-top: var(--rule-width) solid var(--rule);
-    }
-
-    &:first-child {
-      padding-top: 0;
+    &:last-child {
+      padding-bottom: 0;
     }
 
     article {
       display: grid;
       gap: var(--space-3);
 
-      @media (min-width: $bp-lg) {
-        grid-template-columns: 8.5rem minmax(0, 1fr);
-        column-gap: var(--space-5);
+      @media (min-width: $bp-md) {
+        grid-template-columns: 11rem minmax(0, 1fr);
+        column-gap: var(--space-7);
       }
     }
 
@@ -103,9 +102,27 @@ import { stages, mois, duree } from "../data/stages";
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
 
-    @media (min-width: $bp-lg) {
+    @media (min-width: $bp-md) {
       flex-direction: column;
-      padding-top: 0.35em;
+      position: sticky;
+      top: calc(var(--header-offset) + var(--space-5));
+      align-self: start;
+    }
+  }
+
+  // Année en grand : le repère qu'on lit en parcourant la page
+  .stage__annee {
+    font-family: var(--font-body);
+    font-size: var(--text-2xl);
+    font-weight: 800;
+    font-variation-settings: "wdth" var(--wdth-display);
+    letter-spacing: -0.03em;
+    line-height: 0.9;
+    color: var(--ink);
+
+    // Téléphone : le mois suffit (il contient l'année)
+    @media (max-width: calc(#{$bp-md} - 0.01rem)) {
+      display: none;
     }
   }
 
@@ -113,13 +130,30 @@ import { stages, mois, duree } from "../data/stages";
     display: grid;
     gap: var(--space-3);
     min-width: 0;
+    padding: clamp(var(--space-5), 1rem + 1.5vw, var(--space-6));
+    border: var(--rule-width) solid var(--rule);
+    border-top: var(--rule-bold) solid var(--ink);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper-raised);
+    transition: border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .stage:hover .stage__corps {
+    border-top-color: var(--accent);
   }
 
   .stage__title {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    font-size: var(--text-xl);
+    font-weight: 800;
+    font-variation-settings: "wdth" var(--wdth-display);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .stage__suite {
+    justify-self: start;
+    min-height: 2rem;
+    font-size: var(--text-sm);
   }
 
   // Lien étendu : toute la ligne mène à la fiche du stage
@@ -138,10 +172,9 @@ import { stages, mois, duree } from "../data/stages";
     }
   }
 
-  .stage:hover .stage__link {
-    text-decoration-line: underline;
-    text-decoration-color: var(--accent);
-    text-underline-offset: 0.2em;
+  .stage:hover .stage__link,
+  .stage:hover .stage__suite {
+    color: var(--accent);
   }
 
   .stage__cadre {
@@ -175,7 +208,6 @@ import { stages, mois, duree } from "../data/stages";
         top: 0.62em;
         width: 0.38em;
         height: 0.38em;
-        border-radius: 1px;
         background: var(--accent);
       }
     }

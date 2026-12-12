@@ -1,16 +1,18 @@
 ---
 /**
- * Accueil : qui je suis et ce que je cherche, le CV en un clic, les projets choisis (score, voir
- * src/data/projets.ts), les compétences les plus pratiquées (nombre de preuves) et le parcours.
+ * Accueil : en un écran, qui je suis, ce que je cherche et comment me joindre (fiche « En ce
+ * moment » à droite du nom) ; puis les projets choisis (score, voir src/data/projets.ts), les
+ * compétences les plus pratiquées (chaque carré = un projet ou un stage vérifiable) et le parcours.
  */
+import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import Section from "../components/Section.astro";
-import ProjectRow from "../components/ProjectRow.astro";
+import TechList from "../components/TechList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import { personne, presentation, liens, cv } from "../data/site";
 import { parcours } from "../data/parcours";
-import { competencesLesPlusUtilisees } from "../data/competences";
-import { projets, projetsEnAvant } from "../data/projets";
+import { competences, competencesLesPlusUtilisees } from "../data/competences";
+import { projets, projetsEnAvant, dateProjet, badgesProjet } from "../data/projets";
 import { stages, mois } from "../data/stages";
 import { cvGenere, fichierCvGenere } from "../data/cv";
 import { slugify } from "../utils";
@@ -21,6 +23,10 @@ const applications = projets.filter((p) => p.type === "projet").length;
 const exercices = projets.length - applications;
 const pluriel = (n: number, mot: string, pluriel = `${mot}s`) => `${n} ${n > 1 ? pluriel : mot}`;
 const plusUtilisees = competencesLesPlusUtilisees(8);
+const maxPreuves = Math.max(...plusUtilisees.map((c) => c.preuves.length));
+const [vedette, ...autres] = projetsEnAvant;
+const formation = parcours.find((e) => !e.objectif);
+const hebergeur = (url: string) => (url.includes("gitlab") ? "GitLab" : "GitHub");
 
 // Le PDF du CV généré n'existe qu'après le build : en dev, le bouton mène à la page CV
 const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fichier;
@@ -28,46 +34,47 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
 
 <Layout>
   <section class="hero container" aria-labelledby="hero-titre">
-    <p class="hero__repere">
-      <span class="hero__mark" aria-hidden="true"></span>
-      {cv.titre} · {personne.ville}, {personne.region}
-    </p>
-
-    <h1 class="hero__name" id="hero-titre">{personne.prenom} {personne.nom}</h1>
-
-    <div class="hero__grid">
-      <div class="hero__intro">
-        <p class="hero__role">{personne.profil}</p>
-        <p class="hero__text">{presentation.accroche}</p>
-        <div class="hero__actions">
-          <a class="button button--fleche" href="/projets/">Voir les projets</a>
-          {
-            pdfCv ? (
-              <a class="button button--ghost" href={pdfCv} download={cv.nomTelechargement}>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                Télécharger le CV (PDF)
-              </a>
-            ) : (
-              <a class="button button--ghost" href="/cv/">Voir le CV</a>
-            )
-          }
-        </div>
+    <div class="hero__texte">
+      <p class="hero__repere">{cv.titre} · {personne.ville}, {personne.region}</p>
+      <h1 class="hero__name display" id="hero-titre">
+        <span>{personne.prenom}</span>
+        <span>{personne.nom.toUpperCase()}</span>
+      </h1>
+      <p class="hero__accroche">{presentation.accroche}</p>
+      <div class="hero__actions">
+        <a class="button button--fleche" href="/projets/">Voir mes projets</a>
+        {
+          pdfCv ? (
+            <a class="button button--ghost" href={pdfCv} download={cv.nomTelechargement}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              CV en PDF
+            </a>
+          ) : (
+            <a class="button button--ghost" href="/cv/">Voir le CV</a>
+          )
+        }
+        <a class="link-arrow hero__contact" href="#contact">Me contacter</a>
       </div>
+    </div>
 
-      <dl class="hero__facts">
+    <aside class="fiche-id" aria-label="En ce moment">
+      <p class="fiche-id__titre"><span class="fiche-id__point" aria-hidden="true"></span>En ce moment</p>
+      <dl class="fiche-id__lignes">
         {
           cv.recherche.length > 0 && (
-            <div class="hero__recherche">
+            <div class="fiche-id__recherche">
               <dt>Je recherche</dt>
-              <dd>
-                <ul>
-                  {cv.recherche.map((r) => (
-                    <li>{r}</li>
-                  ))}
-                </ul>
-              </dd>
+              <dd>{cv.recherche.join(" · ")}</dd>
+            </div>
+          )
+        }
+        {
+          formation && (
+            <div>
+              <dt>Formation</dt>
+              <dd>{formation.titre}{formation.lieu && <span class="fiche-id__detail">{formation.lieu}</span>}</dd>
             </div>
           )
         }
@@ -76,182 +83,217 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
             <div>
               <dt>Dernier stage</dt>
               <dd>
-                <a href={dernierStage.url}>{dernierStage.entreprise}</a>, {mois(dernierStage).toLowerCase()}
+                <a href={dernierStage.url}>{dernierStage.entreprise}</a>
+                <span class="fiche-id__detail">{mois(dernierStage)}, {dernierStage.ville}</span>
               </dd>
             </div>
           )
         }
-        <div>
-          <dt>Sur ce site</dt>
-          <dd>
-            {pluriel(applications, "application")}, {pluriel(exercices, "série d’exercices", "séries d’exercices")}, {pluriel(stages.length, "stage")}
-          </dd>
-        </div>
         {
           github && (
             <div>
               <dt>Code</dt>
-              <dd>
-                <ExternalLink href={github.url} me>{github.url.replace(/^https?:\/\//, "")}</ExternalLink>
-              </dd>
+              <dd><ExternalLink href={github.url} me>{github.url.replace(/^https?:\/\//, "")}</ExternalLink></dd>
             </div>
           )
         }
       </dl>
-    </div>
+      <ul class="fiche-id__chiffres" aria-label="Sur ce site">
+        <li><a href="/projets/?type=projet"><strong>{applications}</strong> {applications > 1 ? "applications" : "application"}</a></li>
+        <li><a href="/projets/?type=exercices"><strong>{exercices}</strong> {exercices > 1 ? "séries d’exercices" : "série d’exercices"}</a></li>
+        <li><a href="/stage/"><strong>{stages.length}</strong> {stages.length > 1 ? "stages" : "stage"}</a></li>
+      </ul>
+    </aside>
   </section>
 
-  <Section title="Projets choisis" id="projets">
-    <div class="registre">
-      {projetsEnAvant.map((p) => <ProjectRow projet={p} />)}
-    </div>
-    <p class="more">
-      <a class="link-arrow" href="/projets/">Tous les projets et exercices ({projets.length})</a>
-    </p>
-  </Section>
-
-  <Section title="Compétences" id="competences">
-    <p class="usage__intro">Les technologies que j’ai le plus utilisées, classées par nombre de projets et de stages où vous pouvez le vérifier.</p>
-    <ol class="usage">
+  <Section title="Projets choisis" id="projets" lien={{ href: "/projets/", texte: `Les ${projets.length} projets et exercices` }}>
+    <div class="vedettes">
       {
-        plusUtilisees.map((c) => {
-          const nbStages = c.preuves.filter((p) => p.stage).length;
-          const nbProjets = c.preuves.length - nbStages;
-          return (
-            <li class="usage__ligne">
-              <a class="usage__nom link-quiet" href={`/competences/#c-${slugify(c.nom)}`}>{c.nom}</a>
-              <span class="usage__compte">
-                {[nbProjets && pluriel(nbProjets, "projet"), nbStages && pluriel(nbStages, "stage")].filter(Boolean).join(" · ")}
-              </span>
-            </li>
-          );
-        })
+        vedette && (
+          <article class="vedette" aria-labelledby="vedette-titre">
+            {vedette.images[0] && (
+              <Image class="vedette__image" src={vedette.images[0].src} alt={vedette.images[0].alt} widths={[480, 800, 1100]} sizes="(min-width: 64rem) 50vw, 100vw" />
+            )}
+            <p class="vedette__meta">
+              <span>{dateProjet(vedette, true)}</span>
+              <span>{vedette.categorie}</span>
+            </p>
+            <h3 class="vedette__titre" id="vedette-titre">
+              <a class="link-quiet" href={vedette.url}>{vedette.titre}</a>
+            </h3>
+            <p class="vedette__resume">{vedette.resume}</p>
+            <TechList items={vedette.technologies} label={`Technologies utilisées pour ${vedette.titre}`} />
+            <div class="vedette__pied">
+              <p class="vedette__badges">
+                {badgesProjet(vedette).map((b) => <span class={`badge badge--${b.classe}`}>{b.texte}</span>)}
+              </p>
+              <p class="vedette__liens">
+                <a class="link-arrow" href={vedette.url}>Lire la fiche</a>
+                {vedette.depot && <ExternalLink href={vedette.depot} precision={vedette.titre}>Code sur {hebergeur(vedette.depot)}</ExternalLink>}
+              </p>
+            </div>
+          </article>
+        )
       }
-    </ol>
-    <p class="more"><a class="link-arrow" href="/competences/">Toutes les compétences, reliées aux projets</a></p>
+      <ol class="autres">
+        {
+          autres.map((p) => (
+            <li class="autre">
+              <p class="autre__meta">
+                <span>{dateProjet(p, true)}</span>
+                <span>{p.categorie}</span>
+              </p>
+              <h3 class="autre__titre">
+                <a class="link-quiet" href={p.url}>{p.titre}</a>
+              </h3>
+              <p class="autre__resume">{p.resume}</p>
+              <TechList items={p.technologies.slice(0, 5)} variant="inline" label={`Technologies utilisées pour ${p.titre}`} />
+            </li>
+          ))
+        }
+      </ol>
+    </div>
   </Section>
 
-  <Section title="Parcours" id="parcours">
-    <ol class="steps">
+  <Section title="Compétences" id="competences" lien={{ href: "/competences/", texte: "Toutes les compétences, reliées aux projets" }}>
+    <div class="savoir">
+      <div class="savoir__liste">
+        <p class="savoir__legende">
+          Les technologies que j’ai le plus utilisées. Chaque carré est un projet
+          <span class="carre carre--projet" aria-hidden="true"></span> ou un stage
+          <span class="carre carre--stage" aria-hidden="true"></span> que vous pouvez ouvrir.
+        </p>
+        <ol class="usage">
+          {
+            plusUtilisees.map((c) => {
+              const nbStages = c.preuves.filter((p) => p.stage).length;
+              const nbProjets = c.preuves.length - nbStages;
+              return (
+                <li class="usage__ligne">
+                  <a class="usage__nom link-quiet" href={`/competences/#c-${slugify(c.nom)}`}>{c.nom}</a>
+                  <span class="usage__carres" aria-hidden="true" style={`--max: ${maxPreuves}`}>
+                    {c.preuves.map((p) => (
+                      <span class:list={["carre", p.stage ? "carre--stage" : "carre--projet"]} />
+                    ))}
+                  </span>
+                  <span class="usage__compte">
+                    {[nbProjets && pluriel(nbProjets, "projet"), nbStages && pluriel(nbStages, "stage")].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              );
+            })
+          }
+        </ol>
+      </div>
+      <nav class="domaines" aria-label="Compétences par domaine">
+        <p class="domaines__titre">Par domaine</p>
+        <ul>
+          {
+            competences.map((g) => (
+              <li>
+                <a href={`/competences/#${slugify(g.titre)}`}>
+                  <span>{g.titre}</span>
+                  <span class="domaines__nb">{g.elements.length}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </Section>
+
+  <Section title="Parcours" id="parcours" lien={{ href: "/a_propos/parcours/", texte: "Lire mon parcours" }}>
+    <ol class="frise">
       {
-        parcours.map((etape) => (
-          <li class={etape.objectif ? "steps__objectif" : undefined}>
-            <span class="steps__period">{etape.periode}</span>
-            <div>
+        [...parcours].reverse().map((etape) => (
+          <li class:list={["frise__etape", { "frise__etape--objectif": etape.objectif, "frise__etape--actuelle": etape === formation }]}>
+            <span class="frise__periode">{etape.periode}</span>
+            <span class="frise__point" aria-hidden="true" />
+            <div class="frise__texte">
               {etape.objectif && <span class="badge-objectif">Objectif</span>}
-              <span class="steps__title">{etape.titre}</span>
-              {etape.lieu && <span class="steps__place">{etape.lieu}</span>}
+              <span class="frise__titre">{etape.titre}</span>
+              {etape.lieu && <span class="frise__lieu">{etape.lieu}</span>}
             </div>
           </li>
         ))
       }
     </ol>
-    <p class="more"><a class="link-arrow" href="/a_propos/parcours/">Lire mon parcours</a></p>
   </Section>
 </Layout>
 
 <style lang="scss">
   @use "../styles/breakpoints" as *;
 
-  // Introduction : repère, nom, puis deux colonnes (texte et actions / faits)
+  // Introduction : nom et accroche à gauche, fiche « En ce moment » à droite
   .hero {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-7) var(--column-gap);
     padding-top: clamp(2.5rem, 1rem + 5vw, 6rem);
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: end;
+    }
+  }
+
+  .hero__texte {
+    display: grid;
+    gap: var(--space-5);
   }
 
   .hero__repere {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
     font-family: var(--font-code);
     font-size: var(--text-sm);
     color: var(--ink-muted);
   }
 
-  // Signature : le carré vert du favicon, comme un plot de soudure
-  .hero__mark {
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 1px;
-    background: var(--accent);
-  }
-
   .hero__name {
-    font-size: clamp(3.25rem, 1.5rem + 8vw, 8.5rem);
-    font-weight: 650;
-    line-height: 0.92;
-    letter-spacing: -0.055em;
+    display: grid;
+    font-size: var(--text-display);
+
+    // Le nom de famille en capitales, plus large, souligné du filet signal
+    span:last-child {
+      width: fit-content;
+      padding-bottom: 0.06em;
+      box-shadow: inset 0 -0.07em 0 var(--accent);
+    }
   }
 
   // Seul mouvement automatique du site : l'entrée du nom au chargement
   @media (prefers-reduced-motion: no-preference) {
-    .hero__name {
-      animation: rise 600ms var(--ease-out) both;
+    .hero__name span {
+      animation-name: rise;
+      animation-duration: 700ms;
+      animation-timing-function: var(--ease-out);
+      animation-fill-mode: both;
     }
 
-    .hero__grid {
-      animation: fade 400ms var(--ease-out) 150ms both;
+    .hero__name span:last-child {
+      animation-delay: 80ms;
     }
   }
 
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(0.18em);
+      transform: translateY(0.25em);
     }
   }
 
-  @keyframes fade {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-
-  .hero__grid {
-    display: grid;
-    gap: var(--space-7) var(--column-gap);
-    margin-top: var(--space-3);
-    padding-top: var(--space-6);
-    border-top: var(--rule-width) solid var(--rule);
-
-    @media (min-width: $bp-lg) {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-      column-gap: var(--space-9);
-    }
-  }
-
-  // align-content: start : sinon les lignes s'étirent à la hauteur de la colonne
-  // de droite et les boutons deviennent très hauts
-  .hero__intro {
-    display: grid;
-    align-content: start;
-    gap: var(--space-4);
-    max-width: 44rem;
-  }
-
-  .hero__role {
-    font-size: var(--text-lg);
-    font-weight: 500;
-    letter-spacing: -0.025em;
-    line-height: var(--leading-snug);
-  }
-
-  .hero__text {
+  .hero__accroche {
+    max-width: 54ch;
+    font-size: var(--text-md);
+    line-height: 1.45;
     color: var(--ink-muted);
-    max-width: 60ch;
   }
 
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
+    gap: var(--space-3) var(--space-4);
 
-    // Téléphone : deux boutons de même largeur, l'un sous l'autre
     @media (max-width: calc(#{$bp-sm} - 0.01rem)) {
       .button {
         flex: 1 1 100%;
@@ -259,16 +301,45 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
     }
   }
 
-  .hero__facts {
-    display: grid;
-    align-content: start;
-    gap: var(--space-4);
+  .hero__contact {
     font-size: var(--text-sm);
+  }
 
-    div {
+  // Fiche « En ce moment » : panneau détaché, comme une fiche d'identité
+  .fiche-id {
+    display: grid;
+    border: var(--rule-width) solid var(--rule);
+    border-top: var(--rule-bold) solid var(--ink);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--paper-raised);
+    box-shadow: var(--shadow-sm);
+    font-size: var(--text-sm);
+  }
+
+  .fiche-id__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--rule-width) solid var(--rule);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .fiche-id__point {
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--accent);
+  }
+
+  .fiche-id__lignes {
+    > div {
       display: grid;
-      gap: var(--space-1);
-      padding-bottom: var(--space-4);
+      gap: 0.15rem;
+      padding: var(--space-3) var(--space-4);
       border-bottom: var(--rule-width) solid var(--rule);
     }
 
@@ -279,43 +350,242 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
     }
 
     dd {
-      font-weight: 500;
+      font-weight: 600;
+      line-height: 1.4;
       overflow-wrap: anywhere;
     }
   }
 
-  // « Je recherche » (cv.recherche dans site.ts, aussi en tête du CV) : filet vert à gauche
-  .hero__facts .hero__recherche {
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border: 0;
-    border-left: 2px solid var(--accent);
+  .fiche-id__detail {
+    display: block;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  // Ce que je cherche : la ligne la plus importante pour un recruteur
+  .fiche-id__lignes .fiche-id__recherche {
     background: var(--accent-soft);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 
     dt {
       color: var(--accent);
     }
+  }
 
-    ul {
+  .fiche-id__chiffres {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      border-left: var(--rule-width) solid var(--rule);
+    }
+
+    a {
       display: grid;
-      gap: var(--space-1);
-      padding: 0;
-      list-style: none;
+      gap: 0.1rem;
+      height: 100%;
+      padding: var(--space-3) var(--space-3) var(--space-4) var(--space-4);
+      font-size: var(--text-xs);
+      line-height: 1.3;
+      color: var(--ink-muted);
+      text-decoration: none;
+
+      &:hover {
+        background: var(--paper-sunken);
+        color: var(--ink);
+      }
+    }
+
+    strong {
+      font-size: var(--text-xl);
+      font-weight: 800;
+      font-variation-settings: "wdth" var(--wdth-display);
+      line-height: 1;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  // Projets en avant
-  .more {
-    margin-top: var(--space-5);
-    font-size: var(--text-sm);
+  // Projets choisis : une vedette détaillée, les autres en liste dense à côté
+  .vedettes {
+    display: grid;
+    gap: var(--space-6) var(--space-7);
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
   }
 
-  // Compétences les plus utilisées : nom et nombre de preuves (pas de barre : elle se lirait comme une note)
-  .usage__intro {
-    max-width: 60ch;
-    margin-bottom: var(--space-4);
-    font-size: var(--text-sm);
+  // La carte garde la hauteur de son contenu (étirée, elle laissait un grand vide) et reste
+  // visible pendant qu'on lit la liste d'à côté
+  .vedette {
+    position: relative;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: clamp(var(--space-5), 1rem + 2vw, var(--space-7));
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+
+    @media (min-width: $bp-lg) {
+      position: sticky;
+      top: calc(var(--header-offset) + var(--space-5));
+    }
+  }
+
+  :global(.vedette__image) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  .vedette__meta,
+  .autre__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
     color: var(--ink-muted);
+  }
+
+  .vedette__titre {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    font-weight: 800;
+    font-variation-settings: "wdth" var(--wdth-display);
+    letter-spacing: -0.03em;
+    line-height: 1;
+
+    a:hover {
+      color: var(--accent);
+    }
+  }
+
+  .vedette__resume {
+    max-width: 56ch;
+    font-size: var(--text-md);
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+
+  .vedette__pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding-top: var(--space-4);
+    border-top: var(--rule-width) solid var(--rule);
+  }
+
+  .vedette__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .vedette__liens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-5);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .autres {
+    display: grid;
+    align-content: start;
+    padding: 0;
+    list-style: none;
+    counter-reset: autre;
+  }
+
+  .autre {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+    border-bottom: var(--rule-width) solid var(--rule);
+
+    &:first-child {
+      padding-top: 0;
+
+      @media (max-width: calc(#{$bp-lg} - 0.01rem)) {
+        padding-top: var(--space-5);
+        border-top: var(--rule-width) solid var(--rule);
+      }
+    }
+
+    // Toute la ligne mène à la fiche
+    a::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:hover .autre__titre a {
+      color: var(--accent);
+    }
+
+    &:has(a:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: var(--radius-sm);
+
+      a {
+        outline: none;
+      }
+    }
+  }
+
+  .autre__titre {
+    font-size: var(--text-lg);
+    letter-spacing: -0.02em;
+  }
+
+  .autre__resume {
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  // Compétences : liste mesurée par les preuves, et accès par domaine
+  .savoir {
+    display: grid;
+    gap: var(--space-7) var(--space-8);
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+  }
+
+  .savoir__legende {
+    max-width: 60ch;
+    margin-bottom: var(--space-5);
+    color: var(--ink-muted);
+  }
+
+  .carre {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    vertical-align: -0.05em;
+
+    &--projet {
+      background: var(--ink);
+    }
+
+    &--stage {
+      background: var(--accent);
+    }
   }
 
   .usage {
@@ -327,19 +597,32 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
   .usage__ligne {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-4);
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
     padding-block: var(--space-3);
     border-bottom: var(--rule-width) solid var(--rule);
 
+    @media (min-width: $bp-sm) {
+      grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) auto;
+    }
   }
 
   .usage__nom {
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    font-variation-settings: "wdth" var(--wdth-title);
 
     &:hover {
       color: var(--accent);
+    }
+  }
+
+  .usage__carres {
+    display: none;
+
+    @media (min-width: $bp-sm) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
     }
   }
 
@@ -351,50 +634,179 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
     white-space: nowrap;
   }
 
-  // Parcours (résumé)
-  .steps {
+  .domaines {
+    align-self: start;
+  }
+
+  .domaines__titre {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .domaines ul {
+    display: grid;
     padding: 0;
     list-style: none;
+    border-top: var(--rule-width) solid var(--rule);
+  }
 
-    li {
-      display: grid;
-      gap: var(--space-1) var(--column-gap);
-      padding-block: var(--space-4);
-      border-bottom: var(--rule-width) solid var(--rule);
+  .domaines a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    border-bottom: var(--rule-width) solid var(--rule);
+    font-weight: 500;
+    text-decoration: none;
 
-      &:first-child {
-        padding-top: 0;
-      }
+    &::after {
+      content: "→" / "";
+      color: var(--ink-muted);
+      transition: transform var(--duration) var(--ease-out);
+    }
 
-      @media (min-width: $bp-sm) {
-        grid-template-columns: var(--col-date) 1fr;
-        align-items: baseline;
+    &:hover {
+      color: var(--accent);
+
+      &::after {
+        transform: translateX(3px);
+        color: var(--accent);
       }
     }
   }
 
-  // Étape à venir : texte atténué, pas encore un fait accompli
-  .steps__objectif .steps__title {
-    color: var(--ink-muted);
+  .domaines a span:first-child {
+    flex: 1;
   }
 
-  .steps__period {
+  .domaines__nb {
     font-family: var(--font-code);
-    color: var(--ink-muted);
     font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  // Parcours : frise horizontale sur grand écran, verticale sur téléphone
+  .frise {
+    display: grid;
+    padding: 0;
+    list-style: none;
+
+    @media (min-width: $bp-lg) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      column-gap: var(--space-5);
+    }
+  }
+
+  // Téléphone : point à gauche, période puis titre à droite
+  .frise__etape {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    grid-template-areas: "point periode" ". texte";
+    gap: var(--space-1) var(--space-4);
+    padding-bottom: var(--space-6);
+
+    // Trait de la frise
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.55rem;
+      bottom: -0.55rem;
+      left: calc(0.5rem - 1px);
+      width: 2px;
+      background: var(--rule);
+    }
+
+    &:last-child::before {
+      display: none;
+    }
+
+    @media (min-width: $bp-lg) {
+      grid-template-columns: 1fr;
+      // Rangées de hauteur fixe : les points restent alignés même quand un titre fait trois lignes
+      // (sans align-content, la grille étirait les rangées de chaque étape différemment)
+      grid-template-rows: 1.5rem 1rem auto;
+      grid-template-areas: "periode" "point" "texte";
+      align-content: start;
+      gap: var(--space-3);
+      padding-bottom: 0;
+
+      &::before {
+        top: calc(1.5rem + var(--space-3) + 0.5rem - 1px);
+        bottom: auto;
+        left: 0.5rem;
+        right: calc(-1 * var(--space-5));
+        width: auto;
+        height: 2px;
+      }
+    }
+  }
+
+  .frise__periode {
+    grid-area: periode;
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
+    padding-top: 0.15rem;
+
+    @media (min-width: $bp-lg) {
+      padding-top: 0;
+      line-height: 1.5rem;
+      white-space: nowrap;
+    }
   }
 
-  .steps__title {
-    display: block;
-    font-size: var(--text-md);
-    font-weight: 500;
-    letter-spacing: -0.015em;
+  .frise__point {
+    grid-area: point;
+    position: relative;
+    z-index: 1;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.2rem;
+    border: var(--rule-bold) solid var(--ink);
+    background: var(--paper);
+
+    @media (min-width: $bp-lg) {
+      margin-top: 0;
+    }
   }
 
-  .steps__place {
-    display: block;
+  // Formation en cours : point plein
+  .frise__etape--actuelle .frise__point {
+    background: var(--accent);
+  }
+
+  // Étape à venir : pointillés, texte atténué
+  .frise__etape--objectif .frise__point {
+    border-style: dashed;
+    border-color: var(--ink-muted);
+  }
+
+  .frise__etape--objectif .frise__titre {
+    color: var(--ink-muted);
+  }
+
+  .frise__texte {
+    grid-area: texte;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .frise__titre {
+    font-weight: 700;
+    font-variation-settings: "wdth" var(--wdth-title);
+    line-height: 1.3;
+  }
+
+  .frise__lieu {
     font-size: var(--text-sm);
-    color: var(--accent);
+    color: var(--ink-muted);
   }
 </style>

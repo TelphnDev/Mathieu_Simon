@@ -13,13 +13,17 @@ import { projets, projetsParCategorie, schemaProjet, cadres, type Cadre } from "
 import { slugify } from "../../utils";
 import { personne } from "../../data/site";
 
-// Filtres affichés seulement s'ils contiennent au moins un projet
+// Boutons visibles : la seule distinction utile en un coup d'œil (application complète ou série
+// d'exercices). Les filtres par cadre et par état restent des adresses, ouvertes depuis les
+// étiquettes des fiches ; leur nom est alors rappelé dans la ligne d'état.
 const filtres = [
-  ...(Object.keys(cadres) as Cadre[]).map((c) => ({ param: "cadre", valeur: c, texte: cadres[c].court, n: projets.filter((p) => p.cadre === c).length })),
   { param: "type", valeur: "projet", texte: "Applications", n: projets.filter((p) => p.type === "projet").length },
   { param: "type", valeur: "exercices", texte: "Exercices", n: projets.filter((p) => p.type === "exercices").length },
-  { param: "etat", valeur: "en-cours", texte: "En cours", n: projets.filter((p) => p.enCours).length },
 ].filter((f) => f.n > 0);
+const libellesFiltres: Record<string, string> = {
+  ...Object.fromEntries((Object.keys(cadres) as Cadre[]).map((c) => [`cadre=${c}`, cadres[c].long])),
+  "etat=en-cours": "En cours",
+};
 
 // Liste des projets pour les moteurs de recherche
 const schema = [
@@ -44,8 +48,15 @@ const schema = [
   <PageHeader
     eyebrow={`${projets.length} travaux publiés`}
     title="Projets et travaux pratiques"
-    intro="Mes applications, mes séries d’exercices de cours et mes projets personnels, avec leur code source quand il est publié. Filtrez par cadre, par type ou par catégorie."
+    intro="Mes applications, mes séries d’exercices de cours et mes projets personnels, avec leur code source quand il est publié."
   >
+    <search class="recherche" data-recherche>
+      <label class="recherche__label" for="q">Rechercher un projet, une technologie</label>
+      <div class="recherche__champ">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        <input id="q" type="search" name="q" placeholder="PHP, Ionic, réseau, SQL…" autocomplete="off" spellcheck="false" />
+      </div>
+    </search>
     <nav class="cadres" aria-label="Filtrer les projets">
       <ul>
         <li><a href="/projets/" data-filtre="" aria-current="true">Tous <span class="filters__count">{projets.length}</span></a></li>
@@ -60,25 +71,13 @@ const schema = [
         }
       </ul>
     </nav>
-    <p class="cadres__statut visually-hidden" role="status" data-statut></p>
-    <nav class="filters nav-ancres" aria-label="Catégories de projets">
-      <ul>
-        {
-          projetsParCategorie.map((g) => (
-            <li>
-              <a href={`#${slugify(g.categorie)}`} data-categorie={slugify(g.categorie)}>
-                {g.categorie}
-                <span class="filters__count" data-compte>
-                  {g.items.length}
-                  <span class="visually-hidden">{g.items.length > 1 ? " travaux" : " travail"}</span>
-                </span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <p class="cadres__statut" role="status" data-statut data-libelles={JSON.stringify(libellesFiltres)}></p>
   </PageHeader>
+
+  <div class="container vide" hidden data-vide>
+    <p>Aucun projet ne correspond à cette recherche.</p>
+    <a class="button button--ghost" href="/projets/">Tout afficher</a>
+  </div>
 
   {
     projetsParCategorie.map((g) => (
@@ -94,85 +93,165 @@ const schema = [
 </Layout>
 
 <script>
-  // Filtre lu dans l'adresse (?cadre=perso, ?type=exercices, ?etat=en-cours) : cache les cartes, les sections vides
-  // et met à jour les compteurs des catégories. Les liens restent de vrais liens (partageables).
+  // Filtres : un filtre d'adresse (?cadre=perso, ?type=exercices, ?etat=en-cours), et une recherche
+  // plein texte (?q=php) sur le titre, le résumé, les technologies et la catégorie. Les deux se
+  // combinent. Les liens de filtre restent de vrais liens (partageables) ; sans JavaScript, tout
+  // reste affiché et la recherche est masquée.
   const params = new URLSearchParams(location.search);
   const cadre = params.get("cadre");
   const type = params.get("type");
   const enCours = params.get("etat") === "en-cours";
   const actif = cadre ? `cadre=${cadre}` : type ? `type=${type}` : enCours ? "etat=en-cours" : "";
+  const champ = document.querySelector<HTMLInputElement>("#q");
+  const statut = document.querySelector("[data-statut]");
+  const vide = document.querySelector<HTMLElement>("[data-vide]");
+  if (champ) champ.value = params.get("q") ?? "";
+
+  // Texte sans accents ni majuscules : « securite » trouve « Sécurité »
+  const normal = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const cartes = [...document.querySelectorAll<HTMLElement>("article.project")].map((carte) => ({
+    carte,
+    texte: normal(carte.textContent ?? ""),
+    garde: !actif || (cadre ? carte.dataset.cadre === cadre : type ? carte.dataset.type === type : carte.hasAttribute("data-en-cours")),
+  }));
 
   document.querySelectorAll<HTMLAnchorElement>("[data-filtre]").forEach((a) => {
     if (a.dataset.filtre === actif) a.setAttribute("aria-current", "true");
     else a.removeAttribute("aria-current");
+    // Le filtre garde la recherche en cours
+    a.addEventListener("click", () => {
+      const q = champ?.value.trim();
+      if (q) a.href = a.href + (a.href.includes("?") ? "&" : "?") + "q=" + encodeURIComponent(q);
+    });
   });
 
-  if (actif) {
+  const appliquer = () => {
+    const mots = normal(champ?.value.trim() ?? "").split(/\s+/).filter(Boolean);
     let total = 0;
+    for (const c of cartes) {
+      const visible = c.garde && mots.every((m) => c.texte.includes(m));
+      c.carte.hidden = !visible;
+      if (visible) total++;
+    }
     document.querySelectorAll<HTMLElement>("main section[id]").forEach((section) => {
-      const cartes = [...section.querySelectorAll<HTMLElement>(".project")];
-      if (!cartes.length) return;
-      let visibles = 0;
-      for (const carte of cartes) {
-        const garde = cadre ? carte.dataset.cadre === cadre : type ? carte.dataset.type === type : carte.hasAttribute("data-en-cours");
-        carte.hidden = !garde;
-        if (garde) visibles++;
-      }
+      const visibles = section.querySelectorAll("article.project:not([hidden])").length;
+      if (!section.querySelector("article.project")) return;
       section.hidden = visibles === 0;
-      total += visibles;
-      const lien = document.querySelector<HTMLElement>(`[data-categorie="${section.id}"]`);
-      const compte = lien?.querySelector("[data-compte]");
-      if (lien && compte?.firstChild) {
-        lien.parentElement!.hidden = visibles === 0;
-        compte.firstChild.textContent = String(visibles);
-      }
     });
-    const libelle = document.querySelector(`[data-filtre="${actif}"]`)?.firstChild?.textContent?.trim() ?? "";
-    const statut = document.querySelector("[data-statut]");
-    if (statut) statut.textContent = `${total} projet${total > 1 ? "s" : ""} : ${libelle}`;
-  }
+    if (vide) vide.hidden = total > 0;
+    const libelles = JSON.parse((statut as HTMLElement | null)?.dataset.libelles ?? "{}");
+    const libelle = actif ? (libelles[actif] ?? document.querySelector(`[data-filtre="${actif}"]`)?.firstChild?.textContent?.trim()) : "";
+    if (statut) {
+      statut.textContent =
+        actif || mots.length
+          ? `${total} projet${total > 1 ? "s" : ""}${libelle ? ` · ${libelle}` : ""}${mots.length ? ` · « ${champ!.value.trim()} »` : ""}`
+          : "";
+    }
+  };
+
+  let minuteur = 0;
+  champ?.addEventListener("input", () => {
+    clearTimeout(minuteur);
+    minuteur = window.setTimeout(() => {
+      appliquer();
+      const p = new URLSearchParams(location.search);
+      const q = champ.value.trim();
+      if (q) p.set("q", q);
+      else p.delete("q");
+      history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
+    }, 120);
+  });
+  appliquer();
 </script>
 
 <style lang="scss">
   @use "../../styles/breakpoints" as *;
 
-  // Compteur collé à droite de la pastille
-  .filters a {
-    padding-right: var(--space-2);
+  // Recherche plein texte : affichée seulement avec JavaScript (classe .js posée dans le <head>,
+  // avant l'affichage : pas de décalage de mise en page)
+  :global(html:not(.js)) .recherche {
+    display: none;
   }
 
-  // Téléphone : deux colonnes (une pastille par ligne repoussait les projets de six lignes)
-  @media (max-width: calc(#{$bp-sm} - 0.01rem)) {
-    .filters ul {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  .recherche {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 36rem;
+  }
+
+  .recherche__label {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .recherche__champ {
+    position: relative;
+
+    svg {
+      position: absolute;
+      top: 50%;
+      left: var(--space-4);
+      width: 1.1rem;
+      height: 1.1rem;
+      color: var(--ink-muted);
+      transform: translateY(-50%);
+      pointer-events: none;
     }
 
-    .filters a {
-      justify-content: space-between;
+    input {
       width: 100%;
-      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-      font-size: var(--text-xs);
-      line-height: 1.25;
+      min-height: 3.25rem;
+      padding: 0 var(--space-4) 0 calc(var(--space-4) * 2 + 1.1rem);
+      border: var(--rule-width) solid var(--rule-strong);
       border-radius: var(--radius);
+      background: var(--paper-raised);
+      color: var(--ink);
+      font: inherit;
+      font-size: var(--text-base);
+
+      &::placeholder {
+        color: var(--ink-muted);
+      }
+
+      &:hover {
+        border-color: var(--ink-muted);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--ink);
+      }
     }
   }
 
-  // Très petits écrans : une colonne, sinon les compteurs sont coupés
-  @media (max-width: 22.49rem) {
-    .filters ul {
-      grid-template-columns: 1fr;
+  .cadres__statut {
+    min-height: 1.5em;
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    color: var(--accent);
+  }
+
+  .vide {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding-top: var(--space-8);
+    color: var(--ink-muted);
+
+    &[hidden] {
+      display: none;
     }
   }
 
-  // Filtres par cadre : boutons segmentés au-dessus des catégories
+  // Filtres : boutons segmentés sous la recherche
   .cadres ul {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
     width: fit-content;
     max-width: 100%;
-    margin-bottom: var(--space-4);
     padding: var(--space-1);
     border: var(--rule-width) solid var(--rule);
     border-radius: var(--radius);

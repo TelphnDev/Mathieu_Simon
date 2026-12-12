@@ -121,7 +121,7 @@ try {
     assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
     // Styles et police chargés même depuis une adresse profonde
     const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-    assert(/Geist/i.test(font), `police non appliquée : ${font}`);
+    assert(/Archivo/i.test(font), `police non appliquée : ${font}`);
     const violations = await axe(page);
     assert(violations.length === 0, violations.join("\n"));
     await context.close();
@@ -196,14 +196,50 @@ try {
     const { page, context } = await newPage();
     await page.goto(`${BASE}/projets/conduite-auto/`);
     // Images en chargement différé : on les fait défiler à l'écran avant de vérifier
-    for (const img of await page.locator(".cover img, .gallery img").all()) {
+    for (const img of await page.locator(".cover img, .galerie img").all()) {
       await img.scrollIntoViewIfNeeded();
       await img.evaluate((i) => (i.complete ? null : new Promise((r) => i.addEventListener("load", r, { once: true }))));
     }
-    const imgs = await page.locator(".cover img, .gallery img").evaluateAll((els) => els.map((i) => ({ src: i.currentSrc, alt: i.alt, ok: i.complete && i.naturalWidth > 0 })));
+    const imgs = await page.locator(".cover img, .galerie img").evaluateAll((els) => els.map((i) => ({ src: i.currentSrc, alt: i.alt, ok: i.complete && i.naturalWidth > 0 })));
     assert(imgs.length === 3, `images : ${imgs.length}`);
     assert(imgs.every((i) => i.ok && i.alt.length > 10 && i.src.includes(".webp")), JSON.stringify(imgs));
     await context.close();
+  });
+
+  await test("visionneuse d'images : ouverture, flèches, glissement, Échap et retour du focus", async () => {
+    const { page, errors, context } = await newPage({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+    await page.goto(`${BASE}/projets/conduite-auto/`);
+    const vignette = page.locator(".galerie a[data-visionneuse]").first();
+    await vignette.scrollIntoViewIfNeeded();
+    await vignette.click();
+    const dialog = page.locator("dialog.visionneuse");
+    await dialog.waitFor({ state: "visible" });
+    const compteur = dialog.locator('[data-v="compteur"]');
+    assert((await compteur.innerText()) === "2 / 3", `compteur : ${await compteur.innerText()}`);
+    const image = dialog.locator('[data-v="image"]');
+    await image.evaluate((i) => (i.complete ? null : new Promise((r) => i.addEventListener("load", r, { once: true }))));
+    assert(await image.evaluate((i) => i.naturalWidth > 0 && i.currentSrc.includes(".webp")), "grande image non chargée");
+    await page.keyboard.press("ArrowRight");
+    assert((await compteur.innerText()) === "3 / 3", "flèche droite inopérante");
+    // Glissement du doigt vers la droite : image précédente
+    const zone = await dialog.locator(".visionneuse__scene").boundingBox();
+    const y = zone.y + zone.height / 2;
+    await dialog.locator(".visionneuse__scene").dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 7, clientX: 80, clientY: y });
+    await dialog.locator(".visionneuse__scene").dispatchEvent("pointerup", { pointerType: "touch", pointerId: 7, clientX: 260, clientY: y });
+    assert((await compteur.innerText()) === "2 / 3", "glissement inopérant");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert(await vignette.evaluate((a) => a === document.activeElement), "le focus ne revient pas sur la vignette");
+    assert((await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)) !== "hidden", "défilement de la page encore bloqué");
+    assert(errors.length === 0, `erreurs : ${errors.join(" | ")}`);
+    await context.close();
+
+    // Sans JavaScript : la vignette reste un lien vers l'image en grand
+    const noJs = await browser.newContext({ javaScriptEnabled: false });
+    const p2 = await noJs.newPage();
+    await p2.goto(`${BASE}/projets/conduite-auto/`);
+    assert((await p2.locator(".galerie a[data-visionneuse]").first().getAttribute("href"))?.includes(".webp"), "lien vers l'image en grand absent");
+    await noJs.close();
   });
 
   // La page CV a deux modes (src/data/cv.json) : CV généré depuis le site ou PDF manuel
@@ -284,7 +320,7 @@ try {
     const { page, context } = await newPage();
     await page.goto(`${BASE}/projets/`);
     await page.locator('a[href="/projets/cas-momi/"]').first().hover();
-    await page.waitForSelector('link[rel="prefetch"][href$="/cas_momi.pdf"]', { state: "attached", timeout: 5000 });
+    await page.waitForSelector('link[rel="prefetch"][href$="/documents/cas-momi/sujet.pdf"]', { state: "attached", timeout: 5000 });
     await context.close();
   });
 
@@ -472,7 +508,7 @@ try {
     await context.route(/\/_astro\/Layout\.[^/]+\.css$/, (r) => (coupe++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.fallback()));
     await page.click('.header__nav a[href="/projets/"]');
     await page.waitForURL("**/projets/");
-    await page.waitForFunction(() => getComputedStyle(document.body).fontFamily.includes("Geist"), null, { timeout: 5000 });
+    await page.waitForFunction(() => getComputedStyle(document.body).fontFamily.includes("Archivo"), null, { timeout: 5000 });
     assert(coupe >= 2, "la page n'a pas été rechargée après l'échec du CSS");
     assert(pageErrors.length === 0, `erreurs : ${pageErrors.join(" | ")}`);
     // Garde-fou : un CSS toujours absent ne provoque pas de boucle de rechargements

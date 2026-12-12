@@ -17,7 +17,14 @@ export const infos: StageInfos = {
   technologies: ["Réseau", "Windows"], // facultatif
   site: "https://exemple.fr", // facultatif : site de l'entreprise
   brouillon: true, // facultatif : true = visible seulement avec npm run dev
-  // documents: [{ label: "Rapport de stage", href: "/rapport.pdf" }], // facultatif : PDF dans public/
+  // Facultatif : PDF à mettre dans public/documents/<nom du fichier .astro>/. Le premier est ouvert au départ.
+  // brouillon: true tant qu’il n’est pas relu (pas de nom de collègue, de client ni de donnée interne).
+  // documents: [
+  //   { label: "Rapport de stage", href: "/documents/nom-entreprise/rapport-de-stage.pdf", description: "Une phrase." },
+  //   { label: "Attestation de stage", href: "/documents/nom-entreprise/attestation.pdf", brouillon: true },
+  // ],
+  // Facultatif : photos dans src/assets/stages/nom-entreprise/, importées en haut du fichier (import photo from "…")
+  // images: [{ src: photo, alt: "Ce que montre précisément la photo" }],
 };
 ---
 

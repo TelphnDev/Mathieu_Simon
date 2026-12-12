@@ -5,11 +5,11 @@
  * les documents PDF et les liens vers les projets voisins.
  * Pour changer l'apparence de TOUTES les fiches projet : c'est ici.
  */
-import { Image } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
 import Fiche from "../../components/Fiche.astro";
 import TechList from "../../components/TechList.astro";
-import PdfViewer from "../../components/PdfViewer.astro";
+import Documents from "../../components/Documents.astro";
+import Galerie from "../../components/Galerie.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import ExplorateurCode from "../../components/ExplorateurCode.astro";
 import { chargerCode } from "../../data/code";
@@ -38,7 +38,7 @@ const hebergeur = projet.depot?.includes("gitlab") ? "GitLab" : "GitHub";
 const sommaire = [
   ...(captures.length ? [{ slug: "captures", text: "Captures" }] : []),
   ...(code ? [{ slug: "code", text: "Code source" }] : []),
-  ...projet.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
+  ...(projet.documents.length > 1 ? [{ slug: "documents", text: "Documents" }] : projet.documents.map((d) => ({ slug: "document-1", text: d.label }))),
 ];
 
 const schema = [schemaProjet(projet, Astro.site)];
@@ -82,12 +82,12 @@ const schema = [schemaProjet(projet, Astro.site)];
         )
       }
       {
-        projet.documents.map((d, n) => (
-          <a class="button button--ghost" href={`#document-${n + 1}`}>
-            {d.label} (PDF)
+        projet.documents.length > 0 && (
+          <a class="button button--ghost" href={projet.documents.length > 1 ? "#documents" : "#document-1"}>
+            {projet.documents.length > 1 ? `Documents (${projet.documents.length})` : `${projet.documents[0].label} (PDF)`}
           </a>
-        ))
-      }
+        )
+        }
     </Fragment>
 
     <div class="fiche__fact--wide" slot="facts">
@@ -95,49 +95,11 @@ const schema = [schemaProjet(projet, Astro.site)];
       <dd><TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} /></dd>
     </div>
 
-    {
-      couverture && (
-        <figure class="cover" slot="media">
-          <Image
-            src={couverture.src}
-            alt={couverture.alt}
-            widths={[640, 960, 1280, 1600, 2000]}
-            sizes="(min-width: 78rem) 78rem, 100vw"
-            format="webp"
-            loading="eager"
-            fetchpriority="high"
-          />
-          <figcaption>{couverture.alt}</figcaption>
-        </figure>
-      )
-    }
+    {couverture && <Galerie images={[couverture]} couverture slot="media" />}
 
     <projet.Contenu slot="texte" />
 
-    {
-      captures.length > 0 && (
-        <section class="extra" aria-labelledby="captures">
-          <h2 id="captures">Captures</h2>
-          <div class="gallery">
-            {captures.map((img) => (
-              <figure>
-                <a href={img.src.src} target="_blank" rel="noopener" data-no-prefetch>
-                  <Image
-                    src={img.src}
-                    alt={img.alt}
-                    widths={[480, 800, 1200, 1600]}
-                    sizes="(min-width: 56rem) 48rem, 100vw"
-                    format="webp"
-                  />
-                  <span class="visually-hidden"> (agrandir, nouvel onglet)</span>
-                </a>
-                <figcaption>{img.alt}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )
-    }
+    {captures.length > 0 && <Galerie images={captures} titre="Captures" />}
 
     {
       code && (
@@ -147,56 +109,31 @@ const schema = [schemaProjet(projet, Astro.site)];
             {code.fichiers.length} fichier{code.fichiers.length > 1 ? "s" : ""}
             {code.origine === "Dossier local" ? "" : ` lus sur ${code.origine}`}
             {code.commit && <> (commit <code>{code.commit}</code>)</>}.
-            {nbNotes > 0 ? " Les fichiers marqués d’un point vert ont des notes qui expliquent les passages importants." : ""}
+            {nbNotes > 0 ? " Les fichiers marqués d’un point ont des notes qui expliquent les passages importants." : ""}
           </p>
           <ExplorateurCode code={code} projet={projet.id} />
         </section>
       )
     }
-    {
-      projet.documents.map((d, n) => (
-        <section class="extra" aria-labelledby={`document-${n + 1}`}>
-          <h2 id={`document-${n + 1}`}>{d.label}</h2>
-          <PdfViewer src={d.href} title={`${d.label} (PDF)`} caption={false} />
-        </section>
-      ))
-    }
+    {projet.documents.length > 0 && <Documents documents={projet.documents} />}
 
-    <nav class="container pager" aria-label="Autres projets" slot="after">
-      <a class="pager__link link-quiet" href={precedent.url} rel="prev">
-        <span class="pager__sens"><span aria-hidden="true">← </span>Projet précédent</span>
-        <span class="pager__title">{precedent.titre}</span>
-      </a>
-      <a class="pager__link pager__link--next link-quiet" href={suivant.url} rel="next">
-        <span class="pager__sens">Projet suivant<span aria-hidden="true"> →</span></span>
-        <span class="pager__title">{suivant.titre}</span>
-      </a>
+    <nav class="container" aria-label="Autres projets" slot="after">
+      <div class="pager">
+        <a class="pager__link link-quiet" href={precedent.url} rel="prev">
+          <span class="pager__sens"><span aria-hidden="true">← </span>Projet précédent</span>
+          <span class="pager__title">{precedent.titre}</span>
+        </a>
+        <a class="pager__link pager__link--next link-quiet" href={suivant.url} rel="next">
+          <span class="pager__sens">Projet suivant<span aria-hidden="true"> →</span></span>
+          <span class="pager__title">{suivant.titre}</span>
+        </a>
+      </div>
     </nav>
   </Fiche>
 </Layout>
 
 <style lang="scss">
   @use "../../styles/breakpoints" as *;
-
-  .cover {
-    overflow: hidden;
-    border: var(--rule-width) solid var(--rule);
-    border-radius: var(--radius-lg);
-    background: var(--paper-sunken);
-
-    :global(img) {
-      width: 100%;
-      height: auto;
-    }
-
-    figcaption {
-      padding: var(--space-3) var(--space-4);
-      border-top: var(--rule-width) solid var(--rule);
-      background: var(--paper-raised);
-      font-size: var(--text-sm);
-      color: var(--ink-muted);
-    }
-  }
 
   .code-intro {
     color: var(--ink-muted);
@@ -210,36 +147,6 @@ const schema = [schemaProjet(projet, Astro.site)];
     h2 {
       font-size: var(--text-lg);
       letter-spacing: -0.025em;
-    }
-  }
-
-  .gallery {
-    display: grid;
-    gap: var(--space-6);
-
-    a {
-      display: block;
-      overflow: hidden;
-      border: var(--rule-width) solid var(--rule);
-      border-radius: var(--radius);
-    }
-
-    :global(img) {
-      width: 100%;
-      height: auto;
-      transition: transform var(--duration-slow) var(--ease-out);
-    }
-
-    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      a:hover :global(img) {
-        transform: scale(1.015);
-      }
-    }
-
-    figcaption {
-      margin-top: var(--space-2);
-      font-size: var(--text-sm);
-      color: var(--ink-muted);
     }
   }
 

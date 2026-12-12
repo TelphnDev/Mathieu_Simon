@@ -49,39 +49,64 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
 
   <PageHeader
     title="CV"
-    intro={cvGenere ? "Une page, à lire ici ou à télécharger. La version ATS reprend le même contenu sans mise en page, pour les logiciels de recrutement." : "À lire ci-dessous ou à télécharger en PDF."}
-  >
-    <div class="actions">
+    intro={cvGenere ? "Une page A4, construite à partir de ce site : à lire ici ou à télécharger." : "À lire ci-dessous ou à télécharger en PDF."}
+  />
+
+  <div class="container cv-page">
+    <aside class="cv-page__panneau" data-cv-masque-impression aria-label="Télécharger le CV">
       {
         pdf ? (
-          <>
-            <a class="button" href={pdf} download={cv.nomTelechargement} data-telecharger>
-              <svg class="button__icone" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
-              </svg>
-              Télécharger le CV (PDF)
-            </a>
+          <ul class="formats">
+            <li class="format">
+              <p class="format__titre">Mise en page</p>
+              <p class="format__texte">Pour lire, imprimer ou joindre à un e-mail.</p>
+              <a class="button" href={pdf} download={cv.nomTelechargement} data-telecharger>
+                <svg class="button__icone" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
+                </svg>
+                Télécharger le PDF
+              </a>
+            </li>
             {pdfAts ? (
-              <a class="button button--ghost" href={pdfAts} download={cv.nomTelechargement.replace(/\.pdf$/, "-ATS.pdf")}>
-                Version ATS (PDF)
-              </a>
+              <li class="format">
+                <p class="format__titre">Version ATS</p>
+                <p class="format__texte">Une colonne, sans décor : pour les formulaires de candidature en ligne qui lisent le texte du PDF.</p>
+                <a class="button button--ghost" href={pdfAts} download={cv.nomTelechargement.replace(/\.pdf$/, "-ATS.pdf")}>
+                  Télécharger la version ATS
+                </a>
+              </li>
             ) : (
-              <a class="button button--ghost" href={pdf} target="_blank" rel="noopener">
-                Ouvrir le PDF
-              </a>
+              <li class="format">
+                <a class="button button--ghost" href={pdf} target="_blank" rel="noopener">
+                  Ouvrir le PDF
+                </a>
+              </li>
             )}
-          </>
+          </ul>
         ) : (
           <button class="button" type="button" data-imprimer>
             Enregistrer en PDF (le fichier sera créé au build)
           </button>
         )
       }
+      {
+        cvGenere && (
+          <dl class="cv-page__infos">
+            <div>
+              <dt>Format</dt>
+              <dd>A4, une page, texte sélectionnable</dd>
+            </div>
+            <div>
+              <dt>Contenu</dt>
+              <dd>Repris des pages Stages, Projets et Compétences</dd>
+            </div>
+          </dl>
+        )
+      }
       {cvGenere && <a class="link-arrow" href={lienProjets}>{texteProjets}</a>}
-    </div>
-  </PageHeader>
+    </aside>
 
-  <section class="container viewer" aria-label="Aperçu du CV">
+  <section class="viewer" aria-label="Aperçu du CV">
     {
       cvGenere ? (
         <>
@@ -105,6 +130,7 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
       )
     }
   </section>
+  </div>
 </Layout>
 
 <script>
@@ -154,10 +180,75 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
 </script>
 
 <style lang="scss">
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
+  // Téléchargements à gauche (collants), feuille à droite
+  .cv-page {
+    display: grid;
+    gap: var(--space-6) var(--space-7);
+    padding-top: var(--space-7);
+
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .cv-page__panneau {
+    display: grid;
+    gap: var(--space-5);
+
+    @media (min-width: 64rem) {
+      position: sticky;
+      top: calc(var(--header-offset) + var(--space-5));
+    }
+  }
+
+  .formats {
+    display: grid;
     gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .format {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--rule-width) solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper-raised);
+
+    &:first-child {
+      border-top: var(--rule-bold) solid var(--ink);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .button {
+      margin-top: var(--space-2);
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  .format__titre {
+    font-weight: 700;
+    font-variation-settings: "wdth" var(--wdth-title);
+  }
+
+  .format__texte {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .cv-page__infos {
+    display: grid;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+
+    dt {
+      font-family: var(--font-code);
+      font-size: var(--text-xs);
+      color: var(--ink-muted);
+    }
   }
 
   .button__icone {
@@ -181,8 +272,7 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   }
 
   .viewer {
-    padding-top: var(--space-7);
-    max-width: calc(62rem + 2 * var(--gutter));
+    min-width: 0;
   }
 
   // Onglets au-dessus de la feuille (affichés seulement avec JavaScript)
@@ -190,7 +280,7 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
     display: none;
     gap: var(--space-1);
     width: fit-content;
-    margin: 0 auto var(--space-4);
+    margin: 0 0 var(--space-4);
     padding: var(--space-1);
     border: var(--rule-width) solid var(--rule);
     border-radius: var(--radius);
@@ -227,9 +317,9 @@ const texteProjets = cadresCv.length === 1 ? `Tous mes projets « ${cadres[cadre
   // Impression et PDF du build : la feuille seule, sans l'espace au-dessus
   // (48 px de trop suffisaient à faire déborder le CV sur une deuxième page)
   @media print {
-    .viewer {
+    .cv-page {
+      display: block;
       padding: 0;
-      max-width: none;
     }
   }
 

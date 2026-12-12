@@ -1,6 +1,9 @@
 ---
-/** Pied de page : moyens de contact (ancre #contact), plan du site et mentions. */
-import { personne, liens, navigation } from "../data/site";
+/**
+ * Pied de page : ce que je recherche, l'e-mail en grand (avec un bouton pour le
+ * copier), les autres moyens de contact, le plan du site et les mentions. Ancre #contact.
+ */
+import { personne, liens, navigation, cv } from "../data/site";
 import ExternalLink from "./ExternalLink.astro";
 import { lienTelephone } from "../utils";
 
@@ -8,24 +11,30 @@ const annee = new Date().getFullYear();
 const surContact = Astro.url.pathname.startsWith("/contact");
 // Le nom en haut à gauche mène à l'accueil : le plan du site le rappelle quand même
 const plan = [{ label: "Accueil", href: "/" }, ...navigation];
+const court = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 ---
 
 <footer class="footer" id="contact">
   <div class="container">
-    <div class="footer__contact">
+    <!-- Sur la page Contact, ces informations sont déjà dans la page : le pied de page ne les répète pas -->
+    {!surContact && <div class="footer__contact">
       <div class="footer__intro">
         <h2 class="footer__title">Me contacter</h2>
-        <p class="footer__lead">Par e-mail, par téléphone ou depuis la page contact.</p>
+        {cv.recherche.length > 0 && <p class="footer__recherche"><span class="repere" aria-hidden="true"></span>{cv.recherche[0]}</p>}
       </div>
+
+      {
+        personne.email && (
+          <div class="footer__email">
+            <a href={`mailto:${personne.email}`}>{personne.email.split("@")[0]}<wbr />@{personne.email.split("@")[1]}</a>
+            <button class="footer__copier" type="button" data-copier={personne.email} hidden>
+              <span data-copier-texte>Copier l’adresse</span>
+            </button>
+          </div>
+        )
+      }
+
       <dl class="footer__moyens">
-        {
-          personne.email && (
-            <div>
-              <dt>E-mail</dt>
-              <dd><a href={`mailto:${personne.email}`}>{personne.email}</a></dd>
-            </div>
-          )
-        }
         {
           personne.telephone && (
             <div>
@@ -38,13 +47,17 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
           liens.map((lien) => (
             <div>
               <dt>{lien.label}</dt>
-              <dd><ExternalLink href={lien.url} me>{lien.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</ExternalLink></dd>
+              <dd><ExternalLink href={lien.url} me>{court(lien.url)}</ExternalLink></dd>
             </div>
           ))
         }
+        <div>
+          <dt>Lieu</dt>
+          <dd>{personne.ville}, {personne.region}</dd>
+        </div>
       </dl>
-      {!surContact && <a class="button button--fleche footer__bouton" href="/contact/">Page contact</a>}
-    </div>
+      <a class="button button--inverse button--fleche footer__bouton" href="/contact/">Écrire un message</a>
+    </div>}
 
     <nav class="footer__plan" aria-label="Plan du site">
       <ul>
@@ -54,55 +67,137 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
 
     <div class="footer__meta">
       <p>© {annee} {personne.nomComplet}</p>
-      <p>{personne.ville}, {personne.region}</p>
+      <p>Site construit avec Astro, TypeScript et SCSS · <a href="/a_propos/portfolio/">comment</a></p>
     </div>
   </div>
 </footer>
 
+<script>
+  // Copier l'adresse e-mail (le bouton n'existe que si le presse-papiers est disponible)
+  document.querySelectorAll<HTMLButtonElement>("[data-copier]").forEach((bouton) => {
+    if (!navigator.clipboard) return;
+    bouton.hidden = false;
+    const texte = bouton.querySelector("[data-copier-texte]");
+    let minuteur = 0;
+    bouton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(bouton.dataset.copier ?? "");
+        if (texte) texte.textContent = "Adresse copiée";
+      } catch {
+        if (texte) texte.textContent = "Copie impossible";
+      }
+      clearTimeout(minuteur);
+      minuteur = window.setTimeout(() => texte && (texte.textContent = "Copier l’adresse"), 2500);
+    });
+  });
+</script>
+
 <style lang="scss">
   @use "../styles/breakpoints" as *;
 
+  // Couleurs propres au pied de page (variables --night-*, tokens.scss) : papier en creux ouvert
+  // par un filet d'encre en thème clair, bloc un cran au-dessus du fond en thème sombre
   .footer {
+    --ink: var(--night-ink);
+    --ink-muted: var(--night-muted);
+    --rule: var(--night-rule);
+    --rule-strong: var(--night-muted);
+
     margin-top: var(--section-gap);
-    border-top: var(--rule-width) solid var(--rule);
-    background: var(--paper-raised);
+    border-top: var(--rule-bold) solid var(--night-edge);
+    background: var(--night);
+    color: var(--night-ink);
   }
 
-  // Bloc contact : titre à gauche, moyens au centre, bouton à droite (une seule rangée en grand écran)
   .footer__contact {
     display: grid;
-    gap: var(--space-5) var(--space-7);
-    padding-block: var(--space-7);
+    grid-template-areas: "intro" "email" "moyens" "bouton";
+    gap: var(--space-6) var(--space-7);
+    padding-block: clamp(3rem, 2rem + 4vw, 6rem) var(--space-7);
 
     @media (min-width: $bp-lg) {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) auto;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        "intro email"
+        "intro moyens"
+        "intro bouton";
       align-items: start;
     }
   }
 
   .footer__intro {
+    grid-area: intro;
     display: grid;
-    gap: var(--space-2);
+    align-content: start;
+    gap: var(--space-4);
   }
 
   .footer__title {
     font-size: var(--text-xl);
-    letter-spacing: -0.03em;
+    font-weight: 800;
+    font-variation-settings: "wdth" var(--wdth-display);
+    letter-spacing: -0.035em;
+    line-height: 0.95;
   }
 
-  .footer__lead {
+  .footer__recherche {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    max-width: 34ch;
+    color: var(--night-muted);
+
+    .repere {
+      transform: translateY(-0.05em);
+    }
+  }
+
+  .footer__email {
+    grid-area: email;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding-bottom: var(--space-5);
+    border-bottom: var(--rule-width) solid var(--night-rule);
+
+    a {
+      font-size: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+      font-weight: 700;
+      font-variation-settings: "wdth" var(--wdth-title);
+      letter-spacing: -0.02em;
+      text-decoration-color: var(--accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.18em;
+
+      &:hover {
+        color: var(--accent);
+      }
+    }
+  }
+
+  .footer__copier {
+    min-height: 2.75rem;
+    padding: 0 var(--space-4);
+    border: var(--rule-width) solid var(--night-rule);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--night-ink);
+    font: inherit;
     font-size: var(--text-sm);
-    color: var(--ink-muted);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--night-ink);
+    }
   }
 
   .footer__moyens {
+    grid-area: moyens;
     display: grid;
-    gap: var(--space-3) var(--space-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-4) var(--space-5);
     font-size: var(--text-sm);
-
-    @media (min-width: $bp-sm) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 
     div {
       display: grid;
@@ -113,7 +208,7 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
     dt {
       font-family: var(--font-code);
       font-size: var(--text-xs);
-      color: var(--ink-muted);
+      color: var(--night-muted);
     }
 
     dd {
@@ -124,17 +219,28 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
     a {
       display: inline-block;
       padding-block: 0.35rem; // cible tactile plus haute que le texte
-      text-decoration-color: var(--rule-strong);
+      text-decoration-color: var(--night-rule);
+
+      &:hover {
+        color: var(--accent);
+      }
     }
   }
 
   .footer__bouton {
+    grid-area: bouton;
     justify-self: start;
   }
 
   .footer__plan {
     padding-block: var(--space-4);
-    border-top: var(--rule-width) solid var(--rule);
+    border-top: var(--rule-width) solid var(--night-rule);
+
+    // Sur la page Contact, le plan ouvre le pied de page : pas de filet au-dessus
+    &:first-child {
+      border-top: 0;
+      padding-top: var(--space-6);
+    }
 
     ul {
       display: flex;
@@ -150,10 +256,10 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
       min-height: 2.75rem;
       align-items: center;
       text-decoration: none;
-      color: var(--ink-muted);
+      color: var(--night-muted);
 
       &:hover {
-        color: var(--ink);
+        color: var(--night-ink);
         text-decoration: underline;
       }
     }
@@ -164,10 +270,14 @@ const plan = [{ label: "Accueil", href: "/" }, ...navigation];
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2) var(--space-5);
-    padding-block: var(--space-4);
-    border-top: var(--rule-width) solid var(--rule);
+    padding-block: var(--space-4) var(--space-5);
+    border-top: var(--rule-width) solid var(--night-rule);
     font-family: var(--font-code);
     font-size: var(--text-xs);
-    color: var(--ink-muted);
+    color: var(--night-muted);
+
+    a:hover {
+      color: var(--night-ink);
+    }
   }
 </style>

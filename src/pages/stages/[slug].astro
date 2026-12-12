@@ -1,14 +1,15 @@
 ---
 /**
  * Fiche d'un STAGE : une page par fichier de src/content/stages/.
- * Le texte vient du fichier du stage ; cette page ajoute l'en-tête, les dates
- * et les documents PDF (rapport, attestation).
+ * Le texte vient du fichier du stage ; cette page ajoute l'en-tête, les dates,
+ * les photos (galerie) et les documents PDF (rapport, comptes rendus, attestation).
  * Pour changer l'apparence de TOUTES les fiches stage : c'est ici.
  */
 import Layout from "../../layouts/Layout.astro";
 import Fiche from "../../components/Fiche.astro";
 import TechList from "../../components/TechList.astro";
-import PdfViewer from "../../components/PdfViewer.astro";
+import Documents from "../../components/Documents.astro";
+import Galerie from "../../components/Galerie.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import { stages, periode, duree, type Stage } from "../../data/stages";
 import { descriptionCourte } from "../../utils";
@@ -23,7 +24,8 @@ const titre = `Stage chez ${stage.entreprise}`;
 const autres = stages.filter((s) => s.id !== stage.id);
 
 const sommaire = [
-  ...stage.documents.map((d, n) => ({ slug: `document-${n + 1}`, text: d.label })),
+  ...(stage.images.length ? [{ slug: "photos", text: "Photos" }] : []),
+  ...(stage.documents.length > 1 ? [{ slug: "documents", text: "Documents" }] : stage.documents.map((d) => ({ slug: "document-1", text: d.label }))),
 ];
 
 // Description : les points du stage qui tiennent en 160 caractères, sinon le résumé
@@ -64,11 +66,11 @@ const description = n && avecPoints(n).length <= 160 ? avecPoints(n) : descripti
               Site de l’entreprise
             </ExternalLink>
           )}
-          {stage.documents.map((d, n) => (
-            <a class="button button--ghost" href={`#document-${n + 1}`}>
-              {d.label} (PDF)
+          {stage.documents.length > 0 && (
+            <a class="button button--ghost" href={stage.documents.length > 1 ? "#documents" : "#document-1"}>
+              {stage.documents.length > 1 ? `Documents (${stage.documents.length})` : `${stage.documents[0].label} (PDF)`}
             </a>
-          ))}
+          )}
         </Fragment>
       )
     }
@@ -86,33 +88,20 @@ const description = n && avecPoints(n).length <= 160 ? avecPoints(n) : descripti
 
     <stage.Contenu slot="texte" />
 
-    {
-      stage.documents.map((d, n) => (
-        <section class="extra" aria-labelledby={`document-${n + 1}`}>
-          <h2 id={`document-${n + 1}`}>{d.label}</h2>
-          <PdfViewer src={d.href} title={`${d.label} (PDF)`} caption={false} />
-        </section>
-      ))
-    }
+    {stage.images.length > 0 && <Galerie images={stage.images} />}
 
-    <nav class="container pager" aria-label="Autres stages" slot="after">
-      <a class="link-arrow" href="/stage/">Tous les stages</a>
-      {autres.map((s) => <a class="link-arrow" href={s.url}>Stage chez {s.entreprise}</a>)}
+    {stage.documents.length > 0 && <Documents documents={stage.documents} />}
+
+    <nav class="container" aria-label="Autres stages" slot="after">
+      <div class="pager">
+        <a class="link-arrow" href="/stage/">Tous les stages</a>
+        {autres.map((s) => <a class="link-arrow" href={s.url}>Stage chez {s.entreprise}</a>)}
+      </div>
     </nav>
   </Fiche>
 </Layout>
 
 <style lang="scss">
-  .extra {
-    display: grid;
-    gap: var(--space-4);
-
-    h2 {
-      font-size: var(--text-lg);
-      letter-spacing: -0.025em;
-    }
-  }
-
   .pager {
     display: flex;
     flex-wrap: wrap;

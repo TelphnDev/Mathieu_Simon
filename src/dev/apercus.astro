@@ -77,6 +77,6 @@ const code = projetCode?.code ? await chargerCode(projetCode.id, projetCode.code
   </div>
 )}
 
-{nom === "PdfViewer" && <PdfViewer src="/cas_momi.pdf" title="Exemple : sujet du cas MOMI (PDF)" />}
+{nom === "PdfViewer" && <PdfViewer src="/documents/cas-momi/sujet.pdf" title="Exemple : sujet du cas MOMI (PDF)" />}
 
 {!apercus.includes(nom) && (partout[nom] ? <p class="muted">{partout[nom]}</p> : <p class="manque">Pas d’aperçu : ajoutez-en un dans src/dev/apercus.astro.</p>)}

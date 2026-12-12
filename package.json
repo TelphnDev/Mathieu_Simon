@@ -9,6 +9,7 @@
     "dev": "astro dev --host",
     "build": "astro build",
     "preview": "astro preview --host",
+    "prod": "astro build && node scripts/serve-dist.mjs",
     "check": "astro check",
     "verify": "node scripts/verify-dist.mjs",
     "test": "node tests/e2e.mjs",

@@ -1,23 +1,33 @@
 ---
 /**
- * Section éditoriale : intitulé dans la colonne de gauche,
- * contenu (slot) dans les colonnes de droite. Filet fin au-dessus.
+ * Section de page : filet d'encre, titre (h2) précédé du repère, lien d'action facultatif
+ * à droite, puis le contenu (slot) sur toute la largeur du conteneur.
+ *   <Section title="Projets choisis" id="projets" lien={{ href: "/projets/", texte: "Tous les projets" }}>…</Section>
+ * `nue` retire le conteneur : pour une section posée dans une grille (Contact, À propos).
  */
 interface Props {
-  /** Intitulé affiché dans la colonne de gauche (h2) */
+  /** Titre de la section (h2) */
   title: string;
   /** id de la section (ancre) ; le titre reçoit `${id}-titre` */
   id?: string;
+  /** Phrase sous le titre (facultatif) */
+  intro?: string;
+  /** Lien d'action aligné à droite du titre (facultatif) */
+  lien?: { href: string; texte: string };
+  /** true = sans .container (section déjà placée dans une grille) */
+  nue?: boolean;
 }
-const { title, id } = Astro.props;
+const { title, id, intro, lien, nue = false } = Astro.props;
 const titleId = id ? `${id}-titre` : undefined;
 ---
 
-<section class="section container" id={id} aria-labelledby={titleId}>
-  <div class="grid section__inner">
+<section class:list={["section", { container: !nue, "section--nue": nue }]} id={id} aria-labelledby={titleId}>
+  <div class="section__head">
     <h2 class="section__title" id={titleId}>{title}</h2>
-    <div class="section__body">
-      <slot />
-    </div>
+    {lien && <a class="link-arrow section__lien" href={lien.href}>{lien.texte}</a>}
+    {intro && <p class="section__intro">{intro}</p>}
+  </div>
+  <div class="section__body">
+    <slot />
   </div>
 </section>
