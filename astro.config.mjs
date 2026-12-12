@@ -188,19 +188,20 @@ export default defineConfig({
   // appelle <Code> lui-même). Évite aussi l'avertissement d'Astro sur Shiki et la CSP.
   markdown: { syntaxHighlight: false },
 
-  // Polices auto-hébergées (téléchargées au build, servies depuis /_astro : aucune requête vers
-  // Google chez le visiteur)
+  // Polices auto-hébergées (servies depuis /_astro : aucune requête vers Google chez le visiteur)
   fonts: [
     {
-      // Texte et titres. Le fournisseur Google est le seul à donner l'axe de largeur (wdth) :
-      // 100 % pour le texte, jusqu'à 125 % pour les grands titres.
-      provider: fontProviders.google(),
-      options: { experimental: { variableAxis: { wdth: [["100", "125"]] } } },
+      // Texte et titres. Police variable à deux axes : graisse (wght 100 à 900) et largeur
+      // (wdth : 100 % pour le texte, jusqu'à 125 % pour les grands titres).
+      // Fichier rangé dans le dépôt (src/assets/fonts, @fontsource-variable/archivo 5.3.1, licence
+      // OFL à côté) : le build ne télécharge rien. Avec le fournisseur Google, le téléchargement
+      // échouait par moments sur les machines de GitHub Actions et cassait le déploiement.
+      provider: fontProviders.local(),
+      options: {
+        variants: [{ src: ["./src/assets/fonts/archivo-variable-latin.woff2"], weight: "100 900", style: "normal" }],
+      },
       name: "Archivo",
       cssVariable: "--font-sans",
-      weights: ["400 800"],
-      styles: ["normal"],
-      subsets: ["latin"],
       fallbacks: ["system-ui", "sans-serif"],
     },
     {
