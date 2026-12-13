@@ -95,8 +95,8 @@ export const navigation: LienNavigation[] = [
 ];
 
 /**
- * CV : fichier PDF placé dans public/.
- * Pour le changer, remplacez public/cv.pdf par votre propre CV (même nom).
+ * CV. Par défaut, il est généré depuis les données du site (src/data/cv.ts, choix "genere"
+ * dans src/data/cv.json). `fichier` ne sert qu'en mode "pdf" : un PDF déposé dans public/cv.pdf.
  */
 export const cv = {
   fichier: "/cv.pdf",
@@ -105,7 +105,7 @@ export const cv = {
   /** Titre sous le nom, dans le CV généré (et intitulé dans les données structurées) */
   titre: "Étudiant en BTS SIO option SLAM",
   /** Ce que je cherche, affiché en tête du CV généré (liste vide = rien) */
-  recherche: ["Alternance pour une licence professionnelle, après le BTS"],
+  recherche: ["Alternance pour une licence professionnelle, à partir de septembre 2027"],
 };
 
 /**

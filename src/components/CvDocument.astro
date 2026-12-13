@@ -284,6 +284,9 @@ const recherche = donnees.recherche ?? [];
     line-height: 1.45;
     // Pas de ligatures ni de variantes : « fi », « fl » restent deux lettres dans le texte extrait
     font-variant-ligatures: none;
+    // Pas de crénage non plus : la paire « P » + espace d’Archivo resserrait l’espace au point que
+    // le texte extrait du PDF devenait « PHPet MySQL », « TPsont » (lu tel quel par un ATS)
+    font-kerning: none;
     font-feature-settings: normal;
     font-variation-settings: normal;
 

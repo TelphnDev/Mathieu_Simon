@@ -15,14 +15,18 @@ interface Props {
   label?: string;
   /** "chips" = pastilles, "inline" = texte « PHP / MySQL » */
   variant?: "chips" | "inline";
+  /** Pastilles affichées au plus (les autres sont résumées par « +n ») : listes de projets */
+  max?: number;
 }
-const { items, label = "Technologies", variant = "chips" } = Astro.props;
+const { items, label = "Technologies", variant = "chips", max = Infinity } = Astro.props;
+const visibles = items.slice(0, max);
+const reste = items.slice(max);
 ---
 
 {
   variant === "chips" ? (
     <ul class="chip-list" aria-label={label}>
-      {items.map((item) => (
+      {visibles.map((item) => (
         cleGlossaire(item) ? (
           <li>
             <Terme pastille mot={cleGlossaire(item)}>{item}</Terme>
@@ -31,6 +35,12 @@ const { items, label = "Technologies", variant = "chips" } = Astro.props;
           <li class="chip">{item}</li>
         )
       ))}
+      {reste.length > 0 && (
+        <li class="chip chip--reste" title={reste.join(", ")}>
+          <span aria-hidden="true">+{reste.length}</span>
+          <span class="visually-hidden">{reste.join(", ")}</span>
+        </li>
+      )}
     </ul>
   ) : (
     <ul class="inline-list" aria-label={label}>

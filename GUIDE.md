@@ -214,6 +214,8 @@ export const infos: ProjetInfos = {
   brouillon: true,                 // facultatif : visible avec npm run dev seulement
   images: [{ src: capture, alt: "Ce que montre la capture" }], // facultatif
   documents: [{ label: "Sujet", href: "/documents/mon-projet/sujet.pdf" }], // facultatif
+  referentiel: ["B2.1", "B2.3"],   // facultatif : compétences du BTS SIO travaillées (src/data/referentiel.ts)
+  titreSeo: "Mon projet, application web PHP", // facultatif : titre de l'onglet et de Google si `titre` est trop court
 };
 ---
 
@@ -238,6 +240,14 @@ sans espace ni accent) et remplissez-la.
   `public/documents/<nom de la fiche>/` et ajoutez une ligne dans `documents`. Un seul document
   s'affiche directement dans le lecteur ; à partir de deux, une liste dépliable (un ouvert à la fois,
   nombre de pages et poids lus au build). Même chose pour les stages.
+  Un document secondaire (compte rendu hebdomadaire, par exemple) prend `annexe: true` : il passe
+  dans une section « Annexes » repliée, sous le document principal.
+- **Référentiel BTS SIO** : `referentiel` liste les codes des compétences travaillées (`B1.1` à
+  `B1.6`, `B2.1` à `B2.3`, `B3.1` à `B3.5`, intitulés dans `src/data/referentiel.ts`). Ils
+  s'affichent dans la fiche technique et alimentent le tableau « Référentiel du BTS SIO » de la
+  page Compétences. Un code inconnu arrête le build. Même champ pour les stages.
+- **Technologies dans la liste** : la page Projets en montre 5 par projet ; les autres sont
+  regroupées dans une pastille « +n » (prop `max` de `TechList`).
   Tant qu'un document n'est pas relu, mettez `brouillon: true` : il n'apparaît qu'avec
   `npm run dev` et son fichier est retiré du site publié (intégration `documents-relus`).
   Un .odt ou .docx se convertit en PDF avec LibreOffice :

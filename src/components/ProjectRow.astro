@@ -8,7 +8,7 @@
  */
 import TechList from "./TechList.astro";
 import ExternalLink from "./ExternalLink.astro";
-import { dateProjet, dateIso, badgesProjet, type Projet } from "../data/projets";
+import { dateProjet, dateIso, badgesProjet, cadres, type Projet } from "../data/projets";
 
 interface Props {
   /** Un projet de la liste `projets` (src/data/projets.ts) */
@@ -23,6 +23,9 @@ const titleId = `${projet.id}-titre`;
 const hebergeur = projet.depot?.includes("gitlab") ? "GitLab" : "GitHub";
 // « 8 avr. – 1er mai 2026 » : dans la colonne étroite, la date ne se coupe qu'après le tiret
 const [debut, fin] = dateProjet(projet, true).split(" – ");
+// Texte cherché par la recherche de la page Projets. Pas le textContent de la ligne : il contient
+// aussi les définitions des infobulles (« web » trouvait des projets qui n'en parlent pas).
+const recherche = [projet.titre, projet.resume, projet.categorie, cadres[projet.cadre].long, projet.type === "exercices" ? "exercices" : "", projet.enCours ? "en cours" : "", ...projet.technologies, dateProjet(projet)].join(" ");
 ---
 
 <article
@@ -32,6 +35,7 @@ const [debut, fin] = dateProjet(projet, true).split(" – ");
   data-cadre={projet.cadre}
   data-type={projet.type}
   data-en-cours={projet.enCours || undefined}
+  data-recherche={recherche}
 >
   <p class="project__meta">
     <time datetime={dateIso(projet.date, projet.precision)}>
@@ -50,7 +54,7 @@ const [debut, fin] = dateProjet(projet, true).split(" – ");
       <a class="link-quiet project__link" href={projet.url}>{projet.titre}</a>
     </Titre>
     <p class="project__summary">{projet.resume}</p>
-    <TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} />
+    <TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} max={5} />
   </div>
   <div class="project__pied">
     <p class="project__badges">

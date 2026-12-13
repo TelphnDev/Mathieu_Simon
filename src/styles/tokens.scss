@@ -15,6 +15,7 @@
   --ink-muted: #a0a5ab; //    7,6:1 sur --paper
   --rule: #262a2e;
   --rule-strong: #3b4046;
+  --field-edge: #6b7178; //  contour des champs (3,8:1 sur --paper, WCAG 1.4.11)
   --accent: #ff8a57; //       8:1 sur --paper
   --accent-ink: #111315;
   --accent-soft: #33190d;
@@ -39,6 +40,7 @@
   --ink-muted: #5a5f66; //    texte secondaire (5,9:1 sur --paper)
   --rule: #dddad2; //         filets de séparation
   --rule-strong: #bdb9ae;
+  --field-edge: #8a867d; //   contour des champs de formulaire (3,3:1 sur --paper, WCAG 1.4.11)
   --accent: #b23d0c; //       signal minium (5,4:1 sur --paper, texte blanc 5,9:1 dessus)
   --accent-ink: #ffffff; //   texte posé sur l'accent
   --accent-soft: #fbe8de; //  fond teinté (état actif, « je recherche »)
@@ -69,7 +71,7 @@
   --leading-tight: 1;
   --leading-snug: 1.3;
   --leading-body: 1.6;
-  --measure: 66ch; // longueur de ligne maximale du texte courant
+  --measure: 56ch; // longueur de ligne du texte courant : 56 « 0 » d’Archivo ≈ 70 à 75 signes
 
   // Espacements (échelle de 4px)
   --space-1: 0.25rem;

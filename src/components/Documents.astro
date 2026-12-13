@@ -4,6 +4,7 @@
  *   <Documents documents={stage.documents} />
  *
  * - Un seul document : titre puis lecteur, comme avant.
+ * - annexe: true : le document passe dans une section « Annexes » repliée, après les autres.
  * - Plusieurs : une liste dépliable (<details>, sans JavaScript), un seul ouvert à la fois.
  *   Le lecteur d'un document fermé ne charge rien : pdf.js attend qu'il soit visible.
  * - Pour chaque fichier, le nombre de pages et le poids sont lus au build.
@@ -37,13 +38,20 @@ function infos(href: string) {
 }
 
 const liste = documents.map((d, n) => ({ ...d, id: `document-${n + 1}`, infos: infos(d.href) }));
-const seul = liste.length === 1 ? liste[0] : undefined;
-// Nom du groupe : un seul <details> ouvert à la fois dans cette liste
-const groupe = `documents-${liste[0]?.href.replace(/[^a-z0-9]+/gi, "-")}`;
+// Les annexes (annexe: true, ex. comptes rendus hebdomadaires) passent après les documents
+// principaux, dans une liste repliée : le rapport reste la première chose qu'on lit.
+const principaux = liste.filter((d) => !d.annexe);
+const annexes = liste.filter((d) => d.annexe);
+const seul = principaux.length === 1 ? principaux[0] : undefined;
+// Listes dépliables : les documents principaux (s'il y en a plusieurs), puis les annexes
+const listes = [
+  ...(principaux.length > 1 ? [{ id: "documents", titre, docs: principaux, premierOuvert: true }] : []),
+  ...(annexes.length > 0 ? [{ id: "annexes", titre: "Annexes", docs: annexes, premierOuvert: false }] : []),
+];
 ---
 
 {
-  seul ? (
+  seul && (
     <section class="docs" aria-labelledby={seul.id}>
       <div class="docs__entete">
         <h2 id={seul.id}>{seul.label}</h2>
@@ -52,15 +60,18 @@ const groupe = `documents-${liste[0]?.href.replace(/[^a-z0-9]+/gi, "-")}`;
       {seul.description && <p class="docs__description">{seul.description}</p>}
       <PdfViewer src={seul.href} title={seul.label} caption={false} />
     </section>
-  ) : (
-    <section class="docs" aria-labelledby="documents">
+  )
+}
+{
+  listes.map((l) => (
+    <section class="docs" aria-labelledby={l.id}>
       <div class="docs__entete">
-        <h2 id="documents">{titre}</h2>
-        <p class="docs__infos">{liste.length} documents PDF</p>
+        <h2 id={l.id}>{l.titre}</h2>
+        <p class="docs__infos">{l.docs.length} document{l.docs.length > 1 ? "s" : ""} PDF</p>
       </div>
       <div class="docs__liste">
-        {liste.map((d, n) => (
-          <details class="doc" name={groupe} id={d.id} open={n === 0}>
+        {l.docs.map((d, n) => (
+          <details class="doc" name={`docs-${l.id}`} id={d.id} open={l.premierOuvert && n === 0}>
             <summary class="doc__tete">
               <h3 class="doc__titre">{d.label}</h3>
               {d.brouillon && <span class="doc__brouillon">Brouillon, non publié</span>}
@@ -77,7 +88,7 @@ const groupe = `documents-${liste[0]?.href.replace(/[^a-z0-9]+/gi, "-")}`;
         ))}
       </div>
     </section>
-  )
+  ))
 }
 
 <script>

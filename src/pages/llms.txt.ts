@@ -50,7 +50,7 @@ export const GET: APIRoute = ({ site }) => {
     ...(personne.email ? [`- E-mail : ${personne.email}`] : []),
     ...(personne.telephone ? [`- Téléphone : ${personne.telephone}${personne.noteTelephone ? ` (${personne.noteTelephone})` : ""}`] : []),
     ...liens.map((l) => `- ${l.label} : ${l.url}`),
-    `- [Page contact](${url("/contact/")}) : le formulaire prépare un e-mail dans la messagerie du visiteur (outil WebMCP « preparer_email »).`,
+    `- [Page contact](${url("/contact/")}) : le formulaire prépare un e-mail dans la messagerie du visiteur.`,
     "",
   ];
   return new Response(lignes.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });

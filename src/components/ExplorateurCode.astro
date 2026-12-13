@@ -465,7 +465,6 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
       background: var(--accent-soft);
       color: var(--ink);
       font-weight: 600;
-      box-shadow: inset 2px 0 0 var(--accent);
     }
 
     &:focus-visible {
@@ -526,7 +525,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
   }
 
   .code__chemin {
-    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-family: var(--font-code);
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
 
@@ -683,7 +682,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
   // Code
   .code__source {
     position: relative; // repère de offsetTop pour aller à une note
-    max-height: 32rem;
+    max-height: min(36rem, 75svh); // téléphone : la page reste atteignable autour du code
     overflow: auto;
     // Les notes se règlent sur la largeur visible (cqi), pas sur celle des longues lignes de code
     container-type: inline-size;
@@ -733,7 +732,6 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
       padding-right: var(--space-2);
       text-align: right;
       color: var(--ink-muted);
-      opacity: 0.7;
       user-select: none;
     }
 
@@ -743,17 +741,17 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     }
 
     // Couleurs du code : thème clair ou sombre du site
-    :global(.shiki span) {
+    :global(.astro-code span) {
       color: var(--shiki-light);
     }
   }
 
-  :global(html[data-theme="dark"]) .code__source :global(.shiki span) {
+  :global(html[data-theme="dark"]) .code__source :global(.astro-code span) {
     color: var(--shiki-dark);
   }
 
   @media (prefers-color-scheme: dark) {
-    :global(html:not([data-theme="light"])) .code__source :global(.shiki span) {
+    :global(html:not([data-theme="light"])) .code__source :global(.astro-code span) {
       color: var(--shiki-dark);
     }
   }
@@ -769,8 +767,7 @@ const avecNotes = (f: FichierCode): ShikiTransformer => ({
     width: min(62ch, calc(100cqi - var(--retrait) - var(--space-4)));
     margin: var(--space-1) 0 var(--space-3) var(--retrait);
     padding: var(--space-2) var(--space-3);
-    border: var(--rule-width) solid var(--rule);
-    border-left: 2px solid var(--accent);
+    border: var(--rule-width) solid color-mix(in srgb, var(--accent) 35%, var(--rule));
     border-radius: var(--radius-sm);
     background: var(--paper-raised);
     font-family: var(--font-body);

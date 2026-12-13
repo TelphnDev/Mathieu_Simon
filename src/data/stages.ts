@@ -9,6 +9,7 @@
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { ImageMetadata } from "astro";
 import { documentsVisibles, type DocumentPdf } from "../utils";
+import { verifierReferentiel, type CodeReferentiel } from "./referentiel";
 
 /** Ce qu'on écrit dans `export const infos` d'un fichier stage. */
 export interface StageInfos {
@@ -35,6 +36,8 @@ export interface StageInfos {
    * Le premier est ouvert au départ. `brouillon: true` = pas encore relu, non publié.
    */
   documents?: DocumentPdf[];
+  /** Compétences du référentiel du BTS SIO travaillées (stages de BTS seulement, ex. ["B1.3"]) */
+  referentiel?: CodeReferentiel[];
   /** Photos ou captures, affichées en galerie (fichiers dans src/assets/stages/) */
   images?: { src: ImageMetadata; alt: string }[];
   /**
@@ -89,6 +92,7 @@ const tous: Stage[] = Object.entries(fichiers).map(([chemin, module]) => {
     images: [],
     ...i,
     documents: documentsVisibles(i.documents),
+    referentiel: verifierReferentiel(i.referentiel, chemin),
     debut,
     fin,
     id,

@@ -1,0 +1,63 @@
+---
+/**
+ * Ligne « Référentiel BTS SIO » de la fiche technique d'un projet ou d'un stage :
+ * chaque compétence mène à son tableau sur la page Compétences.
+ *   <ReferentielFiche codes={projet.referentiel} slot="facts" />
+ */
+import { intituleCompetence, type CodeReferentiel } from "../data/referentiel";
+import { ancreReferentiel } from "../utils";
+
+interface Props {
+  codes: CodeReferentiel[];
+}
+const { codes } = Astro.props;
+---
+
+{
+  codes.length > 0 && (
+    <div class="fiche__fact--wide">
+      <dt>Référentiel BTS SIO</dt>
+      <dd>
+        <ul class="referentiel-liste">
+          {codes.map((c) => (
+            <li>
+              <a href={`/competences/#${ancreReferentiel(c)}`}>
+                <span class="referentiel-liste__code">{c}</span> {intituleCompetence(c)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  )
+}
+
+<style lang="scss">
+  .referentiel-liste {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 400;
+
+    a {
+      display: inline-block;
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--rule-strong);
+      text-underline-offset: 0.2em;
+
+      &:hover {
+        text-decoration-color: var(--accent);
+      }
+    }
+  }
+
+  .referentiel-liste__code {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--accent);
+  }
+</style>
