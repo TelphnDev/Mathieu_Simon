@@ -90,7 +90,6 @@ const schema = [
       </Section>
     ))
   }
-</Layout>
 
 <script>
   // Filtres : un filtre d'adresse (?cadre=perso, ?type=exercices, ?etat=en-cours), et une recherche
@@ -111,7 +110,7 @@ const schema = [
   const normal = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const cartes = [...document.querySelectorAll<HTMLElement>("article.project")].map((carte) => ({
     carte,
-    texte: normal(carte.textContent ?? ""),
+    texte: normal(carte.dataset.recherche ?? carte.textContent ?? ""),
     garde: !actif || (cadre ? carte.dataset.cadre === cadre : type ? carte.dataset.type === type : carte.hasAttribute("data-en-cours")),
   }));
 
@@ -163,6 +162,7 @@ const schema = [
   });
   appliquer();
 </script>
+</Layout>
 
 <style lang="scss">
   @use "../../styles/breakpoints" as *;
@@ -203,7 +203,7 @@ const schema = [
       width: 100%;
       min-height: 3.25rem;
       padding: 0 var(--space-4) 0 calc(var(--space-4) * 2 + 1.1rem);
-      border: var(--rule-width) solid var(--rule-strong);
+      border: var(--rule-width) solid var(--field-edge);
       border-radius: var(--radius);
       background: var(--paper-raised);
       color: var(--ink);

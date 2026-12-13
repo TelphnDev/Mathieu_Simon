@@ -20,7 +20,7 @@ export interface EtapeParcours {
 
 export const parcours: EtapeParcours[] = [
   {
-    periode: "Après 2027",
+    periode: "Septembre 2027",
     titre: "Licence professionnelle en alternance",
     description: "La suite que je vise après le BTS : une année de licence professionnelle, en alternance dans une entreprise.",
     objectif: true,
@@ -50,9 +50,23 @@ export const parcours: EtapeParcours[] = [
     lien: { label: "Voir le projet", href: "/projets/exo-cours-detaille/" },
   },
   {
+    periode: "Mai 2025",
+    titre: "Stage chez GMA Solutions",
+    lieu: "Cernay",
+    description: "Cinq semaines de période en entreprise du bac pro : un script PowerShell qui repère les postes compatibles avec Windows 11, montage et réparation d’ordinateurs.",
+    lien: { label: "Lire la fiche du stage", href: "/stages/gmasolution/" },
+  },
+  {
+    periode: "Mai 2024",
+    titre: "Stage chez Origin Info System",
+    lieu: "Thann",
+    description: "Cinq semaines de période en entreprise du bac pro : un jeu web en 3D et le diagnostic d’un ordinateur en panne.",
+    lien: { label: "Lire la fiche du stage", href: "/stages/origininfosys/" },
+  },
+  {
     periode: "2023 – 2025",
     titre: "Bac professionnel Systèmes Numériques (SN)",
-    lieu: "Lycée Charles Pointet",
+    lieu: "Lycée Charles Pointet, Thann",
     description:
       "Option Réseaux informatiques et systèmes communicants (RISC) : formation technique sur les systèmes, les équipements numériques et les réseaux.",
     lien: { label: "Voir le lycée", href: "https://lycee-charlespointet-thann.fr/" },

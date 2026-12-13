@@ -9,7 +9,8 @@ import { ajouterIds } from "../utils";
  * Utilisé par src/pages/projets/[slug].astro et src/pages/stages/[slug].astro.
  * Slots : texte (le texte de la fiche : ses <h2> forment le sommaire),
  *         actions (boutons sous l'intro), media (visuel pleine largeur),
- *         défaut (sections ajoutées après le texte), after (bas de page).
+ *         défaut (sections ajoutées après le texte), large (section pleine largeur
+ *         sous le texte : explorateur de code), after (bas de page).
  */
 interface Props {
   /** Fil d'Ariane visible : [{ name: "Projets", path: "/projets/" }] (la page courante est ajoutée) */
@@ -118,6 +119,15 @@ const sommaire = [...texte.titres, ...(Astro.props.sommaire ?? [])];
       <slot />
     </div>
   </div>
+
+  {
+    // Pleine largeur, sous le texte et la fiche technique : l'explorateur de code a besoin de place
+    Astro.slots.has("large") && (
+      <div class="container fiche__large">
+        <slot name="large" />
+      </div>
+    )
+  }
 
   <slot name="after" />
 </article>
@@ -351,6 +361,10 @@ const sommaire = [...texte.titres, ...(Astro.props.sommaire ?? [])];
       grid-column: 1;
       grid-row: 1;
     }
+  }
+
+  .fiche__large {
+    margin-top: var(--section-gap);
   }
 
   .fiche__aside {

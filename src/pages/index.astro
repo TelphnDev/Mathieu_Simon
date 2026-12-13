@@ -40,6 +40,13 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
         <span>{personne.prenom}</span>
         <span>{personne.nom.toUpperCase()}</span>
       </h1>
+      {
+        // Téléphone et tablette : la recherche passe sous le nom (la fiche « En ce moment »
+        // arrive sous la ligne de flottaison). Sur grand écran, elle reste dans la fiche.
+        cv.recherche.length > 0 && (
+          <p class="hero__recherche"><span class="hero__recherche-label">Je recherche</span> {cv.recherche[0]}</p>
+        )
+      }
       <p class="hero__accroche">{presentation.accroche}</p>
       <div class="hero__actions">
         <a class="button button--fleche" href="/projets/">Voir mes projets</a>
@@ -229,7 +236,7 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
   .hero {
     display: grid;
     gap: var(--space-7) var(--column-gap);
-    padding-top: clamp(2.5rem, 1rem + 5vw, 6rem);
+    padding-top: clamp(1.5rem, 0.5rem + 5vw, 6rem);
 
     @media (min-width: $bp-lg) {
       grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
@@ -279,6 +286,31 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
       opacity: 0;
       transform: translateY(0.25em);
     }
+  }
+
+  .hero__recherche {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    font-weight: 600;
+    line-height: 1.4;
+
+    @media (min-width: $bp-lg) {
+      display: none;
+    }
+  }
+
+  .hero__recherche-label {
+    font-family: var(--font-code);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.85;
+    color: var(--accent);
   }
 
   .hero__accroche {
@@ -365,6 +397,11 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
   // Ce que je cherche : la ligne la plus importante pour un recruteur
   .fiche-id__lignes .fiche-id__recherche {
     background: var(--accent-soft);
+
+    // Déjà affichée sous le nom sur téléphone et tablette
+    @media (max-width: calc(#{$bp-lg} - 0.01rem)) {
+      display: none !important;
+    }
 
     dt {
       color: var(--accent);
@@ -583,7 +620,9 @@ const pdfCv = cvGenere ? (import.meta.env.DEV ? null : fichierCvGenere) : cv.fic
       background: var(--ink);
     }
 
+    // Rond pour le stage : la forme distingue aussi les deux, pas seulement la couleur
     &--stage {
+      border-radius: 50%;
       background: var(--accent);
     }
   }

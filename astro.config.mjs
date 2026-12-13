@@ -118,6 +118,29 @@ const documentsRelus = {
   },
 };
 
+/**
+ * Pages de redirection (voir `redirects` plus bas) : Astro les écrit en anglais, sans langue, avec
+ * `content="0;url=…"`, refusé par le validateur du W3C (il faut une espace après le point-virgule).
+ * Réécrites ici à la fin du build : même redirection, HTML valide et en français.
+ * @type {import("astro").AstroIntegration}
+ */
+const redirectionsValides = {
+  name: "redirections-valides",
+  hooks: {
+    "astro:build:done": async ({ dir }) => {
+      for (const [depuis, vers] of Object.entries(redirects)) {
+        const fichier = new URL(`.${depuis}/index.html`, dir);
+        const html = await readFile(fichier, "utf8").catch(() => null);
+        if (!html?.includes('http-equiv="refresh"')) continue;
+        await writeFile(
+          fichier,
+          `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Page déplacée : ${vers}</title><meta http-equiv="refresh" content="0; url=${vers}"><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}${vers}"><body><p>Cette page a déménagé : <a href="${vers}">${SITE}${vers}</a></p></body></html>\n`,
+        );
+      }
+    },
+  },
+};
+
 /** `astro dev` (et non build / preview) */
 const enDev = process.argv.includes("dev");
 
@@ -238,6 +261,7 @@ export default defineConfig({
     devPages,
     cvPdf,
     documentsRelus,
+    redirectionsValides,
     sitemap({
       // Page 404 et redirections exclues du sitemap
       filter: (page) => {

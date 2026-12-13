@@ -413,6 +413,12 @@ a {
   white-space: nowrap;
 }
 
+// « +3 » : technologies au-delà de la limite d'une liste (noms lus par les lecteurs d'écran)
+.chip--reste {
+  border-style: dashed;
+  background: transparent;
+}
+
 // Section : filet d'encre épais, titre élargi précédé du repère carré, lien d'action à droite,
 // puis le contenu sur toute la largeur (chaque page compose son contenu)
 .section {

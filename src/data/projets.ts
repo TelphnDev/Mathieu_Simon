@@ -12,6 +12,7 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { statsDepots, calculerScore, lireLienGithub, cleStats, type StatsDepot, type DetailScore } from "./score";
 import type { CodeInfos } from "./code";
 import { idPersonne, documentsVisibles, type DocumentPdf } from "../utils";
+import { verifierReferentiel, type CodeReferentiel } from "./referentiel";
 
 /** Catégories, dans l'ordre d'affichage de la page Projets. */
 export const categories = [
@@ -37,6 +38,11 @@ export type Cadre = keyof typeof cadres;
 export interface ProjetInfos {
   /** Nom du projet : titre de la fiche et de la carte. */
   titre: string;
+  /**
+   * Titre pour les moteurs de recherche (balise <title>, 44 caractères au plus), quand le nom seul
+   * ne dit pas ce qu'est le projet : « Transcité, application web PHP et MySQL ». Facultatif.
+   */
+  titreSeo?: string;
   /** Une phrase qui dit ce que c'est (220 caractères maximum). */
   resume: string;
   /** Outils et langages, affichés en pastilles ; servent aussi à relier le projet aux compétences. */
@@ -87,6 +93,8 @@ export interface ProjetInfos {
   images?: { src: ImageMetadata; alt: string }[];
   /** PDF placés dans public/documents/<id>/, affichés avec le lecteur du site (voir DocumentPdf, utils.ts). */
   documents?: DocumentPdf[];
+  /** Compétences du référentiel du BTS SIO travaillées (codes de src/data/referentiel.ts, ex. ["B2.1", "B2.3"]) */
+  referentiel?: CodeReferentiel[];
   /**
    * Points clés affichés sous le projet dans le CV généré, 3 au plus (facultatif).
    * Sans eux : les titres <h3> de la fiche.
@@ -102,7 +110,8 @@ export interface ProjetInfos {
 /** Jusqu'où une date est connue */
 export type Precision = "jour" | "mois" | "annee";
 
-export interface Projet extends Required<Omit<ProjetInfos, "depot" | "auteur" | "date" | "debut" | "accueil" | "pointsCv" | "code">> {
+export interface Projet extends Required<Omit<ProjetInfos, "depot" | "auteur" | "date" | "debut" | "accueil" | "pointsCv" | "code" | "titreSeo">> {
+  titreSeo?: string;
   pointsCv?: string[];
   code?: CodeInfos;
   depot?: string;
@@ -208,6 +217,7 @@ const bruts: SansScore[] = entrees.map(([chemin, module]) => {
     shadow: 0,
     ...i,
     documents: documentsVisibles(i.documents),
+    referentiel: verifierReferentiel(i.referentiel, chemin),
     date,
     debut,
     precision,
@@ -264,10 +274,16 @@ export interface BadgeProjet {
   titre?: string;
 }
 
-/** Badges d'un projet, dans le même ordre sur la carte et sur la fiche */
+/**
+ * Badges d'un projet, dans le même ordre sur la carte et sur la fiche. Seules les exceptions sont
+ * signalées : « Projet étudiant » allait sur presque toutes les lignes et n'apprenait rien (le cadre
+ * reste dans la fiche technique et dans les filtres de la page Projets).
+ */
 export const badgesProjet = (p: Projet): BadgeProjet[] => [
   ...(p.enCours ? [{ texte: "En cours", classe: "cours", href: "/projets/?etat=en-cours", titre: "Voir les projets en cours" }] : []),
-  { texte: cadres[p.cadre].long, classe: p.cadre, href: `/projets/?cadre=${p.cadre}`, titre: `Voir tous les projets « ${cadres[p.cadre].court} »` },
+  ...(p.cadre !== "etudiant"
+    ? [{ texte: cadres[p.cadre].long, classe: p.cadre, href: `/projets/?cadre=${p.cadre}`, titre: `Voir tous les projets « ${cadres[p.cadre].court} »` }]
+    : []),
   ...(p.type === "exercices"
     ? [{ texte: "Série d’exercices", classe: "exercices", href: "/projets/?type=exercices", titre: "Voir toutes les séries d’exercices" }]
     : []),

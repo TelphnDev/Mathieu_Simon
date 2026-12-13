@@ -415,6 +415,9 @@ try {
     // Les couleurs de Shiki passent par des attributs style : ils doivent rester appliqués
     const couleur = await page.locator("[data-explorateur] pre span[style]").first().evaluate((s) => getComputedStyle(s).getPropertyValue("--shiki-light"));
     assert(couleur.trim().startsWith("#"), "le code de l'explorateur n'est plus coloré");
+    // La variable seule ne suffit pas : le CSS doit la lire (il visait .shiki, Astro produit .astro-code)
+    const teintes = await page.locator("[data-explorateur] .is-actif pre span[style]").evaluateAll((spans) => new Set(spans.slice(0, 80).map((s) => getComputedStyle(s).color)).size);
+    assert(teintes >= 3, `coloration syntaxique non appliquée (${teintes} couleur(s) dans le fichier ouvert)`);
     const lignes = await page.locator("[data-explorateur] pre .line", { hasText: "$mdp =" }).allInnerTexts();
     assert(lignes.some((l) => l.includes("'********'")), "mot de passe du TP ni affiché ni masqué : le test ne vérifie plus rien");
     const enClair = lignes.filter((l) => /\$mdp = '[^'*]/.test(l));

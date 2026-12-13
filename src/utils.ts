@@ -48,10 +48,32 @@ export interface DocumentPdf {
    * n'est pas copié dans le site publié (voir l'intégration documents-relus, astro.config.mjs)
    */
   brouillon?: boolean;
+  /** true = annexe (compte rendu hebdomadaire…) : rangée après les autres, dans une liste repliée */
+  annexe?: boolean;
 }
 
 /** Documents à afficher : les brouillons seulement en développement */
 export const documentsVisibles = (documents: DocumentPdf[] = []) => documents.filter((d) => import.meta.env.DEV || !d.brouillon);
+
+/** Ancre d'une compétence du référentiel sur la page Compétences : "B2.1" → "bts-b2-1" */
+export const ancreReferentiel = (code: string) => `bts-${code.toLowerCase().replace(".", "-")}`;
+
+/** Entrées du sommaire d'une fiche pour ses documents (même découpage que <Documents>) */
+export function sommaireDocuments(documents: DocumentPdf[]) {
+  const principaux = documents.filter((d) => !d.annexe);
+  return [
+    ...(principaux.length > 1 ? [{ slug: "documents", text: "Documents" }] : principaux.map((d) => ({ slug: "document-1", text: d.label }))),
+    ...(principaux.length < documents.length ? [{ slug: "annexes", text: "Annexes" }] : []),
+  ];
+}
+
+/** Bouton d'en-tête d'une fiche vers ses documents : le document principal s'il est seul */
+export function boutonDocuments(documents: DocumentPdf[]) {
+  const principaux = documents.filter((d) => !d.annexe);
+  if (principaux.length === 1) return { href: "#document-1", texte: `${principaux[0].label} (PDF)` };
+  if (principaux.length > 1) return { href: "#documents", texte: `Documents (${principaux.length})` };
+  return documents.length ? { href: "#annexes", texte: `Annexes (${documents.length})` } : undefined;
+}
 
 /**
  * Meta description d'au plus `max` caractères (au-delà, Google la coupe) :

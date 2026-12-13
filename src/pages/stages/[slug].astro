@@ -9,10 +9,11 @@ import Layout from "../../layouts/Layout.astro";
 import Fiche from "../../components/Fiche.astro";
 import TechList from "../../components/TechList.astro";
 import Documents from "../../components/Documents.astro";
+import ReferentielFiche from "../../components/ReferentielFiche.astro";
 import Galerie from "../../components/Galerie.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import { stages, periode, duree, type Stage } from "../../data/stages";
-import { descriptionCourte } from "../../utils";
+import { descriptionCourte, sommaireDocuments, boutonDocuments } from "../../utils";
 
 export function getStaticPaths() {
   return stages.map((stage) => ({ params: { slug: stage.id }, props: { stage } }));
@@ -25,7 +26,7 @@ const autres = stages.filter((s) => s.id !== stage.id);
 
 const sommaire = [
   ...(stage.images.length ? [{ slug: "photos", text: "Photos" }] : []),
-  ...(stage.documents.length > 1 ? [{ slug: "documents", text: "Documents" }] : stage.documents.map((d) => ({ slug: "document-1", text: d.label }))),
+  ...sommaireDocuments(stage.documents),
 ];
 
 // Description : les points du stage qui tiennent en 160 caractères, sinon le résumé
@@ -67,8 +68,8 @@ const description = n && avecPoints(n).length <= 160 ? avecPoints(n) : descripti
             </ExternalLink>
           )}
           {stage.documents.length > 0 && (
-            <a class="button button--ghost" href={stage.documents.length > 1 ? "#documents" : "#document-1"}>
-              {stage.documents.length > 1 ? `Documents (${stage.documents.length})` : `${stage.documents[0].label} (PDF)`}
+            <a class="button button--ghost" href={boutonDocuments(stage.documents)!.href}>
+              {boutonDocuments(stage.documents)!.texte}
             </a>
           )}
         </Fragment>
@@ -85,6 +86,8 @@ const description = n && avecPoints(n).length <= 160 ? avecPoints(n) : descripti
         </div>
       )
     }
+
+    <ReferentielFiche codes={stage.referentiel} slot="facts" />
 
     <stage.Contenu slot="texte" />
 

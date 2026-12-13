@@ -9,12 +9,13 @@ import Layout from "../../layouts/Layout.astro";
 import Fiche from "../../components/Fiche.astro";
 import TechList from "../../components/TechList.astro";
 import Documents from "../../components/Documents.astro";
+import ReferentielFiche from "../../components/ReferentielFiche.astro";
 import Galerie from "../../components/Galerie.astro";
 import ExternalLink from "../../components/ExternalLink.astro";
 import ExplorateurCode from "../../components/ExplorateurCode.astro";
 import { chargerCode } from "../../data/code";
 import { projets, dateProjet, schemaProjet, cadres, badgesProjet, type Projet } from "../../data/projets";
-import { descriptionCourte } from "../../utils";
+import { descriptionCourte, sommaireDocuments, boutonDocuments } from "../../utils";
 import { personne } from "../../data/site";
 
 export function getStaticPaths() {
@@ -37,15 +38,15 @@ const hebergeur = projet.depot?.includes("gitlab") ? "GitLab" : "GitHub";
 
 const sommaire = [
   ...(captures.length ? [{ slug: "captures", text: "Captures" }] : []),
+  ...sommaireDocuments(projet.documents),
   ...(code ? [{ slug: "code", text: "Code source" }] : []),
-  ...(projet.documents.length > 1 ? [{ slug: "documents", text: "Documents" }] : projet.documents.map((d) => ({ slug: "document-1", text: d.label }))),
 ];
 
 const schema = [schemaProjet(projet, Astro.site)];
 ---
 
 <Layout
-  title={projet.titre}
+  title={projet.titreSeo ?? projet.titre}
   description={descriptionCourte([projet.resume, `Projet de ${personne.nomComplet} (${projet.technologies.slice(0, 3).join(", ")}).`])}
   breadcrumb={[
     { name: "Projets", path: "/projets/" },
@@ -83,8 +84,8 @@ const schema = [schemaProjet(projet, Astro.site)];
       }
       {
         projet.documents.length > 0 && (
-          <a class="button button--ghost" href={projet.documents.length > 1 ? "#documents" : "#document-1"}>
-            {projet.documents.length > 1 ? `Documents (${projet.documents.length})` : `${projet.documents[0].label} (PDF)`}
+          <a class="button button--ghost" href={boutonDocuments(projet.documents)!.href}>
+              {boutonDocuments(projet.documents)!.texte}
           </a>
         )
         }
@@ -95,15 +96,19 @@ const schema = [schemaProjet(projet, Astro.site)];
       <dd><TechList items={projet.technologies} label={`Technologies utilisées pour ${projet.titre}`} /></dd>
     </div>
 
+    <ReferentielFiche codes={projet.referentiel} slot="facts" />
+
     {couverture && <Galerie images={[couverture]} couverture slot="media" />}
 
     <projet.Contenu slot="texte" />
 
     {captures.length > 0 && <Galerie images={captures} titre="Captures" />}
 
+    {projet.documents.length > 0 && <Documents documents={projet.documents} />}
+
     {
       code && (
-        <section class="extra" aria-labelledby="code">
+        <section class="extra" aria-labelledby="code" slot="large">
           <h2 id="code">Code source</h2>
           <p class="code-intro">
             {code.fichiers.length} fichier{code.fichiers.length > 1 ? "s" : ""}
@@ -115,7 +120,6 @@ const schema = [schemaProjet(projet, Astro.site)];
         </section>
       )
     }
-    {projet.documents.length > 0 && <Documents documents={projet.documents} />}
 
     <nav class="container" aria-label="Autres projets" slot="after">
       <div class="pager">
