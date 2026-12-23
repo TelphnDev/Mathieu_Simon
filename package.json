@@ -22,7 +22,7 @@
     "audit": "astro build && node scripts/audit-build.mjs"
   },
   "dependencies": {
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
@@ -31,7 +31,7 @@
     "axe-core": "^4.14.1",
     "cheerio": "^1.2.0",
     "lightningcss": "^1.33.0",
-    "playwright-core": "^1.65.2",
+    "playwright-core": "^1.66.1",
     "postcss": "^8.5.34",
     "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^1.108.2",
